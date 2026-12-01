@@ -1,8 +1,17 @@
-# Engineering handoff
+# TenderShield — Engineering Handoff
 
-Updated 2026-12-01, Asia/Colombo.
+Updated 2026-12-02 (Asia/Colombo).
 
-Read AGENTS.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, REQUIREMENTS.md, SECURITY.md and STATUS.md. The current task establishes the Git branching strategy and updates documentation only. Branch creation and pushes were authorized and completed. Do not begin further application implementation. The owner subsequently authorized a documentation-only commit and push on `feature/m00-foundation`; no merge into `develop` or `main` is authorized.
+## Current checkpoint
+
+M00 — Project Foundation.
+
+Local implementation and functional acceptance have completed.
+Remote CI and Git integration remain pending.
+
+Read AGENTS.md, STATUS.md, ROADMAP.md, ARCHITECTURE.md,
+REQUIREMENTS.md, SECURITY.md, DECISIONS.md and M00_VERIFICATION.md
+before further work.
 
 ## Resume locally
 
@@ -12,56 +21,79 @@ From the repository root:
 source "$HOME/.nvm/nvm.sh"
 nvm use
 pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm lint
-pnpm build
-pnpm dev --host 127.0.0.1 --port 5173 --strictPort
+pnpm env:init
+pnpm db:up
+pnpm db:migrate
+pnpm dev
 ```
 
-The verification server was stopped after testing. Open http://127.0.0.1:5173 after restarting it. No database, credentials or wallet required for this frontend. Production SPA hosting will need fallback rewrites for /buyer, /supplier and /auditor; no deployment configured.
+The environment initialization script preserves an existing .env.
 
-## Delivered files
+The current development machine uses PostgreSQL port 5433 because
+port 5432 is occupied. Fresh installations default to 5432.
 
-Created: AGENTS.md; docs/PROJECT_OVERVIEW.md, RESEARCH.md, ARCHITECTURE.md, REQUIREMENTS.md, SECURITY.md, DECISIONS.md, ROADMAP.md, STATUS.md, HANDOFF.md; apps/web/src/components/Layout.tsx; apps/web/src/pages/Home.tsx and Portal.tsx.
+Frontend: http://127.0.0.1:5173
+API: http://127.0.0.1:4000
 
-Modified: root package.json, pnpm-workspace.yaml, pnpm-lock.yaml; apps/web/package.json, vite.config.ts, index.html, src/App.tsx, src/index.css and README.md. No existing source files deleted.
+## Verification commands
 
-## Installed dependencies
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+pnpm db:check
+pnpm test:integration
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
 
-New: react-router 7.18.7, tailwindcss 4.3.5 and @tailwindcss/vite 4.3.5. Installed existing scaffold dependencies, including React/React DOM 19.3.1, Vite 7.3.8 and TypeScript 5.9.3. All direct dependencies now use exact installed versions; consult manifests and pnpm-lock.yaml for the full list.
+All listed commands passed locally during M00 acceptance.
+Unit tests: 21/21.
+Browser E2E: 12/12.
+Both compiled API integration scenarios passed.
 
-## Commands and evidence
+## Immediate task
 
-- Inspected manifests, configuration, source, repository state and owner handoff.
-- node --version; pnpm --version; source NVM; nvm use.
-- pnpm install (initial non-TTY and restricted-network attempts failed, authorized retry succeeded).
-- pnpm --filter @tendershield/web add --save-exact react-router@7.
-- pnpm --filter @tendershield/web add -D --save-exact tailwindcss@4 @tailwindcss/vite@4.
-- Explicitly pinned final manifest versions after the add commands retained ranges.
-- pnpm view eslint@9.39.5 deprecated; pnpm view eslint-plugin-react-hooks@5.2.0 peerDependencies --json; pnpm view @eslint/js@10 version.
-- pnpm install --offline; pnpm rebuild esbuild; pnpm install --offline --frozen-lockfile.
-- pnpm --filter @tendershield/web exec tsc -b; pnpm --filter @tendershield/web lint; pnpm --filter @tendershield/web build; final root pnpm typecheck, pnpm lint, pnpm build all passed.
-- pnpm dev --host 127.0.0.1 --port 5173 --strictPort; HTTP checks for routes and source modules passed after sandbox binding restriction was resolved.
-- Browser tool bootstrap attempted; missing internal service module prevented browser verification.
-- git status --short --branch; git diff --check (no tracked changes exist, so the latter does not validate untracked files).
+Complete M00 repository closeout:
 
-## Outstanding follow-up
+- Review documentation.
+- Review proposed staged files and credentials.
+- Commit and push only after owner authorization.
+- Verify remote GitHub Actions.
+- Review and merge the pull request into develop.
+- Record the integrated milestone checkpoint.
 
-1. Browser QA: desktop/mobile layouts, all role links, back navigation, direct route loading, not-found route, skip link and keyboard focus; inspect browser console. HTTP checks are not a substitute.
-2. Upgrade ESLint and its React Hooks plugin together; ESLint 9 currently emits an unsupported-version warning despite passing lint.
-3. Continue remaining M00 only with new scope authorization. Then verify M01 official SDK/network/compiler compatibility before coding contracts.
+Do not modify main directly.
 
-No mocks, fabricated transaction IDs, credentials, backend or blockchain logic were introduced. Placeholder routes provide no access control. No deployment occurred. The foundation was subsequently committed and pushed as `2066563afefddb33a202f3ebbe144e8f41ae689f`.
+## Next milestone: M01 — Blockchain Feasibility
 
-## Branch setup handoff
+After M00 integration and explicit owner authorization:
 
-- Official origin: https://github.com/CoinCeylon/TenderShield.git.
-- `main` tracks `origin/main` and holds the stable foundation checkpoint.
-- `develop` was created from `main`, pushed, and tracks `origin/develop`.
-- `feature/m00-foundation` was created from `develop`, pushed, and tracks `origin/feature/m00-foundation`; this is the current branch.
-- At branch creation, all three tips were `2066563afefddb33a202f3ebbe144e8f41ae689f`. The branching-strategy documentation checkpoint advances only the feature branch.
-- Each milestone uses its own feature branch from `develop`. Completed features enter `develop` through pull requests; only validated versions enter `main`.
-- No force pushes or history rewrites. Branch protection has not been configured by this task.
-- Documentation checkpoint scope: AGENTS.md, docs/DECISIONS.md, docs/STATUS.md and docs/HANDOFF.md. Commit message: `docs: establish Git branching strategy and development workflow`.
+1. Create feature/m01-blockchain from updated develop.
+2. Verify official Midnight and Cardano documentation.
+3. Establish a compatible Apple Silicon development environment.
+4. Pin compatible compiler, SDK, proof server and network versions.
+5. Compile a minimal Compact contract.
+6. Generate a genuine zero-knowledge proof.
+7. Deploy and execute the contract on a supported test network.
+8. Submit and independently verify a genuine Cardano metadata transaction.
+9. Investigate contract deadline and authorization capabilities.
+10. Record actual evidence, technical limitations and reproducible commands.
 
-Resume subsequent authorized M00 development on `feature/m00-foundation`. The earlier typecheck/lint/build passes describe the foundation checkpoint; no application tests were rerun for this documentation-only task.
+M01 is a feasibility milestone, not full TenderShield contract
+implementation.
+
+## Restrictions
+
+- Test networks only.
+- Never expose private keys, seed phrases, API credentials or bid secrets.
+- Never fabricate proofs, transactions or test results.
+- Do not introduce paid resources or production deployments.
+- Do not begin M02 until M01 feasibility has been reviewed.
+- Do not commit, push or merge without owner authorization.
+- Preserve the approved architecture unless a documented feasibility
+  result requires a reviewed change.
+
+No blockchain functionality has been validated yet.

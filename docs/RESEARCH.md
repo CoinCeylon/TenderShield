@@ -23,3 +23,7 @@ Do not treat these as implemented or proven compatible:
 PROMISe, SAP Ariba, blockchain tender research and existing Midnight sealed-bid implementations are owner-provided research leads. Competitor comparisons, market demand and novelty are unvalidated. Do not claim first-of-kind status or elimination of all corruption.
 
 ZK predicates validate supplied inputs, not real-world credential authenticity. A clearly labeled test supplier registry is the proposed MVP fallback; issuer-backed credentials remain future work.
+
+## Verified M00 tooling
+
+Prisma CLI/client/adapter 7.10.1 with Node 22.23.5, TypeScript 5.9.3 and local PostgreSQL 16.16 was compiled and queried successfully. Sources and commands are recorded in M00_VERIFICATION.md. This is database tooling verification only; none of the M01 blockchain feasibility gates have been attempted.

@@ -1,6 +1,6 @@
 # TenderShield — Roadmap
 
-Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. Current implementation is limited to the frontend foundation; blockchain feasibility remains unvalidated.
+Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. The M00 implementation provides application and database foundations; procurement and blockchain functionality remain unimplemented and blockchain feasibility is unvalidated.
 
 ## 14. Development roadmap
 
@@ -59,4 +59,13 @@ M07 — Competition submission:
 
 ## Current milestone checkpoint
 
-M00 engineering documentation and frontend foundation are implemented; typecheck, lint, production build and dev HTTP checks pass. Browser visual/interaction QA and lint-toolchain maintenance remain. Backend, PostgreSQL/Compose, shared package implementation, CI and tests remain pending and are outside the current immediate authorization. M01–M07 have not begun.
+Updated 2026-12-02.
+
+- M00: implementation and local functional acceptance completed.
+- M00 documentation: updated during closeout.
+- M00 remote CI, commit, push and integration PR: pending.
+- M01: next milestone; not started.
+- M02–M07: not started.
+
+M00 must be committed, pushed and validated through the agreed
+Git workflow before proceeding to M01.
