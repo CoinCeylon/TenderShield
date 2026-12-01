@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Only the frontend bundler may run its dependency installation script.
+onlyBuiltDependencies:
+  - esbuild
