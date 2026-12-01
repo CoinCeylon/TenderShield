@@ -21,3 +21,11 @@ Commitment encoding, contract deadlines, authorization and test-network versions
 - Allow only esbuild dependency build scripts through pnpm workspace configuration; do not globally allow dependency scripts.
 - Keep original unused starter assets/App.css to preserve existing files; they are not imported by the new landing page.
 - Use React Router 7.18.7 declarative routing; no server rendering or framework migration. Styling follows the official Tailwind Vite integration.
+
+## Git branching strategy — 2026-12-01
+
+Owner-approved workflow: `main` → `develop` → milestone feature branches. `main` holds stable, tested versions; `develop` integrates completed work. Each milestone starts a dedicated feature branch from `develop`, with completed work merged back through a pull request. Only validated integration versions are merged into `main`. Force pushes and history rewrites are prohibited.
+
+Created `develop` from the foundation checkpoint on `main`, then `feature/m00-foundation` from `develop`; both branches track their matching branches on `origin` at https://github.com/CoinCeylon/TenderShield.git. Continue subsequent authorized work on `feature/m00-foundation`.
+
+This records a workflow policy; repository branch-protection settings were not configured. No further application implementation is authorized by the branch-setup task.

@@ -2,7 +2,7 @@
 
 Updated 2026-12-01, Asia/Colombo.
 
-Read AGENTS.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, REQUIREMENTS.md, SECURITY.md and STATUS.md. The owner-authorized immediate task is documentation plus frontend foundation; backend/blockchain implementation remains deferred. No commit or push authorized.
+Read AGENTS.md, PROJECT_OVERVIEW.md, ARCHITECTURE.md, REQUIREMENTS.md, SECURITY.md and STATUS.md. The current task establishes the Git branching strategy and updates documentation only. Branch creation and pushes were authorized and completed. Do not begin further application implementation. The owner subsequently authorized a documentation-only commit and push on `feature/m00-foundation`; no merge into `develop` or `main` is authorized.
 
 ## Resume locally
 
@@ -51,4 +51,17 @@ New: react-router 7.18.7, tailwindcss 4.3.5 and @tailwindcss/vite 4.3.5. Install
 2. Upgrade ESLint and its React Hooks plugin together; ESLint 9 currently emits an unsupported-version warning despite passing lint.
 3. Continue remaining M00 only with new scope authorization. Then verify M01 official SDK/network/compiler compatibility before coding contracts.
 
-No mocks, fabricated transaction IDs, credentials, backend or blockchain logic were introduced. Placeholder routes provide no access control. No deployment or Git commit/push occurred.
+No mocks, fabricated transaction IDs, credentials, backend or blockchain logic were introduced. Placeholder routes provide no access control. No deployment occurred. The foundation was subsequently committed and pushed as `2066563afefddb33a202f3ebbe144e8f41ae689f`.
+
+## Branch setup handoff
+
+- Official origin: https://github.com/CoinCeylon/TenderShield.git.
+- `main` tracks `origin/main` and holds the stable foundation checkpoint.
+- `develop` was created from `main`, pushed, and tracks `origin/develop`.
+- `feature/m00-foundation` was created from `develop`, pushed, and tracks `origin/feature/m00-foundation`; this is the current branch.
+- At branch creation, all three tips were `2066563afefddb33a202f3ebbe144e8f41ae689f`. The branching-strategy documentation checkpoint advances only the feature branch.
+- Each milestone uses its own feature branch from `develop`. Completed features enter `develop` through pull requests; only validated versions enter `main`.
+- No force pushes or history rewrites. Branch protection has not been configured by this task.
+- Documentation checkpoint scope: AGENTS.md, docs/DECISIONS.md, docs/STATUS.md and docs/HANDOFF.md. Commit message: `docs: establish Git branching strategy and development workflow`.
+
+Resume subsequent authorized M00 development on `feature/m00-foundation`. The earlier typecheck/lint/build passes describe the foundation checkpoint; no application tests were rerun for this documentation-only task.

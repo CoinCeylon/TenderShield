@@ -41,6 +41,12 @@ Backend, PostgreSQL/Prisma, shared business logic, CI, test suites, contracts, p
 
 ## Git
 
-main has no commits. All project source remains untracked; origin/main is reported gone locally. Nothing staged, committed or pushed. Generated node_modules/dist/tsbuildinfo remain ignored. Existing unused starter assets and App.css preserved, no longer referenced by the landing page.
+Foundation checkpoint `2066563afefddb33a202f3ebbe144e8f41ae689f` was committed and pushed to the official repository on `main`. Local `main` matches `origin/main`.
+
+`develop` was created from `main` and pushed with upstream `origin/develop`. `feature/m00-foundation` was created from `develop` and pushed with upstream `origin/feature/m00-foundation`. All three branches started at the foundation checkpoint; the documentation checkpoint advances only the feature branch. The active branch is `feature/m00-foundation`.
+
+The branch strategy is recorded in AGENTS.md and DECISIONS.md: stable/tested `main`, integration on `develop`, and one feature branch per milestone, merged through pull requests into `develop`. Only validated versions advance to `main`; no force pushes or history rewrites.
+
+The owner authorized the branching-strategy documentation checkpoint on `feature/m00-foundation` only; no merge into `develop` or `main` is authorized. No application source changed and no new implementation began. Generated node_modules/dist/tsbuildinfo remain ignored. Existing unused starter assets and App.css are preserved.
 
 Next: browser QA and coordinated lint-toolchain maintenance, then the remaining M00 foundation (Express, database/Compose, shared packages, testing and CI) after owner authorization. Do not start backend or blockchain under this handoff's immediate scope.
