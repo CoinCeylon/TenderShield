@@ -6,10 +6,18 @@ Updated 2026-12-02 (Asia/Colombo).
 
 M00 — Project Foundation.
 
-Implementation and local functional acceptance are complete.
-M00 was committed and pushed as `2378cbf333eb8cf961443a35a515b93332286b42`.
-Remote Foundation CI passed and was independently inspected during closeout.
-The owner reviewed the closeout documentation and authorized its documentation-only commit/push. The new commit requires its own CI verification. Integration into develop remains pending; M00 is not yet integrated.
+M00 is integrated into `develop` and validated. [PR #1](https://github.com/CoinCeylon/TenderShield/pull/1) was merged on 2026-12-02 at 04:45 UTC using a regular merge commit, `cf4896b5d03128141287257fd20d856c51e0d81c`. All three feature commits are preserved. At the implementation integration checkpoint, local develop matched origin/develop and the working tree was clean. The feature branch remains at `6df25c767473b576e5f53ca2875d379b21a13f55`. Main remains unchanged at `2066563afefddb33a202f3ebbe144e8f41ae689f`.
+
+| Evidence | Exact commit | Foundation CI result |
+| --- | --- | --- |
+| Implementation push | `2378cbf333eb8cf961443a35a515b93332286b42` | [46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778), completed / success |
+| Documentation push | `6df25c767473b576e5f53ca2875d379b21a13f55` | [46811286349](https://github.com/CoinCeylon/TenderShield/actions/runs/46811286349), completed / success |
+| PR #1 | `6df25c767473b576e5f53ca2875d379b21a13f55` | [46811769258](https://github.com/CoinCeylon/TenderShield/actions/runs/46811769258), completed / success |
+| Integrated develop push | `cf4896b5d03128141287257fd20d856c51e0d81c` | [46812091835](https://github.com/CoinCeylon/TenderShield/actions/runs/46812091835), completed / success |
+
+Integrated CI job `verify` (143224593119) passed every step, including frozen installation, environment initialization, PostgreSQL readiness, migration, type checking, lint, unit tests, builds, database query, compiled API integration, Chromium installation, E2E and cleanup. This is evidence for the merge commit itself, not an inference from feature CI.
+
+M01 has not started. The implementation integration closeout made no additional documentation commit. The owner subsequently authorized this documentation-only closeout through `docs/m00-closeout` and a PR into develop, conditional on successful checks. No main promotion, branch deletion or application change is authorized.
 
 ## Implemented
 
@@ -64,7 +72,7 @@ Local PostgreSQL is available at 127.0.0.1:5433.
 | Preliminary credential review | No confirmed leaks |
 | Generated artifact exclusions | Verified for tested paths |
 | Remote GitHub Actions | Passed; [run 46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778) for 2378cbf |
-| Milestone Git closeout | Implementation committed/pushed; integration PR not created by this closeout task |
+| Milestone Git closeout | PR #1 merged; integrated develop CI passed |
 
 Total unit and browser tests: 33/33 passed.
 
@@ -79,30 +87,10 @@ See M00_VERIFICATION.md for the detailed evidence and dependency versions.
 - No procurement business logic or smart contracts are implemented.
 - No genuine blockchain transactions or proofs have been generated.
 - Credential scanning is preliminary, not a comprehensive security audit.
-- Branch protection is not configured; integration still requires a reviewed pull request.
+- Branch protection is not configured; PR #1 was reviewed and merged under explicit owner authorization.
 
-## Git status
+## Git status and next actions
 
-Official repository: https://github.com/CoinCeylon/TenderShield.git
+Implementation integration is validated at the exact checkpoint above. This documentation closeout uses `docs/m00-closeout` and an authorized PR into develop. Its PR checks and subsequent develop CI must be observed separately; previous CI does not prove a new commit. The workflow does not trigger on docs/** pushes.
 
-Branches:
-- main: stable foundation checkpoint.
-- develop: integration branch.
-- feature/m00-foundation: active M00 implementation branch.
-
-Starting M00 implementation checkpoint:
-4b3a6308e770b176bb315cd6b6cb83ac170623a3
-
-M00 implementation checkpoint: `2378cbf333eb8cf961443a35a515b93332286b42` (`feat: complete M00 project foundation`). Verified locally and on the live remote feature branch during the implementation closeout review.
-
-`main` and `develop` remain at `2066563afefddb33a202f3ebbe144e8f41ae689f`. At implementation checkpoint 2378cbf, the remote comparison was two commits ahead / zero behind develop, with develop as the merge base; no merge conflict at the inspected tips. No integration or main-branch changes were performed during that review.
-
-The owner has authorized committing and pushing only the six closeout documents. PR creation and merge remain unauthorized; the implementation CI result must not be reused as evidence for the documentation commit.
-
-## Next actions
-
-1. Complete the authorized documentation checkpoint and verify its exact remote head and CI run.
-2. Use M00_PULL_REQUEST.md for the prepared description; include the latest commit/run result separately from the original implementation evidence.
-3. Explicitly authorize creation of the M00 PR from feature/m00-foundation into develop.
-4. Review the PR and its checks, then explicitly authorize the merge. Record the actual merge checkpoint only after success.
-5. Begin M01 only after integration and explicit owner authorization.
+After successful documentation integration, use the resulting validated develop SHA from the final closeout report as the next starting checkpoint. Begin M01 only in a separate conversation after explicit owner authorization; see M01_HANDOFF.md. Main remains outside this authorization.

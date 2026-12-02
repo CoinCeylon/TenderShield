@@ -59,14 +59,17 @@ M07 — Competition submission:
 
 ## Current milestone checkpoint
 
-Updated 2026-12-02.
+M00 is integrated into `develop` and validated. [PR #1](https://github.com/CoinCeylon/TenderShield/pull/1) was merged on 2026-12-02 at 04:45 UTC using a regular merge commit, `cf4896b5d03128141287257fd20d856c51e0d81c`. All three feature commits are preserved. At the implementation integration checkpoint, local develop matched origin/develop and the working tree was clean. The feature branch remains at `6df25c767473b576e5f53ca2875d379b21a13f55`. Main remains unchanged at `2066563afefddb33a202f3ebbe144e8f41ae689f`.
 
-- M00: implementation and local functional acceptance completed.
-- M00 documentation: updated during closeout.
-- M00 implementation committed and pushed: `2378cbf333eb8cf961443a35a515b93332286b42`.
-- M00 remote Foundation CI: passed, [run 46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778), verified from job steps and logs.
-- M00 integration PR: prepared locally for owner review; not created by this closeout task and not merged. M00 is not yet integrated.
-- M01: next milestone; not started.
-- M02–M07: not started.
+| Evidence | Exact commit | Foundation CI result |
+| --- | --- | --- |
+| Implementation push | `2378cbf333eb8cf961443a35a515b93332286b42` | [46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778), completed / success |
+| Documentation push | `6df25c767473b576e5f53ca2875d379b21a13f55` | [46811286349](https://github.com/CoinCeylon/TenderShield/actions/runs/46811286349), completed / success |
+| PR #1 | `6df25c767473b576e5f53ca2875d379b21a13f55` | [46811769258](https://github.com/CoinCeylon/TenderShield/actions/runs/46811769258), completed / success |
+| Integrated develop push | `cf4896b5d03128141287257fd20d856c51e0d81c` | [46812091835](https://github.com/CoinCeylon/TenderShield/actions/runs/46812091835), completed / success |
 
-M00 must be integrated into develop through the reviewed PR workflow before proceeding to M01 with explicit owner authorization. The six closeout documentation files have owner approval for a documentation-only commit/push. Verify that new commit’s CI separately; PR creation and merge still require explicit authorization.
+Integrated CI job `verify` (143224593119) passed every step, including frozen installation, environment initialization, PostgreSQL readiness, migration, type checking, lint, unit tests, builds, database query, compiled API integration, Chromium installation, E2E and cleanup. This is evidence for the merge commit itself, not an inference from feature CI.
+
+M01 has not started. The implementation integration closeout made no additional documentation commit. The owner subsequently authorized this documentation-only closeout through `docs/m00-closeout` and a PR into develop, conditional on successful checks. No main promotion, branch deletion or application change is authorized.
+
+M02–M07 have not started. Review M01_HANDOFF.md in the next authorized development conversation.
