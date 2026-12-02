@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Application infrastructure metadata only. No private bids or authoritative outcomes.
+model AppMetadata {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

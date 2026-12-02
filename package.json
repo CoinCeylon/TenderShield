@@ -11,12 +11,38 @@
   },
   "devDependencies": {
     "@types/node": "22.20.7",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "typescript-eslint": "8.74.0",
+    "globals": "16.5.0",
+    "vitest": "5.1.2",
+    "@playwright/test": "1.65.1"
   },
   "scripts": {
-    "dev": "pnpm --filter @tendershield/web dev",
-    "typecheck": "pnpm --filter @tendershield/web typecheck",
-    "lint": "pnpm --filter @tendershield/web lint",
-    "build": "pnpm --filter @tendershield/web build"
-  }
+    "env:init": "node scripts/init-env.mjs",
+    "generate": "pnpm --filter @tendershield/database generate",
+    "build:packages": "pnpm generate && pnpm --filter \"./packages/*\" -r build",
+    "build": "pnpm generate && pnpm -r build",
+    "dev": "pnpm build:packages && pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @tendershield/web dev",
+    "dev:api": "pnpm build:packages && pnpm --filter @tendershield/api dev",
+    "start:api": "pnpm --filter @tendershield/api start",
+    "pretypecheck": "pnpm build:packages",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.tools.json",
+    "lint": "eslint . && pnpm --filter @tendershield/web lint",
+    "pretest": "pnpm build:packages",
+    "test": "pnpm -r --if-present test",
+    "pretest:e2e": "pnpm build",
+    "test:e2e": "node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
+    "db:up": "docker compose --env-file .env -f infrastructure/compose.yaml up -d --wait",
+    "db:down": "docker compose --env-file .env -f infrastructure/compose.yaml down",
+    "db:status": "docker compose --env-file .env -f infrastructure/compose.yaml ps",
+    "db:generate": "pnpm generate",
+    "db:migrate": "pnpm --filter @tendershield/database migrate",
+    "db:check": "pnpm build:packages && pnpm --filter @tendershield/database check",
+    "pretest:integration": "pnpm build",
+    "test:integration": "node --env-file-if-exists=.env tests/integration/api.mjs"
+  },
+  "type": "module"
 }

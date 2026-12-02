@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ServiceStatus } from './ServiceStatus'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 export function Layout() {
@@ -23,7 +24,7 @@ export function Layout() {
         </nav>
       </header>
       <main id="main" tabIndex={-1} ref={main}><Outlet /></main>
-      <footer className="wrap site-footer"><p>TenderShield · Private bids. Transparent decisions. Verifiable trust.</p><p>UniHack 2026 · Frontend preview</p></footer>
+      <footer className="wrap site-footer"><p>TenderShield · Private bids. Transparent decisions. Verifiable trust.</p><div><p>UniHack 2026 · Frontend preview</p><ServiceStatus /></div></footer>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 # TenderShield — Project overview
 
-Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. Current implementation is limited to the frontend foundation; blockchain feasibility remains unvalidated.
+Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. The M00 implementation provides application and database foundations; procurement and blockchain functionality remain unimplemented and blockchain feasibility is unvalidated.
 
 ## 1. Project context
 

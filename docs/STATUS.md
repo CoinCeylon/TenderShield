@@ -1,46 +1,108 @@
-# Implementation status
+# TenderShield — Implementation Status
 
-Updated 2026-12-01 (Asia/Colombo). M00 frontend foundation completed, with browser QA outstanding. M00 as a whole remains in progress.
+Updated 2026-12-02 (Asia/Colombo).
+
+## Current milestone
+
+M00 — Project Foundation.
+
+Implementation and local functional acceptance are complete.
+M00 was committed and pushed as `2378cbf333eb8cf961443a35a515b93332286b42`.
+Remote Foundation CI passed and was independently inspected during closeout.
+The owner reviewed the closeout documentation and authorized its documentation-only commit/push. The new commit requires its own CI verification. Integration into develop remains pending; M00 is not yet integrated.
 
 ## Implemented
 
-- Engineering instructions and nine engineering documents based on the owner handoff.
-- React landing page with responsive styles, official Tailwind Vite integration, shared header/footer layout, skip link, route focus management and active navigation.
-- Buyer, Supplier and Auditor placeholder routes plus a not-found page. All procurement capabilities are explicitly planned/unconnected.
-- Root dev/typecheck/lint/build scripts. Exact direct dependency versions and updated lockfile covering the frontend.
-- Node 22.23.5 and pnpm 10.34.9 verified after loading NVM.
+- pnpm monorepo with five workspace projects.
+- React 19 and Vite 7 frontend.
+- Tailwind CSS and React Router.
+- Responsive landing page and Buyer, Supplier and Auditor placeholders.
+- Express REST API with health and version endpoints.
+- Environment configuration validation.
+- Restricted CORS, sanitized errors and safe logging.
+- Graceful API shutdown.
+- PostgreSQL 16 through Docker Compose.
+- Prisma 7.10.1 client and initial AppMetadata schema.
+- Shared TypeScript types and Zod validation foundations.
+- Frontend-to-backend service health integration.
+- Vitest unit tests.
+- Playwright browser tests.
+- Compiled API integration tests.
+- GitHub Actions workflow.
+- Apache 2.0 license and engineering documentation.
 
-## Validation actually executed
+## Verified environment
 
-| Check | Result |
+| Component | Version |
 | --- | --- |
-| pnpm install --offline --frozen-lockfile | Passed after lockfile reconciliation |
-| pnpm typecheck | Passed; TypeScript 5.9.3 |
-| pnpm lint | Passed; no lint diagnostics |
-| pnpm build | Passed; Vite 7.3.8, 41 transformed modules |
-| Production output | HTML 0.66 kB; CSS 10.15 kB; JS 269.78 kB (85.70 kB gzip) |
-| Local development server | Started on 127.0.0.1:5173; ready in 112 ms |
-| HTTP smoke checks | 200 for /, /buyer, /supplier, /auditor, /missing and transformed main.tsx, index.css, Home.tsx |
-| Browser visual/interactive QA | Not completed: Browser plugin initialization failed on missing internal browser-service.mjs |
-| Unit/security/E2E suites | Not implemented or run; current change contains no procurement logic |
+| Platform | macOS ARM64 |
+| Node.js | 22.23.5 |
+| npm | 10.9.9 |
+| pnpm | 10.34.9 |
+| TypeScript | 5.9.3 |
+| Prisma | 7.10.1 |
+| PostgreSQL | 16.16 |
+| Vitest | 5.1.2 |
+| Playwright | 1.65.1 |
 
-HTTP route responses verify Vite's SPA fallback, not client-rendered content or navigation. Responsive CSS is implemented but viewport rendering and keyboard interactions need browser QA. Temporary verification server stopped after checks.
+Local PostgreSQL is available at 127.0.0.1:5433.
 
-## Installation problems and disposition
+## Local acceptance results
 
-- Default shell used Node 22.18.0; source ~/.nvm/nvm.sh and nvm use selected 22.23.5.
-- Noninteractive pnpm initially refused module-directory reconciliation. Retried interactively; approved dependency reinstall only.
-- Restricted sandbox could not resolve npm registry and could not bind loopback. Authorized elevated execution allowed installation and local server verification.
-- Registry slow-request warnings resolved as downloads completed; no unresolved peer warnings observed.
-- pnpm ignored esbuild's install script. Added onlyBuiltDependencies: [esbuild] and ran pnpm rebuild esbuild; build passed.
-- ESLint 9.39.5 is deprecated/unsupported per registry metadata. Retained for the existing React Hooks 5.2.0 plugin's declared peer support (through ESLint 9); upgrade lint tooling together as a follow-up. This warning remains outstanding.
+| Validation | Result |
+| --- | --- |
+| Frozen-lockfile installation | Passed |
+| TypeScript | Passed |
+| ESLint | Passed |
+| Unit tests | 21/21 passed |
+| Production builds | Passed |
+| Database connectivity | Passed |
+| Migrated Prisma schema | Verified |
+| API integration scenarios | Both passed |
+| Browser E2E | 12/12 passed |
+| Frontend-to-API-to-database | Verified |
+| Preliminary credential review | No confirmed leaks |
+| Generated artifact exclusions | Verified for tested paths |
+| Remote GitHub Actions | Passed; [run 46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778) for 2378cbf |
+| Milestone Git closeout | Implementation committed/pushed; integration PR not created by this closeout task |
 
-## Not implemented
+Total unit and browser tests: 33/33 passed.
 
-Backend, PostgreSQL/Prisma, shared business logic, CI, test suites, contracts, proof generation, wallet connections, blockchain transactions and cross-chain coordination. No genuine blockchain guarantees have been established. M01 feasibility assumptions remain open in RESEARCH.md.
+See M00_VERIFICATION.md for the detailed evidence and dependency versions.
 
-## Git
+## Known limitations
 
-main has no commits. All project source remains untracked; origin/main is reported gone locally. Nothing staged, committed or pushed. Generated node_modules/dist/tsbuildinfo remain ignored. Existing unused starter assets and App.css preserved, no longer referenced by the landing page.
+- ESLint tooling upgrade is deferred.
+- Upstream Zod optimization annotations produce non-blocking build warnings.
+- The in-app Browser plugin failed; standalone Playwright succeeded.
+- Portal routes remain placeholders and do not provide authentication.
+- No procurement business logic or smart contracts are implemented.
+- No genuine blockchain transactions or proofs have been generated.
+- Credential scanning is preliminary, not a comprehensive security audit.
+- Branch protection is not configured; integration still requires a reviewed pull request.
 
-Next: browser QA and coordinated lint-toolchain maintenance, then the remaining M00 foundation (Express, database/Compose, shared packages, testing and CI) after owner authorization. Do not start backend or blockchain under this handoff's immediate scope.
+## Git status
+
+Official repository: https://github.com/CoinCeylon/TenderShield.git
+
+Branches:
+- main: stable foundation checkpoint.
+- develop: integration branch.
+- feature/m00-foundation: active M00 implementation branch.
+
+Starting M00 implementation checkpoint:
+4b3a6308e770b176bb315cd6b6cb83ac170623a3
+
+M00 implementation checkpoint: `2378cbf333eb8cf961443a35a515b93332286b42` (`feat: complete M00 project foundation`). Verified locally and on the live remote feature branch during the implementation closeout review.
+
+`main` and `develop` remain at `2066563afefddb33a202f3ebbe144e8f41ae689f`. At implementation checkpoint 2378cbf, the remote comparison was two commits ahead / zero behind develop, with develop as the merge base; no merge conflict at the inspected tips. No integration or main-branch changes were performed during that review.
+
+The owner has authorized committing and pushing only the six closeout documents. PR creation and merge remain unauthorized; the implementation CI result must not be reused as evidence for the documentation commit.
+
+## Next actions
+
+1. Complete the authorized documentation checkpoint and verify its exact remote head and CI run.
+2. Use M00_PULL_REQUEST.md for the prepared description; include the latest commit/run result separately from the original implementation evidence.
+3. Explicitly authorize creation of the M00 PR from feature/m00-foundation into develop.
+4. Review the PR and its checks, then explicitly authorize the merge. Record the actual merge checkpoint only after success.
+5. Begin M01 only after integration and explicit owner authorization.
