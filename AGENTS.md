@@ -5,7 +5,7 @@ Read docs/STATUS.md and docs/HANDOFF.md before work; consult the requirements, a
 - Scope: modular pnpm monorepo; preserve Node 22.23.5, pnpm 10.34.9 and TypeScript 5.9.3. Load NVM and use .nvmrc.
 - Keep strict TypeScript. Pin new direct dependencies and maintain pnpm-lock.yaml. Do not commit or push without explicit owner approval.
 - Preserve existing user files. No destructive commands, OS changes, outside-project edits, paid resources or production deployment without approval.
-- Current authorization: M00 documentation and milestone closeout on `feature/m00-foundation`. Local functional acceptance has passed. Do not begin M01 or stage, commit, push or merge without explicit owner authorization.
+- Current authorization: review, commit and push only the six approved M00 closeout documentation files, inspect the resulting CI, and prepare PR details on `feature/m00-foundation`. Local acceptance and remote CI passed for `2378cbf333eb8cf961443a35a515b93332286b42`. M00 is not integrated. Do not begin M01, stage, commit, push, create/merge PRs, delete branches or modify main/develop without explicit owner authorization.
 - Midnight is intended to be authoritative; Cardano provides independent audit anchors, not proof verification or a trustless bridge. PostgreSQL must not decide outcomes.
 - Verify official SDK documentation and compatibility before blockchain implementation. Do not invent APIs, proofs, transactions, or test results.
 - Use test networks only. Label placeholders and illustrative data. Never present planned capabilities as implemented.

@@ -7,8 +7,9 @@ Updated 2026-12-02 (Asia/Colombo).
 M00 — Project Foundation.
 
 Implementation and local functional acceptance are complete.
-Documentation closeout is in progress.
-Git commit, remote CI and integration into develop remain pending.
+M00 was committed and pushed as `2378cbf333eb8cf961443a35a515b93332286b42`.
+Remote Foundation CI passed and was independently inspected during closeout.
+The owner reviewed the closeout documentation and authorized its documentation-only commit/push. The new commit requires its own CI verification. Integration into develop remains pending; M00 is not yet integrated.
 
 ## Implemented
 
@@ -62,8 +63,8 @@ Local PostgreSQL is available at 127.0.0.1:5433.
 | Frontend-to-API-to-database | Verified |
 | Preliminary credential review | No confirmed leaks |
 | Generated artifact exclusions | Verified for tested paths |
-| Remote GitHub Actions | Pending |
-| Milestone Git closeout | Pending |
+| Remote GitHub Actions | Passed; [run 46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778) for 2378cbf |
+| Milestone Git closeout | Implementation committed/pushed; integration PR not created by this closeout task |
 
 Total unit and browser tests: 33/33 passed.
 
@@ -78,7 +79,7 @@ See M00_VERIFICATION.md for the detailed evidence and dependency versions.
 - No procurement business logic or smart contracts are implemented.
 - No genuine blockchain transactions or proofs have been generated.
 - Credential scanning is preliminary, not a comprehensive security audit.
-- Remote CI has not yet been verified.
+- Branch protection is not configured; integration still requires a reviewed pull request.
 
 ## Git status
 
@@ -92,13 +93,16 @@ Branches:
 Starting M00 implementation checkpoint:
 4b3a6308e770b176bb315cd6b6cb83ac170623a3
 
-M00 implementation changes remain uncommitted at documentation closeout.
+M00 implementation checkpoint: `2378cbf333eb8cf961443a35a515b93332286b42` (`feat: complete M00 project foundation`). Verified locally and on the live remote feature branch during the implementation closeout review.
+
+`main` and `develop` remain at `2066563afefddb33a202f3ebbe144e8f41ae689f`. At implementation checkpoint 2378cbf, the remote comparison was two commits ahead / zero behind develop, with develop as the merge base; no merge conflict at the inspected tips. No integration or main-branch changes were performed during that review.
+
+The owner has authorized committing and pushing only the six closeout documents. PR creation and merge remain unauthorized; the implementation CI result must not be reused as evidence for the documentation commit.
 
 ## Next actions
 
-1. Review final documentation and proposed commit contents.
-2. Obtain authorization to stage, commit and push M00.
-3. Verify GitHub Actions results.
-4. Merge M00 into develop through a reviewed pull request.
-5. Create feature/m01-blockchain from updated develop.
-6. Begin M01 only after explicit authorization.
+1. Complete the authorized documentation checkpoint and verify its exact remote head and CI run.
+2. Use M00_PULL_REQUEST.md for the prepared description; include the latest commit/run result separately from the original implementation evidence.
+3. Explicitly authorize creation of the M00 PR from feature/m00-foundation into develop.
+4. Review the PR and its checks, then explicitly authorize the merge. Record the actual merge checkpoint only after success.
+5. Begin M01 only after integration and explicit owner authorization.

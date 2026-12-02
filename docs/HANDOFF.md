@@ -7,7 +7,7 @@ Updated 2026-12-02 (Asia/Colombo).
 M00 — Project Foundation.
 
 Local implementation and functional acceptance have completed.
-Remote CI and Git integration remain pending.
+Implementation is committed and pushed at `2378cbf333eb8cf961443a35a515b93332286b42`. Remote Foundation CI passed: [run 46720150778](https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778). Git integration remains pending; M00 has not been merged into develop.
 
 Read AGENTS.md, STATUS.md, ROADMAP.md, ARCHITECTURE.md,
 REQUIREMENTS.md, SECURITY.md, DECISIONS.md and M00_VERIFICATION.md
@@ -56,16 +56,15 @@ Both compiled API integration scenarios passed.
 
 ## Immediate task
 
-Complete M00 repository closeout:
+Closeout review verified the expected feature-branch checkpoint on the live remote and inspected successful remote CI job steps and logs. No CI fix or application change was needed. Existing local acceptance was preserved rather than rerun.
 
-- Review documentation.
-- Review proposed staged files and credentials.
-- Commit and push only after owner authorization.
-- Verify remote GitHub Actions.
-- Review and merge the pull request into develop.
-- Record the integrated milestone checkpoint.
+- The owner reviewed and authorized staging, committing and pushing only the six M00 closeout documents.
+- Verify the resulting documentation commit and its own CI run, separately from implementation run 46720150778; prepare updated PR text without an extra evidence-only commit.
+- Obtain explicit authorization before creating the PR (`develop` ← `feature/m00-foundation`) or merging it.
+- Verify checks against the eventual PR head and record integration only after an actual successful merge.
+- Keep main and develop unchanged during preparation. Remain on feature/m00-foundation.
 
-Do not modify main directly.
+The comparison at review was 2 commits ahead / 0 behind develop, with no divergence or merge conflict at the inspected tips. main and develop both remain at 2066563. No PR was created by this review.
 
 ## Next milestone: M01 — Blockchain Feasibility
 
@@ -92,7 +91,7 @@ implementation.
 - Never fabricate proofs, transactions or test results.
 - Do not introduce paid resources or production deployments.
 - Do not begin M02 until M01 feasibility has been reviewed.
-- Do not commit, push or merge without owner authorization.
+- Do not stage, commit, push, create/merge PRs or delete branches without owner authorization.
 - Preserve the approved architecture unless a documented feasibility
   result requires a reviewed change.
 

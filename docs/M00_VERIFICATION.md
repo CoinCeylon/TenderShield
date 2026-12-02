@@ -1,10 +1,10 @@
 # BUILD M00 verification record
 
-This record distinguishes implemented code from checks actually executed. Local acceptance verification is complete. Remote CI remains pending.
+This record distinguishes implemented code from checks actually executed. Local acceptance verification is complete. Remote Foundation CI for `2378cbf333eb8cf961443a35a515b93332286b42` was independently verified as successful; see the closeout evidence below.
 
 ## Scope
 
-Branch: `feature/m00-foundation`. Starting checkpoint: `4b3a6308e770b176bb315cd6b6cb83ac170623a3`. No staging, commits, pushes, merges, M01 work or deployments authorized.
+Branch: `feature/m00-foundation`. Starting implementation checkpoint: `4b3a6308e770b176bb315cd6b6cb83ac170623a3`. The owner subsequently committed and pushed M00 as `2378cbf333eb8cf961443a35a515b93332286b42`. The owner subsequently authorized review, staging, commit and push of only the six closeout documentation files, plus inspection of the resulting CI and branch comparison. PR creation/merges, application/dependency/workflow changes, M01 work and deployments remain unauthorized.
 
 ## Environment and sources
 
@@ -28,12 +28,12 @@ Branch: `feature/m00-foundation`. Starting checkpoint: `4b3a6308e770b176bb315cd6
 | Production API health/version | Passed: health/version 200; unavailable database health 503, version 200; SIGTERM exit 0 and redacted logs in both scenarios |
 | Browser-to-API-to-PostgreSQL connectivity | Passed on desktop, mobile and narrow viewports |
 | Responsive/navigation Playwright checks | Passed; 12/12 tests in 9.5 seconds |
-| Sensitive data/generated artifact exclusion | Passed for current Git candidates; .env mode 0600 and ignored; no local password or credential patterns in candidates |
-| Documentation matches implementation | Updated during M00 closeout; final repository review pending |
+| Sensitive data/generated artifact exclusion | Preliminary review found no confirmed leaks; dynamic-password pattern finding reviewed as a false positive; sensitive/generated paths ignored |
+| Documentation matches implementation | Closeout review corrected stale Git/CI statements; owner reviewed and authorized the documentation checkpoint |
 
 ## Known verification constraints
 
-The in-app Browser plugin still fails initialization because an internal browser-service module is missing. Standalone Playwright is configured as the requested alternative. GitHub Actions is configured but cannot be claimed to have run remotely without a pushed workflow and actual CI results. No remote CI run is authorized by this task.
+The in-app Browser plugin still fails initialization because an internal browser-service module is missing. Standalone Playwright passed locally and remotely. The owner’s push triggered Foundation CI, which was inspected during closeout; this review did not dispatch or rerun a workflow. Evidence below applies to the exact tested commit, not to future commits or an unperformed merge.
 
 ## Direct dependency versions
 
@@ -143,6 +143,48 @@ the implementation agent was interrupted by its usage limit.
 - Tested sensitive files and generated artifacts are ignored by Git.
 
 The credential scan is not an exhaustive security audit.
-GitHub Actions execution remains pending until the milestone is pushed.
+At completion of the owner’s local acceptance, remote CI verification was pending. It is now verified below against the pushed implementation checkpoint.
 
 Local functional acceptance criteria have passed.
+
+
+## Remote CI and milestone closeout — 2026-12-02
+
+- Workflow: Foundation CI (`.github/workflows/ci.yml`), push event on `feature/m00-foundation`.
+- Run ID: **46720150778**, attempt 1.
+- Run URL: https://github.com/CoinCeylon/TenderShield/actions/runs/46720150778
+- Commit: `2378cbf333eb8cf961443a35a515b93332286b42`.
+- Status/conclusion: **completed / success**.
+- Job: `verify`, ID **142903028409**, completed / success.
+- Run created: 2026-12-02 00:24:17 Asia/Colombo (2026-12-01 18:54:17 UTC); run updated after completion: 00:26:17 Asia/Colombo.
+- Evidence: authenticated `gh run list` for the exact SHA, GitHub job/step API and decoded job logs. The connector's commit-run lookup only covers PR-triggered runs, so the CLI was used to find this push run.
+
+| Remote step | Actual result |
+| --- | --- |
+| Frozen-lockfile dependency installation | Success |
+| Environment initialization | Success |
+| PostgreSQL startup/readiness | Success; container healthy |
+| Prisma migration | Success; initial migration applied |
+| TypeScript | Success |
+| ESLint | Success |
+| Unit tests | Success; shared 12 + API 6 + web 3 = 21 |
+| Production builds | Success |
+| Database connectivity | Success; PostgreSQL and migrated Prisma schema verified |
+| Compiled API integration | Success; health 200 and 503 scenarios, version 200, redacted logs and SIGTERM shutdown |
+| Chromium installation | Success |
+| Playwright E2E | Success; 12 tests passed in 10.6 seconds |
+| Database cleanup | Success |
+| Setup/post-job cleanup | Success |
+
+No failed or skipped validation steps were found. No CI correction was needed. The remote logs independently confirm 33/33 unit/browser tests plus both compiled API integration scenarios. Existing local acceptance was not rerun during this documentation-only closeout.
+
+### Repository comparison and local closeout validation
+
+- `git status --short --branch`: clean on entry, correct feature branch/upstream.
+- `git rev-parse HEAD` and live `git ls-remote`: local and remote feature tips match 2378cbf; main/develop remain 2066563.
+- GitHub comparison develop...feature/m00-foundation: 2 ahead, 0 behind, 2 commits, 59 changed files; merge base equals develop at 2066563.
+- `git merge-base --is-ancestor develop HEAD`: exit 0; no divergence or merge conflict at these tips. No actual merge was performed and no PR was created.
+- `git diff --check`: passed for local closeout documentation edits.
+- Preliminary credential review and owner acceptance remain as recorded above; this review does not upgrade them to a comprehensive security audit.
+
+M00 is technically ready for PR review and integration approval at the verified implementation checkpoint. It is **not integrated** until a reviewed PR is actually merged into develop. The owner has reviewed and authorized the documentation checkpoint. Its new commit requires its own CI result; the run above proves only implementation commit 2378cbf. Report the new result in the PR text/closeout report without an unnecessary follow-up evidence commit. PR creation and merge still require explicit authorization.
