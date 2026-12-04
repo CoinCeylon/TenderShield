@@ -1,0 +1,14 @@
+pragma language_version 0.28.0;
+
+import CompactStandardLibrary;
+
+// Local feasibility only: a private witness satisfies a public arithmetic claim.
+// This is not bidder authentication or procurement logic.
+witness privateFactor(): Field;
+export ledger accepted: Counter;
+
+export circuit demonstrate(expectedSquare: Field): [] {
+  const factor = privateFactor();
+  assert(factor * factor == expectedSquare, "invalid private factor");
+  accepted.increment(1);
+}

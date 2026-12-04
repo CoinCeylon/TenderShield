@@ -1,6 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "packages/contracts/*"
+  - "packages/blockchain/*"
 
 # Allow only required bundler and Prisma dependency build scripts.
 onlyBuiltDependencies:

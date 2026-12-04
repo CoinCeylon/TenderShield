@@ -1,0 +1,31 @@
+{
+  "name": "@tendershield/contracts-midnight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/midnight-js-contracts": "5.0.1",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-node-zk-config-provider": "5.0.1",
+    "@midnight-ntwrk/midnight-js-protocol": "5.0.1",
+    "@midnight-ntwrk/midnight-js-types": "5.0.1",
+    "@midnightntwrk/ledger-v9": "1.0.2",
+    "@midnightntwrk/onchain-runtime-v4": "4.0.2",
+    "@midnightntwrk/wallet-sdk": "2.0.1"
+  },
+  "scripts": {
+    "compile": "node ../../../scripts/m01-compile.mjs",
+    "prove": "node src/prove.mjs",
+    "verify:ledger": "node src/verify-ledger.mjs",
+    "prepare:preview": "node src/prepare-preview.mjs",
+    "preview:funding": "node src/preview-funding.mjs",
+    "preview:sync": "node src/preview-sync.mjs",
+    "preview:register": "node src/preview-run.mjs register",
+    "preview:deploy": "node src/preview-run.mjs deploy",
+    "preview:invoke": "node src/preview-run.mjs invoke",
+    "preview:confirm": "node src/preview-confirm.mjs"
+  }
+}
