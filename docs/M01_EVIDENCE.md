@@ -1,5 +1,9 @@
 # M01-A local feasibility evidence
 
+## Final conditional acceptance disposition — 2026-12-06
+
+Owner-approved EX-01 and EX-02 are authoritative in M01_ACCEPTANCE_EXCEPTIONS.md. M01 is conditionally accepted subject to final repository validation and integration. Failed standalone verification, blocked original public rejection attribution and blocked VM diagnostics retain their original outcomes. M02_ENGINEERING_CONTRACT.md and M02_HANDOFF.md record the approved architecture and explicit immediate-reveal privacy amendment. Historical proposed acceptance/authorization statements below are preserved but superseded by this disposition. No M02 implementation has begun.
+
 Observed 2026-12-02, Asia/Colombo. Branch: `feature/m01-blockchain`.
 Starting HEAD: `650c62aa027839e9b5d7df6db6eaff1e578788f5`; clean develop and official origin verified before branch creation. [Foundation CI 46889272250](https://github.com/CoinCeylon/TenderShield/actions/runs/46889272250) succeeded for that exact starting SHA. The results below are new local executions, not inferred from that CI.
 
@@ -443,3 +447,163 @@ Recommend two commits, keeping both blockchain package implementations with thei
 If separate Midnight and Cardano implementation commits are preferred, split the workspace additions and regenerate/validate an intermediate lockfile during the separately authorized checkpoint; do not place the combined final lockfile into a commit lacking its referenced package. No split, staging or history operation was performed now. Next assignment is architect review and Git checkpoint authorization, not M02.
 
 Final live wallet UTxO query independently returned two unspent outputs from the anchor transaction, totaling **9,999,823,499 lovelace (9,999.823499 tADA)**. This matches the funded balance less the indexed fee.
+
+
+## M01-D procurement enforcement/privacy feasibility — 2026-12-06
+
+### Checkpoint and scope
+
+Continued on `feature/m01-blockchain` from `b383268bd581b3f903e8bc3d5baae1ebbf9cb0dc`. Clean state, official origin, remote synchronization, unchanged main/develop and successful [Foundation CI 47369590174](https://github.com/CoinCeylon/TenderShield/actions/runs/47369590174) were verified before edits. Existing M01 commits and all earlier Midnight/Cardano evidence remain intact. No Cardano transaction, arithmetic redeployment, M02 implementation, staging, commit or push occurred.
+
+One minimal Compact security fixture was deployed twice: the initial 2026-12-04 fixture's short immutable deadlines expired during the interruption before any supplier submission. Its journal was confirmed before continuing. The second instance on 2026-12-06 reused the same disposable wallet and application identities with a new tender identifier/deadlines. The first instance became the isolated maintenance experiment; the arithmetic contract was never modified. Both are synthetic feasibility contracts, not a production procurement implementation.
+
+### Official research and exact environment
+
+- [Compact standard library reference](https://docs.midnight.network/compact/standard-library/exports): supported persistent commitments, hashes and block-time predicates. Installed compiler/runtime declarations and generated descriptors were used to verify the actual APIs.
+- [DUST sponsorship / authorization guidance](https://docs.midnight.network/guides/dust-sponsorship): fee payer and contract authority are distinct; ownPublicKey is a witness rather than proof of wallet-key ownership. The fixture instead constrains knowledge of an application secret.
+- [Keys and addresses](https://docs.midnight.network/concepts/keys-and-addresses) and [deployment/maintenance guide](https://docs.midnight.network/guides/deploy-and-operate): maintenance can change circuit verifier keys. The latter guide contains older Ledger 8 examples; actual Ledger 9 declarations were authoritative for this experiment.
+- [Block-time introduction](https://docs.midnight.network/relnotes/compact/compact-0-17-25-0): off-chain execution uses a local clock; ledger execution uses block context. [DUST management](https://docs.midnight.network/guides/manage-dust) separately documents transaction DUST validity windows. A generic submission error must not be attributed to deadline enforcement without its cause.
+
+No dependency pins changed: Node 22.23.5, pnpm 10.34.9, TypeScript 5.9.3, Compact compiler 0.36.1 / language 0.28.0 / runtime 0.21.0, proof service 9.0.2, Midnight.js 5.0.1, Ledger-v9 JS 1.0.2, on-chain runtime-v4 4.0.2, Wallet SDK 2.0.1. Security compilation generated real prover/verifier artifacts for buyerOnly, submit, reveal and finalize under the already ignored generated/security directory. The compiler archive checksum and platform validation remain enforced. Additional public proving parameters were downloaded only to the ignored project cache.
+
+### Contract encoding, authority and privacy
+
+Buyer/supplier identifiers are `persistentHash<Vector<2, Bytes<32>>>` over padded `TenderShield.identity.v1` plus a random 32-byte application secret. Restricted calls prove possession; copying the public identifier does not satisfy the circuit. These are disposable application identities, not new wallets, KYC, issuer-backed credentials or an approved supplier registry. The same wallet paid fees for several distinct identities.
+
+Commitment: supported `persistentCommit<Bid>` with a random 32-byte opening. Compact struct field order and types are domain Bytes<32> (`TenderShield.bid.v1`, padded), version Uint<16>=1, tender Bytes<32>, supplier Bytes<32>, amount Uint<64>, experience Uint<16>, warranty Uint<16>. Generated Compact runtime descriptors define encoding; there is no custom hash or JSON encoding. Local deterministic recomputation matches committed values. Altered amount, nonce, experience and warranty fail reveal; changed tender/supplier changes the digest. The fixture uses one random opening across distinct synthetic supplier records for a bounded experiment; M02 must require a fresh nonce per bid and approve contract/network domain binding.
+
+Public rules are budget 100000, minimum experience 5, minimum warranty 2. Witnesses and openings remain in memory or restricted ignored fixture storage, never PostgreSQL, frontend telemetry or central backend logs. The local prover receives private preimages over loopback; it is a trusted part of the fixture boundary. The compiler rejected an initial short-circuit eligibility expression as potentially disclosing witness comparisons; separate assertions avoid that path.
+
+Before submission, private inputs remain local. After commitment submission, public state exposes supplier pseudonyms, commitments, indices and published rules but no amounts. After A's valid reveal, amount 73129 is publicly decoded; B's amount remains absent. After finalization this state persists. Bounded scans of raw/hex secret encodings found none in the inspected public transaction/state bytes. Crucially, the fixed-width amount scan was false even after ledger decoding exposed 73129: encoding scans cannot establish confidentiality. Metadata, addresses, timing and operation patterns remain observable. Eligibility predicates do not establish real-world qualification truth.
+
+### Actual local experiments
+
+`security-local.mjs --prove`: 24 successful checks (22 generated-circuit tests plus genuine proof generation and altered identity-witness preimage rejection), with two explicitly blocked direct runTranscript diagnostics. The valid control for that low-level diagnostic exhausted gas, so no negative inference was drawn from it.
+
+`security-ledger.mjs`: five successful full reference-ledger experiments using genuine proofs: before-deadline application; exact-deadline rejection; after-deadline rejection of a transaction prepared earlier; stale concurrent index-read rejection; fresh retry assigning the next index. Fee balancing is disabled for this local ledger fixture. These demonstrate state/time semantics, not independent completed-proof cryptographic verification. They supersede the unsupported direct transcript diagnostic for those semantic checks.
+
+`security-maintenance.mjs`: three local results: unauthorized signature rejected; authorized empty-committee/threshold-one replacement accepted; old key unable to restore authority. Its provider deliberately throws if proof work is requested; no circuit proof is involved or simulated in this maintenance-only test.
+
+Local exact time policy is submission t<S, reveal S<=t<R, finalization t>=R. Duplicate submission/replacement and duplicate reveal are rejected by contract state, independently of wallet transaction deduplication. Sequential public execution assigned A=0 and B=1; reveal preserved A=0. Concurrent conflicting operations were tested locally, not raced on Preview. A retry must rebuild from authoritative state; backend arrival order is not the tie-breaker.
+
+### Genuine Preview transactions
+
+Original maintenance fixture: `0b1dc4da55ba8afc3cfe095e7ac7fa4b310a5afe0a4f93a8adaf71d1d8dbd9d3`.
+Timing/commitment fixture: `b6fe4352f40847a5a220860f509d7ee58ca08efe62fecbf70891f2742952dcd5`.
+
+Every successful row was retrieved from the public indexer, checked against the node's canonical block hash and observed at or below finalized height. All ten reported SucceedEntirely. The independent confirmation tool retrieves historical state at each inclusion height rather than substituting the latest state. Buyer/submit/reveal invocations contain 5,420-byte proofs; finalization is checked separately by that same tool. Deployment and maintenance rows are not mislabeled as circuit invocations.
+
+| Operation | Canonical transaction hash | Block | Canonical block hash |
+| --- | --- | --- | --- |
+| security-deploy | `09a2584200a335712905a845e1a5748569e5a1127da7cc7b7a73aa7f471560a9` | 396735 | `21374425493a6b80fe2f410a400bee4b1768c42396a9799018b25917864d3a9a` |
+| security-resume-deploy | `f63319585877bb299844a7e6b383847b0e992b57f938a113546d6e2c853f3ce8` | 419651 | `5515077daeb39ab73375d90bdd4037863d16210f9765be415e7d001c0ef70768` |
+| security-resume-buyer | `e5d8c04c391a6b30101c22c6242b7dddaabbf287e4c572562e33e0d95083d6c1` | 419659 | `aa74c85957c9e15a3e6ea4ac9a1448ae329a98bda2ade63cd6313ecb63458d6b` |
+| security-resume-submit-a | `553b0e6ab4803db4307ceaffbd796b83df3b5d03ee17e707cc0e12e66051e0c8` | 419666 | `7678fe913c200eff83997161b49372be013fd7f28c8c87eeeaab4af3985cf92b` |
+| security-resume-submit-b | `56c5c2cc91c22c7931ad0cafc1c0fb0518c1b78f107a9593518855cb6ed6723c` | 419688 | `7abc4f8c43be5ea662d9967625d35a12d41e4e84fc9a175bc03c2bf0d35dc782` |
+| security-resume-reveal-a | `244863fe3130baaf963843ce5c31237905663feda7a3a146e9c2ec923aa6c754` | 419813 | `4449de9444d713eebf9f288b0b98624c7fa14c8971b76d2364cf3d3f65a52bca` |
+| security-remove-key | `f57b5a2916589c6d6ae54d61a853985fb317e7b626d86313922112a04f6edee6` | 419823 | `95b9c729ef40866f26ff9fe2e4d530b06f2db32ea6f1b15bf0a20ae12e2166df` |
+| security-restore-key | `baec8a28a58f53c711f72a192fe509706dc75e639e9ea82dfd1cbf9f94b1d5a7` | 419835 | `7953693bc067ce28bf18c2ca6511136e22be13fe10c5f60a3a7205f6c27b2c0c` |
+| security-lock | `78dc358ccc5bbabb99f6a07c7ff6a3efd4564885774d0a017e6b6d25b8647d67` | 419841 | `8a6ea5957753c9b0218a38f48f5c605cae9b09bb3dd5242390475e6d29ca339d` |
+| security-resume-finalize | `afa1fd864520053461c903f76e76db171cdb9ab5374c94a752b758289e2b269e` | 419855 | `9db4741a16fa176964ab8640956432674c84dc8c43b55c1259ff333d0e0c76d8` |
+
+Submitted/indexer identifiers (not interchangeable with the canonical hashes above):
+
+- security-deploy: `00a66b886a5ae41753432b6bf0a8b3aaa19d3db6667cb1c6ec51f7d13e0c74dd9c`, `00ef8e9fb145960dca4761d1a9a16015fa0c11f67cafb376234f5de8d18c1625d2`
+- security-resume-deploy: `00ea2f56cca2e68bd4a168839d101300c2ac0a9ae952c6efaa38e7b6a720e67630`, `00e36d2508fb1fcef30fdb6ca2c98ccc655f65b5d424ff3c802b176a9152e5651b`
+- security-resume-buyer: `00e9170d86a7f5a71cdf284ee133b6638840d2e284ccc94e2812aef7a70afc58aa`, `00b2677d34c6904d71b4ffa2310f5c704d7e4d5bc7ea22a5e893cdae6daa5af104`
+- security-resume-submit-a: `00644301e5de7d6f9d7514e47b21d8ec0848d3036fb64a3c03066e77b1fca922b7`, `0031fd910f660b09b7a3feaa897f97406f2140083f93907b877c8237519dfec170`
+- security-resume-submit-b: `005fd41b468c643d58d6380d4a48de37d4961ef5c796b9e4b0f89b41340e452405`, `008d8f2604ffe6ce4e1a5f5ce5e636423a44a9b8347390d1c9f8735da845b6598d`
+- security-resume-reveal-a: `002f86dd82f158b982bd48cf64e5a62130a00a74f1366ab1666c2344e68bcfe8ca`, `00db86cef441ec3dd6b75e7dc520ff516469a85d732a755568c06a3a19f2c4a44a`
+- security-remove-key: `00513219a195b00dde7e9e0f413900eb1191917671e424fd8a171c93cd0bfeedae`, `00431785840b6b39eed6b7d2b8845be8386c55ca063072af89e625db90a18259d0`
+- security-restore-key: `0064737e7ef58027315bf3932451f6e3eddb4e1807652f3cc11813bf6cc6d45d6c`, `00fabc8268267651aaebe75029675e46c7d07ef11625e6eadb0c8e52fb2d2dc6db`
+- security-lock: `00b678fbf47a423406b700da152f3e36bf4b76d3555d3b3dc19017f501e2e6b605`, `0091b97b2afc414c3e41fb30b7e1f98db0d525404172b7f8cd7560aa4b8b84f7e4`
+- security-resume-finalize: `00f76d11b0c3f89ec3af74e498fa9b84646a52d73e9f2a3acb6a7e5445f87e48c1`, `00c33cc0a051840c96dd19a905584251519a8a764eacbc12c9b6852c426a8b464a`
+
+Timing fixture boundaries: submissionEnd 1796539109, revealEnd 1796539409 (Unix seconds). Successful public submissions were before S; reveal was in [S,R); finalization was after R. Exact-second boundary negatives remain local tests, not precise wall-clock network experiments.
+
+The deliberately delayed transaction was prepared at 1796538477, before S, and held until after S+20. The provider returned `ProviderFailedError` / `MIDNIGHT_JS_C_PROVIDER_FAILED` at submitTx, observed 2026-12-06T06:39:01.709Z. Its pre-submission journal remains intact with identifiers `00fe7321e3a1631ec138430f71eac0c2eeb54567c0aa0d0e070fbca88cfa694614` and `000096b6e5bffcb5f986cf02bf455a3015a165c92b942d94cba3a027394b350e64`, submitted flag false. No canonical hash or consensus rejection reason is claimed. The SDK sanitized the cause; a transport/provider/DUST failure cannot be ruled out. There was no retry or duplicate submission. Later public state still had two accepted commitments. **Precise public delayed-rejection attribution remains blocked**, despite the successful local ledger timing negatives.
+
+### Maintenance and immutable-rule implications
+
+On the expired fixture, the authority removed buyerOnly's verifier key; ordinary artifact attachment then failed with ContractTypeError because the operation was missing. The dedicated maintenance interface restored the original key. A separately signed low-level maintenance update then installed an empty committee with threshold one. Public state records committee size 0, threshold 1, counter 3. The local old-key restoration negative passed. No invalid restoration was broadcast after revocation.
+
+This proves an administrative key can disable/restore operations and that the tested relinquishment configuration can be installed on Preview. The broader API permits verifier-key substitution; arbitrary replacement with malicious semantics was not broadcast. Constructor-only fields are therefore insufficient to claim immutability while maintenance remains active. The timing fixture still has its original maintenance authority; its unchanged fields are observations, not an absolute immutable-rule guarantee. Proposed M02 publication must verify locked authority and expected keys before accepting bids. Revocation prevents fixes and recompilation; migration must be explicit. Locking at deployment was not implemented/tested.
+
+### Validation and limitations
+
+All required M00 regression commands passed: frozen installation, typecheck, lint, 28 unit tests, builds, genuine database query, both API integration scenarios and 12 browser tests. Security-specific compilation/proving and the local suites above were run separately; they are not silently counted as Vitest tests. Later support-script changes were linted and exercised on their actual paths.
+
+The original arithmetic prove command passed again (3,852-byte proof). The unchanged verify:ledger diagnostic again accepted the mutated completed proof and exited 2. This remains a **failed standalone-verification acceptance criterion**, not a passing regression. Genuine Preview proof-bearing execution supplies separate evidence only.
+
+Preview/indexer WebSocket closures and occasional server errors required synchronization/retries before successful operations. Provider journals and the shared exclusive wallet lock prevented duplicate submissions. Approval review temporarily timed out and later hit a usage limit; unexecuted commands were resumed only after the owner continued the task. No bypass, paid resource, personal wallet, global configuration change or dependency upgrade was used. The optional proof service is stopped after experiments; existing PostgreSQL and local caches are preserved.
+
+See [M01_D_MATRIX.md](M01_D_MATRIX.md) for the capability-by-capability acceptance matrix and [M02_ENGINEERING_CONTRACT_PROPOSED.md](M02_ENGINEERING_CONTRACT_PROPOSED.md) for the proposed engineering contract. Architect decisions remain required on enrollment/registry trust, disclosure timing, production domain separation, private-state recovery, maintenance/migration and the standalone-verifier exception. Recommend review of the demonstrated capabilities, **not unconditional full M01 acceptance**. Do not silently weaken deadline enforcement or start M02 while its critical evidence/policy gates remain unresolved.
+
+Reproducible local commands (public transaction modes are not blanket authorization to repeat experiments):
+
+```sh
+node scripts/m01-compile.mjs --security
+node packages/contracts/midnight/src/security-local.mjs --prove
+node packages/contracts/midnight/src/security-ledger.mjs
+node packages/contracts/midnight/src/security-maintenance.mjs
+node packages/contracts/midnight/src/security-confirm.mjs
+```
+
+Start the pinned optional loopback prover for the proving commands and stop it afterwards. Existing ignored fixture state/journals are required for confirmation. Never delete journals to retry a public operation. The --security compile option preserves the arithmetic generated output. No application/schema/CI/dependency file was changed by M01-D.
+
+Final independent read-only confirmation at 2026-12-06T14:02:40.423Z retrieved all ten successful transactions and their historical states, with canonical hashes matching the node and finalized height **424237**. All five circuit invocations, including finalization, contained 5,420-byte proofs. The locked fixture retained zero maintenance members / threshold one; the finalized timing fixture retained two indices and only one revealed amount.
+
+Final preliminary pattern and exact known-fixture-secret scans passed for 13 prospective files. Generated proving files, compiler downloads, wallet state and submission journals remain ignored; fixture input files are 0600. Final lint and whitespace checks passed. The proof service was stopped. No staged changes; HEAD/main/develop are unchanged.
+
+M01-D file inventory: `scripts/m01-compile.mjs`; `packages/contracts/midnight/src/security.compact`, `security-local.mjs`, `security-ledger.mjs`, `security-maintenance.mjs`, `security-run.mjs`, `security-confirm.mjs`; `docs/M01_EVIDENCE.md`, `docs/M01_D_MATRIX.md`, `docs/M02_ENGINEERING_CONTRACT_PROPOSED.md`, `docs/STATUS.md`, `docs/HANDOFF.md`, `docs/RESEARCH.md`.
+
+## M01-E targeted closure — 2026-12-06
+
+Starting branch `feature/m01-blockchain`, HEAD `b383268bd581b3f903e8bc3d5baae1ebbf9cb0dc`; all 13 existing M01-D changes preserved. No new public transaction, wallet, Cardano action, dependency or application change was made. Only diagnostic scripts and engineering documentation changed. M02 has not started.
+
+### Saved delayed transaction: recovered facts and limits
+
+Read-only `security-closure.mjs` deserialized the original signed journal using pinned ledger-v9 1.0.2, without printing transaction bytes or wallet secrets. Contract intent segment 57966 expires **2026-12-06T06:57:52Z**; funding segment 1 expires **06:57:54Z**. DUST creation time is **06:27:42Z**. Prepared time is epoch 1796538477 (**06:27:57Z**), submission cutoff 1796539109 (**06:38:29Z**), sanitized provider error observed **06:39:01.709Z**. Thus the error occurred 32.709 seconds after S, before either TTL, with DUST age 679.709 seconds. Intent TTL alone cannot explain that failure. No independent intent not-before field was established; effective validity also depends on DUST/state/ledger time, not just these upper bounds. Initial library DUST grace is not a verified historical network parameter and cannot rule out DUST/state failure.
+
+The unchanged `submit` circuit asserts `blockTimeLt(submissionEnd)` and reads current contract state. The submission journal is written immediately before wallet submission; `submitted:false` means no acknowledgement was saved, not proof that the node never received it. Existing recorded error: `ProviderFailedError`, code `MIDNIGHT_JS_C_PROVIDER_FAILED`, method `submitTx`. The wrapper discarded detailed cause information. Node receipt, node validation, mempool admission and exact consensus rejection are **unresolved**. No rejection code is invented. Identifiers remain `00fe7321e3a1631ec138430f71eac0c2eeb54567c0aa0d0e070fbca88cfa694614` and `000096b6e5bffcb5f986cf02bf455a3015a165c92b942d94cba3a027394b350e64`.
+
+`security-ledger.mjs` now records rejection layer/reason. The same genuine prepared transaction succeeds at S−1; at S and S+1, `wellFormed` succeeds but **LedgerState.apply** rejects with `mismatch between expected (<[01]: b1>) and actual (<[-]: b1>) read`. Its TTL remains later than all tested times. Stale concurrent index read separately rejects; rebuilding succeeds. These five controls establish local time/state enforcement, with fee balancing disabled and no independent proof-verification claim. Public timely supplier A/B transactions supply supported network positive controls. Switching submission transport would not change the ledger transcript/predicate under the inspected implementation; no supported bypass was identified, but an exhaustive network bypass experiment was not performed.
+
+Read-only `rpc_methods` confirmed supported node submission methods and `system_dryRun`/`system_dryRunAt`. No resubmission or speculative runtime call was made: present-state expiry/rejection would not recover the original failure. The strongest warranted conclusion is local prevention of prepared-before/executed-late actions, plus public timely positives, with precise delayed-public attribution still blocked. Proposed bounded acceptance disposition is E2 in M01_ACCEPTANCE_EXCEPTIONS_PROPOSED.md.
+
+### Maintenance closure
+
+At **2026-12-06T14:18:00.324Z**, current indexer state for `0b1dc4da55ba8afc3cfe095e7ac7fa4b310a5afe0a4f93a8adaf71d1d8dbd9d3` again showed committee size **0**, threshold **1**, counter **3**. All four circuit verifier keys matched compiled bytes exactly (2,121 bytes each). Read-only confirmation rechecked all ten M01-D transactions against canonical node block hashes at finalized height **424385**, including revocation transaction `78dc358ccc5bbabb99f6a07c7ff6a3efd4564885774d0a017e6b6d25b8647d67`.
+
+Local maintenance positive/negative controls reproduced three results: unauthorized signature rejected; authorized empty-committee replacement succeeded; former-key restoration rejected with `declared signture for key id 0 does not correspond to a committee member for contract …` (upstream spelling). This is a local reference-ledger authorization rejection, not a new public invalid transaction or an attempted restoration of the live fixture. An exploratory empty verifier-key payload was rejected by its constructor before an additional variant test could execute; it provides no authorization evidence and was removed from the test.
+
+Pinned declarations list exactly these maintenance updates: ReplaceAuthority, VerifierKeyRemove, VerifierKeyInsert, IrRemove, IrInsert. Inspected official ledger `MaintenanceUpdate::well_formed` applies common committee membership/signature/threshold checks before updates. With zero members, any indexed signature lacks a member; zero signatures misses threshold one. Therefore no previous-key-supported maintenance path was identified under these rules. IR modification shares the authority envelope but was not separately submitted/tested. This is not absolute immutability against protocol upgrades, bugs or arbitrary application circuits. The resume fixture remains upgradeable and must not be represented as locked. M02 proposal specifies deploy→verify→revoke→independently verify→open, with the client publication gate explicitly identified as a trust boundary.
+
+### Standalone verifier disposition and architecture
+
+One bounded official-source/API investigation found no practical supported completed-proof verifier artifact for the exact pinned stack. The unchanged mutated-proof diagnostic again exits **2**; the original standalone criterion remains **Failed**, not passed by network execution. See explicit proposed exception E1, technical sources, residual risk and recommended acceptance wording in M01_ACCEPTANCE_EXCEPTIONS_PROPOSED.md.
+
+M02_ENGINEERING_CONTRACT_PROPOSED.md now specifies buyer secret possession, frozen 16-entry buyer-approved test registry, v2 network/address/tender/supplier-bound Compact commitment encoding, exact lifecycle actors/conditions, half-open time boundaries, public fields, deterministic 16-slot evaluation, terminal-state liveness and maintenance/migration. It explicitly requests a requirement amendment for immediate valid-amount disclosure during reveal; strict post-phase privacy remains a blocking design decision. No requirement or production architecture was silently changed. Original experiment v1 and all historical decisions remain intact.
+
+### M01-E regression and checkpoint preparation
+
+Commands used Node 22.23.5 / pnpm 10.34.9; no versions changed. `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (28 tests), `pnpm build`, `pnpm db:check`, `pnpm test:integration` (healthy 200 and unavailable 503 scenarios) and `pnpm test:e2e` (12 tests) passed. Initial sandbox installation aborted due to store/non-TTY access and four API unit cases hit localhost EPERM; reruns with necessary access passed. These were environment failures, not suppressed tests. Final lint and whitespace checks passed.
+
+Security commands: `node packages/contracts/midnight/src/security-local.mjs --prove` reported 24 successful checks / 2 blocked direct-VM gas diagnostics; `security-ledger.mjs` five successful positive/negative controls; `security-maintenance.mjs` three controls; `security-confirm.mjs` ten independent canonical confirmations; `security-closure.mjs` saved TTL/current-authority evidence. `pnpm --filter @tendershield/contracts-midnight verify:ledger` intentionally exited 2 after accepting the altered proof. This failure is retained separately from regression success. Ignored logs/results are under tmp/m01-security/m01e-* and closure.json. Proof server stopped after testing.
+
+Reviewed 15 prospective files: seven documentation files listed below, scripts/m01-compile.mjs, and seven security fixture/scripts. Preliminary credential patterns plus exact fixture identity/nonce, maintenance key, wallet seed/private material and environment-secret comparisons found no matches in prospective files. Ignored wallets, signed journals, generated keys/proofs/compiler output, downloaded tooling and temporary evidence remain excluded. This is a preliminary scan, not a comprehensive security audit. No application, dependency, workflow, arithmetic fixture or Cardano source changes. No staged files.
+
+Proposed logical commits, subject to separate authorization:
+
+1. `test: add Midnight procurement security feasibility fixtures` — scripts/m01-compile.mjs; packages/contracts/midnight/src/security.compact; security-local.mjs; security-ledger.mjs; security-maintenance.mjs; security-run.mjs; security-confirm.mjs; security-closure.mjs (all seven security paths share that source directory). Includes M01-E read-only recovery and diagnostic precision with the original M01-D experiments.
+2. `docs: record M01 security closure and proposed M02 engineering contract` — docs/M01_EVIDENCE.md, docs/M01_D_MATRIX.md, docs/M01_ACCEPTANCE_EXCEPTIONS_PROPOSED.md, docs/M02_ENGINEERING_CONTRACT_PROPOSED.md, docs/STATUS.md, docs/HANDOFF.md, docs/RESEARCH.md.
+
+Final branch remains feature/m01-blockchain at b383268bd581b3f903e8bc3d5baae1ebbf9cb0dc; main/develop refs unchanged. Working tree has five modified tracked files and ten untracked intended files, all unstaged. No stage, commit, push, PR, branch change or M02 implementation occurred. Recommend conditional M01 acceptance only after owner/architect explicitly approves proposed exceptions and product/security decisions; do not mark full unconditional acceptance complete.
+
+## Final authorized M01 checkpoint validation — 2026-12-06
+
+All eight required commands were rerun successfully: frozen-lockfile install, typecheck, lint, unit tests (28), build, database/schema query, compiled API integration (200/503 scenarios), and browser E2E (12). Local security diagnostics reproduced 24 successful checks / 2 blocked VM controls, five ledger time/order controls and three maintenance controls. The unchanged standalone verifier again exited 2 because the mutated proof was accepted; EX-01 explicitly preserves that failure. No public blockchain transaction was repeated.
+
+Implementation review confirms eight isolated fixture/compiler files, no full registry/v2 procurement/evaluation implementation, and no application, database-schema, dependency or CI changes. Fifteen engineering documentation files (including AGENTS.md) record approved exceptions, architecture, privacy amendment and handoff; proposal copies are explicitly historical. Final inventory therefore contains 23 intended files, grouped into the two owner-authorized checkpoint commits. Exact commit hashes and remote CI/PR results belong in the final operation report; integration is not yet complete and no future merge SHA is asserted here.
+
+The owner authorized `test: add Midnight procurement security feasibility fixtures` and `docs: finalize M01 conditional acceptance and M02 engineering handoff`, then feature-branch push and PR creation only after successful exact-HEAD feature CI. Merge remains outside authorization. M02 has not begun. Preliminary private-material/fixture-secret/artifact review and whitespace checks are required immediately before staging; this is not a comprehensive security audit.

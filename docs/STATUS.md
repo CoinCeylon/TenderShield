@@ -1,6 +1,31 @@
 # TenderShield — Implementation Status
 
-Updated 2026-12-04 (Asia/Colombo).
+## Final conditional M01 acceptance — 2026-12-06
+
+The owner approved conditional competition MVP acceptance, subject to successful final repository validation and integration into develop. EX-01 accepts genuine proof generation/public-network execution while standalone completed-proof verification remains failed/unsupported. EX-02 provisionally accepts the ledger-time mechanism while the original delayed public rejection reason remains unresolved; contract-specific M02 validation is required. Individual experimental classifications are unchanged.
+
+Authoritative documents: [M01_ACCEPTANCE_EXCEPTIONS.md](M01_ACCEPTANCE_EXCEPTIONS.md), [M02_ENGINEERING_CONTRACT.md](M02_ENGINEERING_CONTRACT.md), and [M02_HANDOFF.md](M02_HANDOFF.md). The owner approved the explicit immediate-reveal privacy amendment, frozen 16-supplier test registry, v2 commitment, deterministic evaluation and verified client publication gate. M02 has not started. Historical proposals/checkpoints below are preserved, superseded where inconsistent with this acceptance.
+
+Final local validation passed all eight required commands (28 unit tests, 12 E2E tests), plus applicable local security controls. Two VM diagnostics remain blocked and standalone verification retains exit 2. Exact new-commit remote CI and integration remain separate pending observations.
+
+Current authorization permits two final checkpoint commits, push of feature/m01-blockchain and a PR targeting develop only after successful feature CI. No merge, main/develop mutation or M02 implementation is authorized. Final merged develop SHA will be established by later authorized integration, not invented in these documents.
+
+Updated 2026-12-06 (Asia/Colombo).
+
+## M01-E targeted closure — 2026-12-06
+
+Recovered signed intent TTLs show the delayed attempt failed before transaction expiry; exact node receipt/rejection remains unresolved. Local LedgerState.apply controls reject prepared transactions at/after the deadline with a time-read mismatch and accept the before-deadline control. Revoked Preview authority remains zero members / threshold one / counter three; all four keys match. Former-key restoration fails locally. Ten prior public transactions were rechecked at finalized height 424385; no new public transactions were sent.
+
+Standalone mutated-proof verification still fails (exit 2). Review [M01_ACCEPTANCE_EXCEPTIONS_PROPOSED.md](M01_ACCEPTANCE_EXCEPTIONS_PROPOSED.md), [M01_D_MATRIX.md](M01_D_MATRIX.md) and the concrete [M02 engineering proposal](M02_ENGINEERING_CONTRACT_PROPOSED.md). Acceptance exceptions and the immediate-reveal disclosure requirement amendment require explicit owner/architect approval. M01 is provisionally supported, not fully accepted; M02 has not started. No Git mutations are authorized. Historical checkpoint sections below remain unchanged.
+
+## M01-D feasibility checkpoint — 2026-12-06
+
+The isolated security fixture demonstrated public buyer authorization, two supplier commitments with indices 0/1, a matching reveal preserving index 0, and post-deadline finalization. A separate expired fixture demonstrated verifier-key removal/restoration and maintenance revocation to an empty committee with threshold one. The original arithmetic contract and Cardano anchor remain unchanged.
+
+Local Compact/proving checks passed 24 cases; five supported ledger time/concurrency cases and three maintenance cases passed separately. Two direct VM diagnostics remain blocked and are superseded for state/time semantics by the supported ledger tests. Full application regressions passed (28 unit tests, 12 browser tests). The standalone mutated-proof diagnostic still exits 2 and is not accepted cryptographic verification. The delayed public submission failed at the provider, but its exact consensus rejection reason is unresolved; no retry was made.
+
+Read [M01_D_MATRIX.md](M01_D_MATRIX.md), the new M01-D section in [M01_EVIDENCE.md](M01_EVIDENCE.md), and [M02_ENGINEERING_CONTRACT_PROPOSED.md](M02_ENGINEERING_CONTRACT_PROPOSED.md). Full M01 acceptance requires architect review, including deadline evidence, enrollment/credential trust, reveal disclosure timing and maintenance/migration policy. No M02 work or Git checkpoint action is authorized. Changes remain unstaged on feature/m01-blockchain at b383268bd581b3f903e8bc3d5baae1ebbf9cb0dc. Historical sections below describe earlier checkpoints.
+
 
 ## M01-C genuine Cardano anchor confirmed — 2026-12-04
 

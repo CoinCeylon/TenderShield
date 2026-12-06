@@ -1,5 +1,13 @@
 # Research and evidence register
 
+## Owner-approved M01 closeout / M02 architecture — 2026-12-06
+
+M01 is conditionally accepted subject to final validation and integration, with approved EX-01/EX-02 in M01_ACCEPTANCE_EXCEPTIONS.md. M02_ENGINEERING_CONTRACT.md is the authoritative approved specification; *_PROPOSED.md documents are historical. M02_HANDOFF.md contains implementation order and acceptance gates. No M02 implementation has started.
+
+Approved decisions: one Midnight contract per tender; frozen 16-supplier buyer-approved test registry with manual credential/Sybil trust; secret-possession authorization; v2 domain/network/contract/tender/supplier-bound persistentCommit; independent 32-byte nonces; integer LKR cents; public amounts immediately on accepted reveal; immutable deadlines; all-slot deterministic amount/index selection; buyer acknowledgment only of computed winner; draft-only cancellation; deployment verification and finalized maintenance revocation before official-client publication. The publication gate remains a client trust boundary, not demonstrated contract self-verification. Withholding/selective reveal and buyer non-acknowledgment remain liveness limitations.
+
+Retain the modular architecture and exact dependency pins. Midnight is authoritative; PostgreSQL holds public indexing/coordination data; Cardano uses a replaceable provider boundary for asynchronous digest anchors, not proof verification or a trustless bridge. Private inputs remain user-controlled and locally proved; authenticated encrypted storage/backup needs implementation and tests before secure-application claims. Authoritative contract-context address support and 16-slot proof performance must be validated in M02; unsupported binding requires review, not caller-provided substitution. Historical decisions below remain preserved.
+
 As of 2026-12-01 (Asia/Colombo).
 
 ## Verified frontend guidance
@@ -51,3 +59,16 @@ Mesh core 2.0.0 with provider 1.9.0-beta.101 passed the scoped Preprod network/p
 ## M01-C genuine execution findings — 2026-12-04
 
 Provider-backed Mesh 2.0.0 complete() balanced and submitted a genuine Preprod metadata transaction; completeSync() only serialized an unbalanced zero-fee body and was rejected locally before submission. Explicit core-cst 2.0.0 decoding verified signed metadata/fee accounting. Koios transaction, block membership and two metadata queries confirmed inclusion and matching evidence digest. Default tx_info omits metadata unless requested. See M01_EVIDENCE.md for the exact hash, fee and observed depth. The earlier faucet blocker is resolved; provider-observed inclusion is not absolute finality, independent node validation or Midnight proof verification.
+
+
+## M01-D — 2026-12-06
+
+Official [DUST sponsorship guidance](https://docs.midnight.network/guides/dust-sponsorship) explicitly separates fee payer from contract secret-possession authority. The fixture uses supported persistent hashing/commitment primitives, not ownPublicKey as authentication. [Standard-library APIs](https://docs.midnight.network/compact/standard-library/exports) provide block-time comparisons; exact boundary and delayed/stale transcript behavior were exercised through the supported local Ledger 9 path. Public positives passed, but the delayed submission's sanitized provider failure cannot establish a specific consensus deadline rejection.
+
+Installed Ledger 9 maintenance types support verifier removal/insertion and authority replacement. Public experiments confirmed removal, restoration and empty-committee/threshold-one revocation on a separate disposable fixture. No change was made to the original arithmetic authority. Constructor-only rules remain administratively mutable until the authority is disabled. See M01_D_MATRIX.md and M02_ENGINEERING_CONTRACT_PROPOSED.md for evidence categories, unresolved gates and proposed policy; these proposals do not amend historical approved architecture.
+
+## M01-E bounded security closure — 2026-12-06
+
+Rechecked the official Compact standard-library reference, DUST sponsorship authorization guidance, Ledger 9 release notes and upstream WASM/proof implementation. Retain exact pinned stack; upstream main is explanatory, not binary provenance. The HTTP proof provider's check validates preimages, not completed proofs. No practical supported standalone verifier identified; no native rebuild or dependencies added. Explicit proposed exception preserves failed mutated-proof result.
+
+Pinned local deadline tests now identify LedgerState.apply transcript mismatch at/after the deadline with a valid before-deadline control. Saved public transaction intent TTLs were later than the original provider failure; no original node code was recovered. Public RPC discovery showed dry-run methods, but no historical rejection inference was made from current-state validation. Maintenance declarations include authority, verifier-key and IR updates; inspected common authorization checks reject signatures without committee membership and require threshold satisfaction. Current observed locked authority and keys were rechecked. Full findings and boundaries: M01_EVIDENCE.md; decisions remain proposals in M02_ENGINEERING_CONTRACT_PROPOSED.md.

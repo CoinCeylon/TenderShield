@@ -90,4 +90,6 @@ Use integer monetary values or bigint, not floating-point calculations.
 
 Maintain a reference TypeScript implementation and verify consistency with the contract.
 
-For the MVP, valid bid amounts become public after the reveal phase. Permanently confidential losing bids are a future enhancement.
+Owner-approved amendment, 2026-12-06: valid bid amounts become public when their reveal is accepted during the reveal interval and remain public afterward. This replaces the earlier strict post-reveal-phase interpretation. Unrevealed amounts, exact private claims, identity secrets and opening nonces remain private. Participation, commitments, ordering and transaction metadata may be public. Suppliers may selectively withhold reveals after observing others; the MVP provides no reveal-completeness guarantee or penalty mechanism. Permanently confidential losing bids remain outside the approved MVP.
+
+The authoritative implementation specification is M02_ENGINEERING_CONTRACT.md. It defines one immutable-configured Midnight contract per tender, frozen buyer-approved test registry capped at 16, secret-possession authorization, v2 commitments, integer LKR cents, exact ledger-time intervals, complete deterministic evaluation, draft-only cancellation, buyer acknowledgment of only the computed winner, and verified client publication after maintenance revocation. Backend records do not decide outcomes. These requirements are approved but not yet implemented.
