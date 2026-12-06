@@ -20,12 +20,15 @@ execFileSync('unzip', ['-oq', archive, '-d', compiler]);
 const executable = resolve(compiler, 'compactc');
 const version = execFileSync(executable, ['--version'], { encoding: 'utf8' }).trim();
 assert.ok(version.startsWith('0.36.1 '));
-const generated = resolve(root, 'packages/contracts/midnight/generated');
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--security'));
+const security = process.argv[2] === '--security';
+const generated = resolve(root, 'packages/contracts/midnight/generated', security ? 'security' : '.');
 const start = performance.now();
-execFileSync(executable, [resolve(root, 'packages/contracts/midnight/src/feasibility.compact'), generated], {
+execFileSync(executable, [resolve(root, `packages/contracts/midnight/src/${security ? 'security' : 'feasibility'}.compact`), generated], {
   cwd: root, stdio: 'inherit', env: { ...process.env, XDG_CACHE_HOME: resolve(root, 'tmp/m01/cache') },
 });
-const artifacts = ['keys/demonstrate.prover', 'keys/demonstrate.verifier', 'zkir/demonstrate.bzkir'];
+const names = security ? ['buyerOnly', 'submit', 'reveal', 'finalize'] : ['demonstrate'];
+const artifacts = names.flatMap(name => [`keys/${name}.prover`, `keys/${name}.verifier`, `zkir/${name}.bzkir`]);
 console.log(JSON.stringify({ version, milliseconds: Math.round(performance.now() - start), artifacts: artifacts.map((path) => {
   const fullPath = resolve(generated, path);
   assert.ok(statSync(fullPath).size > 0);

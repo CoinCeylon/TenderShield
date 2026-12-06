@@ -1,0 +1,75 @@
+pragma language_version 0.28.0;
+import CompactStandardLibrary;
+
+// M01-D only: secret possession is an application identity, not KYC or wallet authentication.
+witness identitySecret(): Bytes<32>;
+witness bidAmount(): Uint<64>;
+witness bidExperience(): Uint<16>;
+witness bidWarranty(): Uint<16>;
+witness bidNonce(): Bytes<32>;
+export ledger buyer: Bytes<32>;
+export ledger tender: Bytes<32>;
+export ledger budget: Uint<64>;
+export ledger submissionEnd: Uint<64>;
+export ledger revealEnd: Uint<64>;
+export ledger minExperience: Uint<16>;
+export ledger minWarranty: Uint<16>;
+export ledger submissions: Map<Bytes<32>, Bytes<32>>;
+export ledger indices: Map<Bytes<32>, Uint<64>>;
+export ledger opened: Set<Bytes<32>>;
+export ledger amounts: Map<Bytes<32>, Uint<64>>;
+export ledger nextIndex: Counter;
+export ledger buyerActions: Counter;
+export ledger finalized: Boolean;
+
+constructor(b: Bytes<32>, t: Bytes<32>, cap: Uint<64>, sub: Uint<64>, rev: Uint<64>, exp: Uint<16>, war: Uint<16>) {
+  assert(sub < rev, "invalid deadlines");
+  buyer = disclose(b); tender = disclose(t); budget = disclose(cap);
+  submissionEnd = disclose(sub); revealEnd = disclose(rev);
+  minExperience = disclose(exp); minWarranty = disclose(war);
+}
+export circuit identity(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "TenderShield.identity.v1"), secret]);
+}
+struct Bid {
+  domain: Bytes<32>, version: Uint<16>, tenderId: Bytes<32>, supplier: Bytes<32>,
+  amount: Uint<64>, experience: Uint<16>, warranty: Uint<16>
+}
+export circuit commitment(t: Bytes<32>, s: Bytes<32>, a: Uint<64>, e: Uint<16>, w: Uint<16>, n: Bytes<32>): Bytes<32> {
+  return persistentCommit<Bid>(Bid { domain: pad(32, "TenderShield.bid.v1"), version: 1, tenderId: t, supplier: s, amount: a, experience: e, warranty: w }, n);
+}
+export circuit buyerOnly(): [] {
+  assert(identity(identitySecret()) == buyer, "unauthorized buyer");
+  buyerActions.increment(1);
+}
+export circuit submit(): [] {
+  assert(!finalized, "finalized");
+  assert(blockTimeLt(submissionEnd), "submission closed");
+  const supplier = disclose(identity(identitySecret()));
+  assert(!submissions.member(supplier), "duplicate supplier");
+  const c = commitment(tender, supplier, bidAmount(), bidExperience(), bidWarranty(), bidNonce());
+  submissions.insert(supplier, disclose(c));
+  indices.insert(supplier, nextIndex as Uint<64>);
+  nextIndex.increment(1);
+}
+export circuit reveal(supplier: Bytes<32>): [] {
+  assert(!finalized, "finalized");
+  assert(blockTimeGte(submissionEnd), "reveal early");
+  assert(blockTimeLt(revealEnd), "reveal closed");
+  assert(identity(identitySecret()) == supplier, "unauthorized supplier");
+  assert(submissions.member(disclose(supplier)), "missing commitment");
+  assert(!opened.member(disclose(supplier)), "duplicate reveal");
+  const amount = bidAmount(); const exp = bidExperience(); const war = bidWarranty();
+  assert(commitment(tender, supplier, amount, exp, war, bidNonce()) == submissions.lookup(disclose(supplier)), "opening mismatch");
+  assert(amount <= budget, "over budget");
+  assert(exp >= minExperience, "experience ineligible");
+  assert(war >= minWarranty, "warranty ineligible");
+  amounts.insert(disclose(supplier), disclose(amount));
+  opened.insert(disclose(supplier));
+}
+export circuit finalize(): [] {
+  assert(identity(identitySecret()) == buyer, "unauthorized buyer");
+  assert(blockTimeGte(revealEnd), "finalize early");
+  assert(!finalized, "finalized");
+  finalized = true;
+}
