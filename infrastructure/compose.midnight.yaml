@@ -1,0 +1,14 @@
+# Optional local M01 experiment; independent of the M00 PostgreSQL stack.
+name: tendershield-m01
+services:
+  proof-server:
+    image: midnightntwrk/proof-server:9.0.2@sha256:787ef99db4b4706eb14d94ad389ca45f1c09bcdf740afecb01899bfbda63dc64
+    platform: linux/arm64
+    ports:
+      - "127.0.0.1:6300:6300"
+    environment:
+      MIDNIGHT_PROOF_SERVER_NUM_WORKERS: "1"
+      MIDNIGHT_PROOF_SERVER_JOB_CAPACITY: "2"
+    # Never enable verbose logging: it records private proof preimages.
+    volumes:
+      - ../tmp/m01/proof-cache:/var/cache/midnight/zk-params

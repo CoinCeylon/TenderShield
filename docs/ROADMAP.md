@@ -1,5 +1,13 @@
 # TenderShield — Roadmap
 
+## Final conditional M01 acceptance — 2026-12-06
+
+The owner approved conditional competition MVP acceptance, subject to successful final repository validation and integration into develop. EX-01 accepts genuine proof generation/public-network execution while standalone completed-proof verification remains failed/unsupported. EX-02 provisionally accepts the ledger-time mechanism while the original delayed public rejection reason remains unresolved; contract-specific M02 validation is required. Individual experimental classifications are unchanged.
+
+Authoritative documents: [M01_ACCEPTANCE_EXCEPTIONS.md](M01_ACCEPTANCE_EXCEPTIONS.md), [M02_ENGINEERING_CONTRACT.md](M02_ENGINEERING_CONTRACT.md), and [M02_HANDOFF.md](M02_HANDOFF.md). The owner approved the explicit immediate-reveal privacy amendment, frozen 16-supplier test registry, v2 commitment, deterministic evaluation and verified client publication gate. M02 has not started. Historical proposals/checkpoints below are preserved, superseded where inconsistent with this acceptance.
+
+Current authorization permits two final checkpoint commits, push of feature/m01-blockchain and a PR targeting develop only after successful feature CI. No merge, main/develop mutation or M02 implementation is authorized. Final merged develop SHA will be established by later authorized integration, not invented in these documents.
+
 Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. The M00 implementation provides application and database foundations; procurement and blockchain functionality remain unimplemented and blockchain feasibility is unvalidated.
 
 ## 14. Development roadmap

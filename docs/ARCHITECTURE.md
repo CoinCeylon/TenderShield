@@ -1,5 +1,13 @@
 # TenderShield — Architecture
 
+## Owner-approved M01 closeout / M02 architecture — 2026-12-06
+
+M01 is conditionally accepted subject to final validation and integration, with approved EX-01/EX-02 in M01_ACCEPTANCE_EXCEPTIONS.md. M02_ENGINEERING_CONTRACT.md is the authoritative approved specification; *_PROPOSED.md documents are historical. M02_HANDOFF.md contains implementation order and acceptance gates. No M02 implementation has started.
+
+Approved decisions: one Midnight contract per tender; frozen 16-supplier buyer-approved test registry with manual credential/Sybil trust; secret-possession authorization; v2 domain/network/contract/tender/supplier-bound persistentCommit; independent 32-byte nonces; integer LKR cents; public amounts immediately on accepted reveal; immutable deadlines; all-slot deterministic amount/index selection; buyer acknowledgment only of computed winner; draft-only cancellation; deployment verification and finalized maintenance revocation before official-client publication. The publication gate remains a client trust boundary, not demonstrated contract self-verification. Withholding/selective reveal and buyer non-acknowledgment remain liveness limitations.
+
+Retain the modular architecture and exact dependency pins. Midnight is authoritative; PostgreSQL holds public indexing/coordination data; Cardano uses a replaceable provider boundary for asynchronous digest anchors, not proof verification or a trustless bridge. Private inputs remain user-controlled and locally proved; authenticated encrypted storage/backup needs implementation and tests before secure-application claims. Authoritative contract-context address support and 16-slot proof performance must be validated in M02; unsupported binding requires review, not caller-provided substitution. Historical decisions below remain preserved.
+
 Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. The M00 implementation provides application and database foundations; procurement and blockchain functionality remain unimplemented and blockchain feasibility is unvalidated.
 
 ## 4. Approved technology stack
