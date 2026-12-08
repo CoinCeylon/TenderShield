@@ -1,4 +1,6 @@
-# M03 engineering handoff — Cardano audit anchoring (not started)
+# M03 engineering handoff — Cardano audit anchoring
+
+> Historical design handoff. M03 was implemented and publicly validated on 2026-12-08 (uncommitted); results are in [M03_EVIDENCE.md](M03_EVIDENCE.md).
 
 Prepared 2026-12-08 during M02 final acceptance. This is design guidance for a separately authorized milestone. It is not implemented functionality. Do not create `feature/m03-cardano-audit` or begin implementation until the owner authorizes M03.
 

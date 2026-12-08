@@ -6,14 +6,14 @@
 | --- | --- | --- |
 | M00 | Foundation | Integrated into develop |
 | M01 | Blockchain feasibility | Conditionally accepted (EX-01/EX-02); integrated into develop (`4fca8c0`) |
-| M02 | Procurement contract | Locally implemented and publicly validated on Midnight Preview (60 finalized transactions, four scenarios). Conditional competition MVP acceptance authorized 2026-12-08. Integration via [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4) into develop is authorized after CI passes on its exact head. Merge SHA and post-merge CI are recorded in the integration report |
-| M03 | Cardano audit layer | Not started; handoff in [M03_HANDOFF.md](M03_HANDOFF.md) |
-| M04 | Backend and persistence | Not started |
-| M05 | Frontend portals | Not started |
+| M02 | Procurement contract | Conditionally accepted (EX-01/EX-02); integrated into develop (`f68a8b9`, PR #4) |
+| M03 | Cardano audit layer | Conditionally accepted 2026-12-08: 33 / 33 events anchored on Preprod and VERIFIED by the fresh read-only auditor ([M03_EVIDENCE.md](M03_EVIDENCE.md)). Integration via PR into develop; merge SHA in the integration report |
+| M04 | Backend and persistence | Not started; plan in [M04_HANDOFF.md](M04_HANDOFF.md) |
+| M05 | Frontend portals | Not started; Auditor portal first ([M04_HANDOFF.md](M04_HANDOFF.md)) |
 | M06 | Integration and security | Not started |
 | M07 | Competition submission | Not started; deadline 2026-12-14 12:00 Asia/Colombo |
 
-Remaining schedule risk: five days remain for M03–M07. A demonstrable auditor view over the already-finalized M02 Preview contracts is the shortest path to a judge-visible product. Sections below are historical checkpoints.
+Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M04–M07. An Auditor portal over the verified M03 anchors is the shortest path to a judge-visible product. Sections below are historical checkpoints.
 
 ## Final conditional M01 acceptance — 2026-12-06
 

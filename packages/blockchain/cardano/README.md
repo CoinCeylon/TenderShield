@@ -1,6 +1,6 @@
 # M01-C Cardano Preprod experiment
 
-This is an incomplete feasibility experiment, not the M03 audit subsystem or a trustless bridge.
+The top-level files (`anchor.ts`, `run.ts`) are the M01-C feasibility experiment. `src/audit/` is the M03 audit layer: `TenderShield.audit.v1` schema, label-65536 metadata, a file-journalled single-worker coordinator, a Koios destination and a read-only auditor. Its CLIs and the Midnight source adapter are in `packages/contracts/midnight/src/procurement/audit-*.mjs`, and results are in docs/M03_EVIDENCE.md. Neither part is a trustless bridge or Midnight proof verification.
 
 Use Node 22.23.5 and pnpm 10.34.9 from the workspace. Commands:
 

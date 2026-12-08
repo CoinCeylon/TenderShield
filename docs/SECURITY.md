@@ -1,5 +1,13 @@
 # TenderShield — Security and engineering rules
 
+## Current implementation note — 2026-12-08
+
+The statement below that procurement and blockchain functionality are unimplemented is historical:
+- the M02 Midnight procurement contract is implemented and validated on Preview;
+- the M03 Cardano audit layer is implemented, with 33 Preprod anchors verified.
+
+The threat-model controls below that are still **not** implemented include the encrypted client bid vault and backup, wallet integration, procurement APIs and portals, PostgreSQL coordination, and a production security audit. EX-01 and EX-02 still apply. See STATUS.md, M02_EVIDENCE.md, M03_EVIDENCE.md and M04_HANDOFF.md.
+
 Source: owner engineering handoff, 2026-12-01 (Asia/Colombo). Requirements below describe the target product, not implemented guarantees. The M00 implementation provides application and database foundations; procurement and blockchain functionality remain unimplemented and blockchain feasibility is unvalidated.
 
 ## 12. Engineering rules
