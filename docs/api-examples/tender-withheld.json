@@ -1,0 +1,116 @@
+{
+  "request": "GET /api/tenders/9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+  "status": 200,
+  "capturedAt": "2026-12-08T11:53:53.554Z",
+  "note": "actions truncated to the first 2 of 6",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": true,
+    "data": {
+      "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+      "scenario": "withheld",
+      "label": "M02 Midnight Preview demonstration tender (withheld)",
+      "evidenceClass": "RECORDED_DEMONSTRATION",
+      "lifecycle": {
+        "phase": "NO_AWARD",
+        "phaseCode": 5,
+        "acceptedBids": 1,
+        "latestActionTx": "472c2027eb28728c945ec286cfbd0d04571c11853e2e67a4705f05efb908745d",
+        "latestActionHeight": 437001
+      },
+      "outcome": {
+        "evaluated": true,
+        "outcome": {
+          "present": false
+        }
+      },
+      "audit": {
+        "events": 4,
+        "counts": {
+          "VERIFIED": 4,
+          "PENDING_ANCHOR": 0,
+          "MISMATCH": 0,
+          "UNAVAILABLE": 0,
+          "DUPLICATE": 0
+        },
+        "freshness": {
+          "status": "FRESH",
+          "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+          "lastSuccessfulKind": "LIVE",
+          "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+          "lastAttemptStatus": "COMPLETED",
+          "staleAfterSeconds": 86400,
+          "midnightFinalizedHeight": 451682,
+          "cardanoTipHeight": 5504853
+        }
+      },
+      "observation": {
+        "kind": "LIVE",
+        "observedAt": "2026-12-08T11:48:55.761Z",
+        "sourceMode": "incremental"
+      },
+      "deployTx": "da44127de8a264fa91ad967d48d7833f0b302c956f5aa6460a0dbeab0ac3f2dc",
+      "rules": {
+        "tender": "e3cfedd98be336fe6100794cd2227c9dfc47e33494e93aa9d86060a208c30e2d",
+        "buyer": "8797df962b5044d47281aa0c0d6f0975ce4725f828fa3e034add26f1470cfe7e",
+        "budgetCents": "2000000000",
+        "submissionEnd": "1796641066",
+        "revealEnd": "1796642266",
+        "minExperience": "3",
+        "minWarranty": "2",
+        "rulesDigest": "6b462abf9a081d71a5d23af1b6e9125396329d22c5c0005bba2bf452d9d0ebba"
+      },
+      "registry": [
+        {
+          "identity": "02902148d956e5553be8d35493128f2dcdea3b0301101d1f5834a1a1884419d8",
+          "organization": "73796e7468657469632d6f72672d300000000000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "746573742d65766964656e63652d300000000000000000000000000000000000"
+        }
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "supplier": "02902148d956e5553be8d35493128f2dcdea3b0301101d1f5834a1a1884419d8",
+          "commitment": "16b51037500ed0c5bd4218c4060e1068a3df0d3422302aefa1819878d7c83cec",
+          "revealed": false,
+          "amountCents": null
+        }
+      ],
+      "revealedBids": [],
+      "reference": {
+        "evaluator": "TenderShield.evaluateReference (bigint, lowest revealed amount, earliest index)",
+        "outcome": {
+          "present": false
+        },
+        "agreesWithContract": true
+      },
+      "midnightFinalizedHeight": 451677,
+      "actions": [
+        {
+          "network": "midnight-preview",
+          "tx": "da44127de8a264fa91ad967d48d7833f0b302c956f5aa6460a0dbeab0ac3f2dc",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 436484,
+          "blockHash": "600352a9d8659da85e21cd8f167f34e9be538353a9245dfa428e66b58e35c28d",
+          "operation": "ContractDeploy",
+          "sequence": 0,
+          "stateSha256": "0ebd4beef1f0db9d70ca9ab2899493f3c22295bf6d49cee2b6d95a55d03706ef"
+        },
+        {
+          "network": "midnight-preview",
+          "tx": "6285166c7cd9001128111dc32f3a2906cac79222a2a803da570fa27124273d46",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 436490,
+          "blockHash": "2d3713b18f40e4f6debce05a186bf402e1f3826895953628ce73c5937e86b552",
+          "operation": "ContractUpdate",
+          "sequence": 1,
+          "stateSha256": "8af1f67b3c84e068b8d3cbe107f26d9471db889b6ecac37bc5b0d9797cf2e30d"
+        }
+      ]
+    }
+  }
+}

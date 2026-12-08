@@ -1,0 +1,117 @@
+{
+  "request": "GET /api/tenders/4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6/verification?limit=2",
+  "status": 200,
+  "capturedAt": "2026-12-08T11:53:53.576Z",
+  "note": "paginated with limit=2",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": true,
+    "data": {
+      "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+      "evidenceClass": "RECORDED_DEMONSTRATION",
+      "freshness": {
+        "status": "FRESH",
+        "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+        "lastSuccessfulKind": "LIVE",
+        "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+        "lastAttemptStatus": "COMPLETED",
+        "staleAfterSeconds": 86400,
+        "midnightFinalizedHeight": 451682,
+        "cardanoTipHeight": 5504853
+      },
+      "items": [
+        {
+          "key": "aa1e6592910985ba3cebd52396cdc0262809e86808b684c4ccb190dbd041d710",
+          "event": "TENDER_CREATED",
+          "sequence": 0,
+          "verdict": "VERIFIED",
+          "detail": "digest and metadata match; observed depth 273 >= 10 (not absolute finality)",
+          "expectedDigest": "2c27cefc6be1d7fd7d9e0143e9bc77c6d68bab269447c316f668c51c3b5861ca",
+          "anchors": [
+            {
+              "network": "cardano-preprod",
+              "tx": "915216f1869bb0fdabc9954c1ed0ffe4a9c00e00fdcc5b0914943ee80a77ec13",
+              "blockHeight": 5504580,
+              "blockHash": "d652d252da6f78d93aea9a7eeaea3d3c6ec5618f62a29a8a8b7928995300e3c2",
+              "feeLovelace": "181121",
+              "label": 65536,
+              "metadata": {
+                "tx": "b0088c0c8369f38915f373eacbd08dcb9643e3187067e9d235f6fad8d7bf6c07",
+                "app": "TenderShield",
+                "event": "TENDER_CREATED",
+                "digest": "2c27cefc6be1d7fd7d9e0143e9bc77c6d68bab269447c316f668c51c3b5861ca",
+                "schema": "TenderShield.audit.v1",
+                "network": "midnight-preview",
+                "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6"
+              },
+              "observedDepth": 273,
+              "observedAt": "2026-12-08T11:53:14.374Z",
+              "explorerUrl": "https://preprod.cardanoscan.io/transaction/915216f1869bb0fdabc9954c1ed0ffe4a9c00e00fdcc5b0914943ee80a77ec13"
+            }
+          ],
+          "requiredDepth": 10,
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:53:14.374Z",
+            "sourceMode": "fresh"
+          }
+        },
+        {
+          "key": "e24869e283c588368811ec3c16d1f31f920200aee50e7bebe06da13208bfb3c7",
+          "event": "BID_COMMITTED",
+          "sequence": 1,
+          "verdict": "VERIFIED",
+          "detail": "digest and metadata match; observed depth 260 >= 10 (not absolute finality)",
+          "expectedDigest": "64b30c0f8e4df33a410f8fba889f7e07c0da9f7d4fc6ec4724763dcbb773c968",
+          "anchors": [
+            {
+              "network": "cardano-preprod",
+              "tx": "7f0b4651c423354cd1c2bd1be4f9321cfe5607ab7bffbb6053497d6ac6c96747",
+              "blockHeight": 5504593,
+              "blockHash": "9e6823d1b15ee5689eaf9db995b0df8bf3792e2d5e1e8dc2ac0ab8cb850a57ab",
+              "feeLovelace": "181077",
+              "label": 65536,
+              "metadata": {
+                "tx": "ab75c899c300ab8d78d4dff945b4be74bbed82dfb4382de024f2f4b4b0ad64bd",
+                "app": "TenderShield",
+                "event": "BID_COMMITTED",
+                "digest": "64b30c0f8e4df33a410f8fba889f7e07c0da9f7d4fc6ec4724763dcbb773c968",
+                "schema": "TenderShield.audit.v1",
+                "network": "midnight-preview",
+                "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6"
+              },
+              "observedDepth": 260,
+              "observedAt": "2026-12-08T11:53:14.374Z",
+              "explorerUrl": "https://preprod.cardanoscan.io/transaction/7f0b4651c423354cd1c2bd1be4f9321cfe5607ab7bffbb6053497d6ac6c96747"
+            }
+          ],
+          "requiredDepth": 10,
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:53:14.374Z",
+            "sourceMode": "fresh"
+          }
+        }
+      ],
+      "page": {
+        "limit": 2,
+        "offset": 0,
+        "total": 7
+      },
+      "coordination": {
+        "aa1e6592910985ba3cebd52396cdc0262809e86808b684c4ccb190dbd041d710": {
+          "status": "CONFIRMED",
+          "attempts": 1,
+          "anchorTx": "915216f1869bb0fdabc9954c1ed0ffe4a9c00e00fdcc5b0914943ee80a77ec13",
+          "updatedAt": "2026-12-08T11:48:26.266Z"
+        },
+        "e24869e283c588368811ec3c16d1f31f920200aee50e7bebe06da13208bfb3c7": {
+          "status": "CONFIRMED",
+          "attempts": 1,
+          "anchorTx": "7f0b4651c423354cd1c2bd1be4f9321cfe5607ab7bffbb6053497d6ac6c96747",
+          "updatedAt": "2026-12-08T11:48:26.307Z"
+        }
+      }
+    }
+  }
+}

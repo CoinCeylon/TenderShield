@@ -1,0 +1,15 @@
+{
+  "request": "GET /api/tenders?nonce=REDACTED",
+  "status": 400,
+  "capturedAt": "2026-12-08T11:53:53.584Z",
+  "note": "complete response",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": false,
+    "error": {
+      "code": "FORBIDDEN_INPUT",
+      "message": "Private bid material is never accepted"
+    },
+    "requestId": "<uuid>"
+  }
+}

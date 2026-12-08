@@ -1,12 +1,14 @@
 import { createDatabase, checkDatabase } from '@tendershield/database'
 import { createApp } from './app.js'
 import { readConfig } from './config.js'
+import { createPrismaPublicIndex } from './public-index.js'
 import { safeLog } from './logger.js'
 
 async function start() {
   const config = readConfig(process.env)
   const database = createDatabase(config.DATABASE_URL)
-  const app = createApp({ checkDatabase: () => checkDatabase(database), corsOrigins: config.CORS_ORIGINS, logger: safeLog })
+  const publicIndex = createPrismaPublicIndex(database, { staleAfterSeconds: config.PUBLIC_INDEX_STALE_AFTER_SECONDS, anchoringAddress: config.AUDIT_ANCHORING_ADDRESS || null })
+  const app = createApp({ checkDatabase: () => checkDatabase(database), corsOrigins: config.CORS_ORIGINS, logger: safeLog, publicIndex })
   const server = app.listen(config.PORT, config.HOST, () => safeLog({ event: 'server_started' }))
   server.requestTimeout = 10000
   server.headersTimeout = 10000

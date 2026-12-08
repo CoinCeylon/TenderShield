@@ -128,6 +128,18 @@ importers:
         specifier: workspace:*
         version: link:../../shared
 
+  packages/blockchain/coordinator:
+    dependencies:
+      '@tendershield/cardano-feasibility':
+        specifier: workspace:*
+        version: link:../cardano
+      '@tendershield/database':
+        specifier: workspace:*
+        version: link:../../database
+      '@tendershield/shared':
+        specifier: workspace:*
+        version: link:../../shared
+
   packages/contracts/midnight:
     dependencies:
       '@midnight-ntwrk/compact-runtime':

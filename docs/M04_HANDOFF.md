@@ -1,4 +1,6 @@
-# M04/M05 engineering handoff — application integration (not started)
+# M04/M05 engineering handoff — application integration
+
+> **Status 2026-12-08:** M04 is implemented on `feature/m04-backend-coordination` (uncommitted, awaiting review); see [M04_EVIDENCE.md](M04_EVIDENCE.md). Deviations from the plan below are listed there. M05 guidance is superseded by [M05_HANDOFF.md](M05_HANDOFF.md) for the API contract; the wallet, vault and Buyer/Supplier guidance below still applies. The text below is the original plan, preserved.
 
 Prepared 2026-12-08 during M03 final acceptance. This is a proposed plan for separately authorized milestones. **None of it is implemented.** Do not begin M04 or M05 until the owner authorizes them.
 

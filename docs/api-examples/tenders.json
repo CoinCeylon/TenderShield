@@ -1,0 +1,201 @@
+{
+  "request": "GET /api/tenders",
+  "status": 200,
+  "capturedAt": "2026-12-08T11:53:53.532Z",
+  "note": "complete response",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": true,
+    "data": {
+      "items": [
+        {
+          "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+          "scenario": "primary",
+          "label": "M02 Midnight Preview demonstration tender (primary)",
+          "evidenceClass": "RECORDED_DEMONSTRATION",
+          "lifecycle": {
+            "phase": "AWARDED",
+            "phaseCode": 4,
+            "acceptedBids": 4,
+            "latestActionTx": "de12bd1d1a2918407faa968b7065e9f29184119a7e8b1132bb6bfb85417caa92",
+            "latestActionHeight": 436922
+          },
+          "outcome": {
+            "evaluated": true,
+            "outcome": {
+              "present": true,
+              "supplier": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+              "index": 1,
+              "amountCents": "1650000000"
+            }
+          },
+          "audit": {
+            "events": 7,
+            "counts": {
+              "VERIFIED": 7,
+              "PENDING_ANCHOR": 0,
+              "MISMATCH": 0,
+              "UNAVAILABLE": 0,
+              "DUPLICATE": 0
+            },
+            "freshness": {
+              "status": "FRESH",
+              "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+              "lastSuccessfulKind": "LIVE",
+              "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+              "lastAttemptStatus": "COMPLETED",
+              "staleAfterSeconds": 86400,
+              "midnightFinalizedHeight": 451682,
+              "cardanoTipHeight": 5504853
+            }
+          },
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:48:55.761Z",
+            "sourceMode": "incremental"
+          }
+        },
+        {
+          "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+          "scenario": "capacity",
+          "label": "M02 Midnight Preview demonstration tender (capacity)",
+          "evidenceClass": "RECORDED_DEMONSTRATION",
+          "lifecycle": {
+            "phase": "AWARDED",
+            "phaseCode": 4,
+            "acceptedBids": 16,
+            "latestActionTx": "0bcdc59cb788a9803b4bc6a3c5c3bce524203e024dc74d6a06e5ab18ceb6cb7d",
+            "latestActionHeight": 436950
+          },
+          "outcome": {
+            "evaluated": true,
+            "outcome": {
+              "present": true,
+              "supplier": "d76b1cffbacf3bc79e3b03dcb47a03fb2625886308af09846d9de6adc9224da1",
+              "index": 3,
+              "amountCents": "900000000"
+            }
+          },
+          "audit": {
+            "events": 19,
+            "counts": {
+              "VERIFIED": 19,
+              "PENDING_ANCHOR": 0,
+              "MISMATCH": 0,
+              "UNAVAILABLE": 0,
+              "DUPLICATE": 0
+            },
+            "freshness": {
+              "status": "FRESH",
+              "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+              "lastSuccessfulKind": "LIVE",
+              "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+              "lastAttemptStatus": "COMPLETED",
+              "staleAfterSeconds": 86400,
+              "midnightFinalizedHeight": 451682,
+              "cardanoTipHeight": 5504853
+            }
+          },
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:48:55.761Z",
+            "sourceMode": "incremental"
+          }
+        },
+        {
+          "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+          "scenario": "empty",
+          "label": "M02 Midnight Preview demonstration tender (empty)",
+          "evidenceClass": "RECORDED_DEMONSTRATION",
+          "lifecycle": {
+            "phase": "NO_AWARD",
+            "phaseCode": 5,
+            "acceptedBids": 0,
+            "latestActionTx": "2c6acab4d13a6823cb5c150aa0d3073af4997de3c5f20286d8d5fdaa25b951aa",
+            "latestActionHeight": 436987
+          },
+          "outcome": {
+            "evaluated": true,
+            "outcome": {
+              "present": false
+            }
+          },
+          "audit": {
+            "events": 3,
+            "counts": {
+              "VERIFIED": 3,
+              "PENDING_ANCHOR": 0,
+              "MISMATCH": 0,
+              "UNAVAILABLE": 0,
+              "DUPLICATE": 0
+            },
+            "freshness": {
+              "status": "FRESH",
+              "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+              "lastSuccessfulKind": "LIVE",
+              "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+              "lastAttemptStatus": "COMPLETED",
+              "staleAfterSeconds": 86400,
+              "midnightFinalizedHeight": 451682,
+              "cardanoTipHeight": 5504853
+            }
+          },
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:48:55.761Z",
+            "sourceMode": "incremental"
+          }
+        },
+        {
+          "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+          "scenario": "withheld",
+          "label": "M02 Midnight Preview demonstration tender (withheld)",
+          "evidenceClass": "RECORDED_DEMONSTRATION",
+          "lifecycle": {
+            "phase": "NO_AWARD",
+            "phaseCode": 5,
+            "acceptedBids": 1,
+            "latestActionTx": "472c2027eb28728c945ec286cfbd0d04571c11853e2e67a4705f05efb908745d",
+            "latestActionHeight": 437001
+          },
+          "outcome": {
+            "evaluated": true,
+            "outcome": {
+              "present": false
+            }
+          },
+          "audit": {
+            "events": 4,
+            "counts": {
+              "VERIFIED": 4,
+              "PENDING_ANCHOR": 0,
+              "MISMATCH": 0,
+              "UNAVAILABLE": 0,
+              "DUPLICATE": 0
+            },
+            "freshness": {
+              "status": "FRESH",
+              "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+              "lastSuccessfulKind": "LIVE",
+              "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+              "lastAttemptStatus": "COMPLETED",
+              "staleAfterSeconds": 86400,
+              "midnightFinalizedHeight": 451682,
+              "cardanoTipHeight": 5504853
+            }
+          },
+          "observation": {
+            "kind": "LIVE",
+            "observedAt": "2026-12-08T11:48:55.761Z",
+            "sourceMode": "incremental"
+          }
+        }
+      ],
+      "page": {
+        "limit": 50,
+        "offset": 0,
+        "total": 4
+      }
+    }
+  }
+}

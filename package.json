@@ -22,7 +22,7 @@
   "scripts": {
     "env:init": "node scripts/init-env.mjs",
     "generate": "pnpm --filter @tendershield/database generate",
-    "build:packages": "pnpm generate && pnpm --filter \"./packages/*\" -r build",
+    "build:packages": "pnpm generate && pnpm --filter \"./packages/*\" --filter \"./packages/blockchain/*\" -r build",
     "build": "pnpm generate && pnpm -r build",
     "dev": "pnpm build:packages && pnpm --parallel --filter \"./apps/*\" dev",
     "dev:web": "pnpm --filter @tendershield/web dev",
@@ -41,8 +41,13 @@
     "db:generate": "pnpm generate",
     "db:migrate": "pnpm --filter @tendershield/database migrate",
     "db:check": "pnpm build:packages && pnpm --filter @tendershield/database check",
+    "evidence:snapshot": "pnpm build:packages && node packages/blockchain/coordinator/scripts/snapshot.mjs",
+    "evidence:import": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/import.mjs",
+    "index:setup": "pnpm db:migrate && pnpm evidence:import",
+    "index:sync": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/sync.mjs",
+    "verify:refresh": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/verify.mjs",
     "pretest:integration": "pnpm build",
-    "test:integration": "node --env-file-if-exists=.env tests/integration/api.mjs"
+    "test:integration": "node --env-file-if-exists=.env tests/integration/api.mjs && node --env-file-if-exists=.env tests/integration/public-index.mjs"
   },
   "type": "module"
 }

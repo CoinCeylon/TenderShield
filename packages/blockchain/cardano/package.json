@@ -15,5 +15,15 @@
     "test": "vitest run",
     "prepare:wallet": "pnpm build && node dist/prepare.js",
     "evidence": "pnpm build && node dist/evidence.js"
+  },
+  "exports": {
+    "./audit/*": {
+      "types": "./dist/audit/*.d.ts",
+      "import": "./dist/audit/*.js"
+    },
+    "./anchor": {
+      "types": "./dist/anchor.d.ts",
+      "import": "./dist/anchor.js"
+    }
   }
 }
