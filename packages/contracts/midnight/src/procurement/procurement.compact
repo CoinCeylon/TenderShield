@@ -1,0 +1,127 @@
+pragma language_version 0.28.0;
+import CompactStandardLibrary;
+
+// One tender per contract. No administrative configuration or registry setters.
+export enum Phase { DRAFT, OPEN, REVEAL, EVALUATED, AWARDED, NO_AWARD, CANCELLED }
+export struct Rules {
+  buyer: Bytes<32>, tender: Bytes<32>, budget: Uint<64>,
+  submissionEnd: Uint<64>, revealEnd: Uint<64>, minExperience: Uint<16>, minWarranty: Uint<16>
+}
+export struct Supplier {
+  identity: Bytes<32>, organization: Bytes<32>, experienceCeiling: Uint<16>,
+  warrantyCeiling: Uint<16>, attestation: Bytes<32>
+}
+export struct BidV2 {
+  domain: Bytes<32>, version: Uint<16>, network: Bytes<32>, address: Bytes<32>,
+  tender: Bytes<32>, supplier: Bytes<32>, amount: Uint<64>, experience: Uint<16>, warranty: Uint<16>
+}
+export struct Slot { supplier: Bytes<32>, revealed: Boolean, amount: Uint<64> }
+export sealed ledger rules: Rules;
+export sealed ledger registryCount: Uint<8>;
+export sealed ledger registry: Map<Bytes<32>, Supplier>;
+export ledger phase: Phase;
+export ledger commitments: Map<Bytes<32>, Bytes<32>>;
+export ledger indices: Map<Bytes<32>, Uint<8>>;
+// Slots 0..15 only; all sixteen positions are considered by evaluate().
+export ledger slots: Map<Uint<8>, Slot>;
+export ledger nextIndex: Uint<8>;
+export ledger winnerPresent: Boolean;
+export ledger winner: Bytes<32>;
+export ledger winningAmount: Uint<64>;
+export ledger winningIndex: Uint<8>;
+
+witness identitySecret(): Bytes<32>;
+witness bidAmount(): Uint<64>;
+witness bidExperience(): Uint<16>;
+witness bidWarranty(): Uint<16>;
+witness bidNonce(): Bytes<32>;
+
+constructor(config: Rules, count: Uint<8>, suppliers: Vector<16, Supplier>) {
+  assert(config.buyer != default<Bytes<32>>, "empty buyer");
+  assert(config.tender != default<Bytes<32>>, "empty tender");
+  assert(config.budget > 0, "zero budget");
+  assert(config.submissionEnd < config.revealEnd, "invalid deadlines");
+  assert(count <= 16, "registry capacity");
+  rules = disclose(config); registryCount = disclose(count); phase = Phase.DRAFT;
+  for (const i of 0..16) {
+    if (i < disclose(count)) {
+      const s = suppliers[i];
+      assert(s.identity != default<Bytes<32>>, "empty supplier");
+      assert(s.organization != default<Bytes<32>>, "empty organization");
+      assert(s.attestation != default<Bytes<32>>, "empty attestation");
+      assert(!registry.member(disclose(s.identity)), "duplicate supplier");
+      for (const j of 0..16) {
+        if (j < i) { assert(suppliers[j].organization != s.organization, "duplicate organization"); }
+      }
+      registry.insert(disclose(s.identity), disclose(s));
+    }
+  }
+}
+export circuit identity(secret: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "TenderShield.identity.v1"), secret]);
+}
+// Pure encoding helper only; state-changing circuits derive their own address/domain.
+export circuit encodeCommitment(bid: BidV2, nonce: Bytes<32>): Bytes<32> {
+  return persistentCommit<BidV2>(bid, nonce);
+}
+circuit authorizedBuyer(): [] { assert(identity(identitySecret()) == rules.buyer, "unauthorized buyer"); }
+circuit currentCommitment(s: Bytes<32>, a: Uint<64>, e: Uint<16>, w: Uint<16>, n: Bytes<32>): Bytes<32> {
+  return encodeCommitment(BidV2 { domain: pad(32, "TenderShield.bid.v2"), version: 2,
+    network: pad(32, "midnight-preview"), address: kernel.self().bytes, tender: rules.tender,
+    supplier: s, amount: a, experience: e, warranty: w }, n);
+}
+export circuit publish(): [] {
+  authorizedBuyer(); assert(phase == Phase.DRAFT, "not draft");
+  assert(blockTimeLt(rules.submissionEnd), "publication closed"); phase = Phase.OPEN;
+}
+export circuit cancel(): [] { authorizedBuyer(); assert(phase == Phase.DRAFT, "not draft"); phase = Phase.CANCELLED; }
+export circuit advance(): [] {
+  assert(phase == Phase.OPEN, "not open"); assert(blockTimeGte(rules.submissionEnd), "submission active"); phase = Phase.REVEAL;
+}
+export circuit submit(): [] {
+  assert(phase == Phase.OPEN, "not open"); assert(blockTimeLt(rules.submissionEnd), "submission closed");
+  const s = disclose(identity(identitySecret()));
+  assert(registry.member(s), "not enrolled"); assert(!commitments.member(s), "duplicate submission");
+  assert(nextIndex < 16, "bid capacity");
+  const amount = bidAmount(); assert(amount > 0, "zero amount"); assert(amount <= rules.budget, "over budget");
+  const c = currentCommitment(s, amount, bidExperience(), bidWarranty(), bidNonce());
+  commitments.insert(s, disclose(c)); indices.insert(s, nextIndex);
+  slots.insert(nextIndex, Slot { supplier: s, revealed: false, amount: 0 });
+  nextIndex = (nextIndex + 1) as Uint<8>;
+}
+export circuit reveal(): [] {
+  assert(phase == Phase.OPEN || phase == Phase.REVEAL, "not reveal phase");
+  assert(blockTimeGte(rules.submissionEnd), "reveal early"); assert(blockTimeLt(rules.revealEnd), "reveal closed");
+  const s = disclose(identity(identitySecret()));
+  assert(registry.member(s), "not enrolled"); assert(commitments.member(s), "missing commitment");
+  const index = indices.lookup(s); const previous = slots.lookup(index);
+  assert(!previous.revealed, "duplicate reveal"); assert(previous.supplier == s, "index mismatch");
+  const a = bidAmount(); const e = bidExperience(); const w = bidWarranty();
+  assert(currentCommitment(s, a, e, w, bidNonce()) == commitments.lookup(s), "opening mismatch");
+  assert(a > 0, "zero amount"); assert(a <= rules.budget, "over budget");
+  const enrolled = registry.lookup(s);
+  assert(e >= rules.minExperience && e <= enrolled.experienceCeiling, "experience ineligible");
+  assert(w >= rules.minWarranty && w <= enrolled.warrantyCeiling, "warranty ineligible");
+  slots.insert(index, Slot { supplier: s, revealed: true, amount: disclose(a) }); phase = Phase.REVEAL;
+}
+export circuit evaluate(): [] {
+  assert(phase == Phase.OPEN || phase == Phase.REVEAL, "not evaluable");
+  assert(blockTimeGte(rules.revealEnd), "evaluation early");
+  // Ascending traversal and strict less-than preserve original accepted-order ties.
+  for (const i of 0..16) {
+    if (slots.member(i)) {
+      const slot = slots.lookup(i);
+      if (slot.revealed && (!winnerPresent || slot.amount < winningAmount)) {
+        winnerPresent = true; winner = slot.supplier; winningAmount = slot.amount; winningIndex = i;
+      }
+    }
+  }
+  phase = Phase.EVALUATED;
+}
+export circuit award(): [] {
+  authorizedBuyer(); assert(phase == Phase.EVALUATED, "not evaluated");
+  assert(winnerPresent, "no winner"); phase = Phase.AWARDED;
+}
+export circuit noAward(): [] {
+  assert(phase == Phase.EVALUATED, "not evaluated"); assert(!winnerPresent, "winner exists"); phase = Phase.NO_AWARD;
+}

@@ -17,3 +17,5 @@ export const healthDataSchema = z.strictObject({ status: z.literal('ok'), servic
 export const healthResponseSchema = z.strictObject({ ok: z.literal(true), data: healthDataSchema })
 export type HealthData = z.infer<typeof healthDataSchema>
 export interface VersionData { version: string; service: 'tendershield-api' }
+export { evaluateReference, parseLkrCents, MAX_SUPPLIERS, MAX_AMOUNT, newApplicationSecret, newPrivateBid } from './procurement.ts'
+export type { RevealedSlot, ReferenceOutcome, PrivateBidV2, PrivateBidContext, EncryptedBidStore } from './procurement.ts'
