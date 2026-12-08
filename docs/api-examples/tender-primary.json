@@ -1,0 +1,191 @@
+{
+  "request": "GET /api/tenders/4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+  "status": 200,
+  "capturedAt": "2026-12-08T11:53:53.547Z",
+  "note": "actions truncated to the first 3 of 12",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": true,
+    "data": {
+      "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+      "scenario": "primary",
+      "label": "M02 Midnight Preview demonstration tender (primary)",
+      "evidenceClass": "RECORDED_DEMONSTRATION",
+      "lifecycle": {
+        "phase": "AWARDED",
+        "phaseCode": 4,
+        "acceptedBids": 4,
+        "latestActionTx": "de12bd1d1a2918407faa968b7065e9f29184119a7e8b1132bb6bfb85417caa92",
+        "latestActionHeight": 436922
+      },
+      "outcome": {
+        "evaluated": true,
+        "outcome": {
+          "present": true,
+          "supplier": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "index": 1,
+          "amountCents": "1650000000"
+        }
+      },
+      "audit": {
+        "events": 7,
+        "counts": {
+          "VERIFIED": 7,
+          "PENDING_ANCHOR": 0,
+          "MISMATCH": 0,
+          "UNAVAILABLE": 0,
+          "DUPLICATE": 0
+        },
+        "freshness": {
+          "status": "FRESH",
+          "lastSuccessfulAt": "2026-12-08T11:53:14.374Z",
+          "lastSuccessfulKind": "LIVE",
+          "lastAttemptAt": "2026-12-08T11:53:14.374Z",
+          "lastAttemptStatus": "COMPLETED",
+          "staleAfterSeconds": 86400,
+          "midnightFinalizedHeight": 451682,
+          "cardanoTipHeight": 5504853
+        }
+      },
+      "observation": {
+        "kind": "LIVE",
+        "observedAt": "2026-12-08T11:48:55.761Z",
+        "sourceMode": "incremental"
+      },
+      "deployTx": "bfcf4f8bf64ce7426c93eec007041ef58af0ec2a8f3fa2d0e9a8b2b2c24a2f78",
+      "rules": {
+        "tender": "6683458049217ae89a963655d72cbdde37dfa5ac89eca0b52d678d6165af9932",
+        "buyer": "28789238f5505061e2e1ef3ec833e5048ff726baf2ede29bf83a06f17847a740",
+        "budgetCents": "2000000000",
+        "submissionEnd": "1796640565",
+        "revealEnd": "1796641765",
+        "minExperience": "3",
+        "minWarranty": "2",
+        "rulesDigest": "33619566e1c316d2ce4d4620387a3c979d3acb1f29a1a22416630d73ccb7778c"
+      },
+      "registry": [
+        {
+          "identity": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "organization": "73796e7468657469632d6f72672d310000000000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "746573742d65766964656e63652d310000000000000000000000000000000000"
+        },
+        {
+          "identity": "e98ea24d37f7385477b00da5b780de278cde00e30405b0909f66aeaa4b700802",
+          "organization": "73796e7468657469632d6f72672d330000000000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "746573742d65766964656e63652d330000000000000000000000000000000000"
+        },
+        {
+          "identity": "c19e744278259b42c41780020d9eba5a497df5c94767497ac1596d2a87d664d9",
+          "organization": "73796e7468657469632d6f72672d300000000000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "746573742d65766964656e63652d300000000000000000000000000000000000"
+        },
+        {
+          "identity": "ba25dc29712d50082b7f081431f4737c24c2204328f3ed23115c54a9fbf3c50d",
+          "organization": "73796e7468657469632d6f72672d320000000000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "746573742d65766964656e63652d320000000000000000000000000000000000"
+        }
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "supplier": "c19e744278259b42c41780020d9eba5a497df5c94767497ac1596d2a87d664d9",
+          "commitment": "7edbefea2c4880f3552fdb7b269c2c3a7b5d6f72ffef00d04dca4b7b0a8e087f",
+          "revealed": true,
+          "amountCents": "1800000000"
+        },
+        {
+          "index": 1,
+          "supplier": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "commitment": "05ed30d98db4d637cb1e91675214239758a4d7c4b17ccb109c28a1ef9df3e081",
+          "revealed": true,
+          "amountCents": "1650000000"
+        },
+        {
+          "index": 2,
+          "supplier": "ba25dc29712d50082b7f081431f4737c24c2204328f3ed23115c54a9fbf3c50d",
+          "commitment": "359c82e5e451a278e5c7943c8d14818c9acacc077db0468c604c0d0aa42d2610",
+          "revealed": false,
+          "amountCents": null
+        },
+        {
+          "index": 3,
+          "supplier": "e98ea24d37f7385477b00da5b780de278cde00e30405b0909f66aeaa4b700802",
+          "commitment": "66e81790a83cf90e6782f89d37c7cd0e861ce1103b108e024508628dea52e4d4",
+          "revealed": true,
+          "amountCents": "1720000000"
+        }
+      ],
+      "revealedBids": [
+        {
+          "index": 0,
+          "supplier": "c19e744278259b42c41780020d9eba5a497df5c94767497ac1596d2a87d664d9",
+          "amountCents": "1800000000"
+        },
+        {
+          "index": 1,
+          "supplier": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "amountCents": "1650000000"
+        },
+        {
+          "index": 3,
+          "supplier": "e98ea24d37f7385477b00da5b780de278cde00e30405b0909f66aeaa4b700802",
+          "amountCents": "1720000000"
+        }
+      ],
+      "reference": {
+        "evaluator": "TenderShield.evaluateReference (bigint, lowest revealed amount, earliest index)",
+        "outcome": {
+          "present": true,
+          "supplier": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "index": 1,
+          "amountCents": "1650000000"
+        },
+        "agreesWithContract": true
+      },
+      "midnightFinalizedHeight": 451677,
+      "actions": [
+        {
+          "network": "midnight-preview",
+          "tx": "bfcf4f8bf64ce7426c93eec007041ef58af0ec2a8f3fa2d0e9a8b2b2c24a2f78",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 436400,
+          "blockHash": "7f8dfa81751dfba26b04d09a0411806b32640e0c728bc68580b973f527f6fb32",
+          "operation": "ContractDeploy",
+          "sequence": 0,
+          "stateSha256": "9107c45c00532f510c664dda3ea592faa8e8cbe84c12b04752ea66440512dd57"
+        },
+        {
+          "network": "midnight-preview",
+          "tx": "67c22f33604eed2159e522d0cc5066b732af8240bbad0be832e872184db37aa0",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 436417,
+          "blockHash": "8c9de732827d43e9be8a425bc5227ea374efeac0326045273a17de5fd265959b",
+          "operation": "ContractUpdate",
+          "sequence": 1,
+          "stateSha256": "08923ee193fade0a3e559535e80ebd43bcc3184cc0b4b160f26fe8a6f9b2d307"
+        },
+        {
+          "network": "midnight-preview",
+          "tx": "b0088c0c8369f38915f373eacbd08dcb9643e3187067e9d235f6fad8d7bf6c07",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 436424,
+          "blockHash": "d2d1c59630953dc48356a5b231eb3432340110387b0267549a6d6ad705fc079e",
+          "operation": "publish",
+          "sequence": 2,
+          "stateSha256": "d8d1207b525bee5ef239f3e34694f9d976e35ed03fab75eb1e1ada1bccbb7045"
+        }
+      ]
+    }
+  }
+}

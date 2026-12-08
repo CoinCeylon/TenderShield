@@ -154,6 +154,7 @@ export class AuditCoordinator {
       if (unspent.every(Boolean)) { attempt.state = 'expired'; record.status = 'EXPIRED'; record.notes.push(`attempt ${attempt.n} expired unincluded; inputs unspent`); await this.store.put(record); return { record, action: 'expired' }; }
       record.status = 'FAILED'; record.notes.push(`attempt ${attempt.n} absent but its inputs were spent elsewhere; manual review`); await this.store.put(record); return { record, action: 'inputs-spent-elsewhere' };
     }
+    if (this.options.rebroadcast && !attempt.cborHex) return { record, action: 'rebroadcast-unavailable' }; // signed bytes not held by this store
     if (this.options.rebroadcast) {
       // Identical signed bytes only: a transaction can be included at most once, so this cannot duplicate.
       try { const id = await this.destination.submit(attempt.cborHex); assert.equal(id, attempt.txHash); attempt.state = 'submitted'; delete attempt.submitError; record.status = 'SUBMITTED'; await this.store.put(record); return { record, action: 'rebroadcast-identical' }; }

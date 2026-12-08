@@ -7,13 +7,13 @@
 | M00 | Foundation | Integrated into develop |
 | M01 | Blockchain feasibility | Conditionally accepted (EX-01/EX-02); integrated into develop (`4fca8c0`) |
 | M02 | Procurement contract | Conditionally accepted (EX-01/EX-02); integrated into develop (`f68a8b9`, PR #4) |
-| M03 | Cardano audit layer | Conditionally accepted 2026-12-08: 33 / 33 events anchored on Preprod and VERIFIED by the fresh read-only auditor ([M03_EVIDENCE.md](M03_EVIDENCE.md)). Integration via PR into develop; merge SHA in the integration report |
-| M04 | Backend and persistence | Not started; plan in [M04_HANDOFF.md](M04_HANDOFF.md) |
-| M05 | Frontend portals | Not started; Auditor portal first ([M04_HANDOFF.md](M04_HANDOFF.md)) |
+| M03 | Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop (`28092b2`, PR #5): 33 / 33 events anchored on Preprod and VERIFIED ([M03_EVIDENCE.md](M03_EVIDENCE.md)) |
+| M04 | Backend integration, public index and cross-chain coordination | Implemented 2026-12-08 on `feature/m04-backend-coordination`, uncommitted and awaiting owner review ([M04_EVIDENCE.md](M04_EVIDENCE.md)). Read-only API, PostgreSQL public index and coordination store; no authentication (public read-only data) |
+| M05 | Frontend portals | Not started; Auditor portal first ([M05_HANDOFF.md](M05_HANDOFF.md)) |
 | M06 | Integration and security | Not started |
 | M07 | Competition submission | Not started; deadline 2026-12-14 12:00 Asia/Colombo |
 
-Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M04–M07. An Auditor portal over the verified M03 anchors is the shortest path to a judge-visible product. Sections below are historical checkpoints.
+Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M05–M07. The M04 API now serves the verified evidence; an Auditor portal over it is the shortest path to a judge-visible product. Sections below are historical checkpoints.
 
 ## Final conditional M01 acceptance — 2026-12-06
 

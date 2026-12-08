@@ -9,11 +9,43 @@ This section is current. Every section below it is a dated historical checkpoint
 | M00 Foundation | Integrated into develop (PR #1, merge `cf4896b`; docs closeout PR #2) |
 | M01 Blockchain feasibility | Conditionally accepted with EX-01/EX-02; integrated into develop by PR #3, merge `4fca8c0`, post-merge CI 47744892725 success |
 | M02 Procurement contract | Conditionally accepted (competition MVP) with EX-01/EX-02; integrated into develop by [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4), merge `f68a8b9`, post-merge CI 48030988891 success |
-| M03 Cardano audit layer | **Conditional competition MVP acceptance authorized 2026-12-08.** Implemented on `feature/m03-cardano-audit` (from `f68a8b9`). All 33 approved events are anchored on Cardano Preprod, and the final fresh read-only audit found 33 / 33 VERIFIED. Integration via a PR into develop; the merge SHA and CI are recorded in the integration report, not predicted here. Evidence: [M03_EVIDENCE.md](M03_EVIDENCE.md) |
-| M04 Backend and persistence | Not started |
-| M05 Frontend portals | Not started (Buyer/Supplier/Auditor pages are placeholders) |
+| M03 Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop by [PR #5](https://github.com/CoinCeylon/TenderShield/pull/5), merge `28092b2`, post-merge CI 48048150267 success. 33 / 33 events anchored on Preprod and VERIFIED. Evidence: [M03_EVIDENCE.md](M03_EVIDENCE.md) |
+| M04 Backend integration, public index, coordination | **Implemented 2026-12-08** on `feature/m04-backend-coordination` (from `28092b2`). Uncommitted, awaiting owner review; not integrated. Evidence: [M04_EVIDENCE.md](M04_EVIDENCE.md) |
+| M05 Frontend portals | Not started; not authorized (Buyer/Supplier/Auditor pages are placeholders). Handoff: [M05_HANDOFF.md](M05_HANDOFF.md) |
 | M06 Integration and security | Not started |
 | M07 Competition submission | Not started. Deadline 2026-12-14 12:00 Asia/Colombo |
+
+**M04 implemented (2026-12-08, awaiting review).** The M04 build adds:
+- strict public API contracts in `packages/shared/src/public-api.ts`;
+- an additive Prisma migration, applied without a reset, for the public index, verification runs and the coordination journal;
+- `packages/blockchain/coordinator`: snapshot validation that rebuilds every payload with the M03 code, an idempotent import, a forward-only cursor, `PrismaCoordinationStore` (signed bytes kept in an ignored 0700 vault, never in PostgreSQL) and persisted verification runs;
+- operator scripts reusing the unchanged M03 source adapter;
+- five read-only GET endpoints (`/api/tenders`, `/api/tenders/:contract`, `…/events`, `…/verification`, `/api/audit/summary`).
+
+There is no background worker and no write endpoint. PostgreSQL never decides an outcome.
+
+The final engineering review corrected four defects, each with regression tests (see M04_EVIDENCE.md):
+- tender fields bound to the anchored evidence;
+- an offline index-integrity check in verification;
+- a `RECORDED` freshness status so recorded evidence never reads as `FRESH`;
+- lease-fenced coordination writes that keep signed-bytes references.
+
+Genuine read-only results on the local database:
+- the recorded snapshot (4 tenders, 60 actions, 33 events, 34 anchors) and the 33 M03 coordination records were imported idempotently, with no resubmission;
+- the live sync re-checked all 60 actions as canonical at height 451677;
+- the **fresh verification refresh found 33 / 33 VERIFIED** at Midnight finalized height 451682 (602 blocks fetched live) and Cardano tip 5504853, with audit-anchor depth 194–273.
+
+During M04:
+- no new transactions were created;
+- no HTTP 403 occurred;
+- one test-isolation defect briefly wrote the public snapshot into the development schema; it is fixed and documented in M04_EVIDENCE.md.
+
+M04 regression (2026-12-08, local):
+- frozen install, typecheck, lint, build, `db:check`, integration (compiled API plus the offline public-index test) and 12 e2e all pass;
+- unit tests: shared 23, web 3, api 17, cardano 36, coordinator 31 (isolated PostgreSQL schemas);
+- M02 checks: 86 / 19, address gate supported with the spoof rejected, ledger 49 checks with 41 proofs (proof server started and stopped);
+- M03 source adapter: 41 / 41;
+- `verify:ledger` exits 2 (EX-01 unchanged).
 
 **M03 delivered (2026-12-08, conditionally accepted).** The Cardano audit layer is in `packages/blockchain/cardano/src/audit/`, with the Midnight adapter and CLIs in `packages/contracts/midnight/src/procurement/audit-*.mjs`. It includes:
 - deterministic, domain-separated `TenderShield.audit.v1` payloads with golden vectors for all five events, built only from finalized, canonical, live-bound, transition- and continuity-checked Midnight Preview evidence;
@@ -80,7 +112,7 @@ No public transactions were sent for this closeout.
 - Cardano depth is provider-observed through Koios (single provider), not absolute finality. Anchors prove publication of evidence digests only.
 - No production security audit has been performed.
 
-The portals, APIs and wallet UI do not yet use the contract or the audit layer. The M04/M05 plan is in [M04_HANDOFF.md](M04_HANDOFF.md).
+The portals and wallet UI do not yet use the contract or the audit layer. Since M04 (awaiting review), a read-only API serves the indexed evidence; the M05 plan and API contract are in [M05_HANDOFF.md](M05_HANDOFF.md).
 
 ## M02-C public validation checkpoint — 2026-12-08
 

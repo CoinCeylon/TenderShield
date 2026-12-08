@@ -1,6 +1,26 @@
 # TenderShield — Architecture
 
-## Current implementation note — 2026-12-08
+## Current implementation note — M04, 2026-12-08
+
+M04 (implemented, awaiting review) adds the planned `packages/blockchain/coordinator` package and a read-only API:
+
+```
+Midnight Preview (authoritative) ──▶ M03 source adapter (audit-source.mjs, unchanged checks)
+Cardano Preprod (digest anchors) ──▶ Koios destination + M03 auditor
+                    │  operator commands only: evidence:snapshot / evidence:import / index:sync / verify:refresh
+                    ▼
+packages/blockchain/coordinator  ─▶ PostgreSQL (non-authoritative public index + coordination journal)
+  snapshot validation (payloads rebuilt with M03 code), idempotent import, cursor,
+  PrismaCoordinationStore (signed bytes in an ignored 0700 vault, never in PostgreSQL),
+  verification runs (UNAVAILABLE never replaces the last completed results)
+                    ▼
+apps/api (Express, GET-only) ─▶ /api/tenders, /api/tenders/:contract{,/events,/verification}, /api/audit/summary
+  responses parsed by strict shared zod schemas (packages/shared/src/public-api.ts); no chain calls per request
+```
+
+PostgreSQL stores only public, re-derivable data: decoded public state fields, state hashes (not state bytes), canonical audit payloads, anchors and verdicts. It never decides an outcome; a disagreement surfaces as MISMATCH. There is no background worker, authentication or write endpoint. The Midnight integration remains the M03 `.mjs` adapter, used by the operator scripts. Details are in M04_EVIDENCE.md, and the API contract is in M05_HANDOFF.md.
+
+## Implementation note — M03, 2026-12-08
 
 The approved M02 architecture below is now implemented in `packages/contracts/midnight/src/procurement/` and validated on Midnight Preview (see M02_EVIDENCE.md). Its statement that M02 had not started is historical. M03 (conditionally accepted) added the Cardano audit layer inside `packages/blockchain/cardano/src/audit/` rather than a separate `packages/blockchain/coordinator` package. It includes an audit schema, metadata, a single-worker coordinator with **file-based** persistence, and a read-only auditor. A Midnight source adapter and CLIs are in `packages/contracts/midnight/src/procurement/audit-*.mjs` (see M03_EVIDENCE.md). PostgreSQL persistence, the Midnight integration package, procurement APIs and portals are not yet implemented; the plan is in M04_HANDOFF.md.
 
