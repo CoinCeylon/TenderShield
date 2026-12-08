@@ -1,5 +1,92 @@
 # TenderShield — Implementation Status
 
+## Current project status — 2026-12-08
+
+This section is current. Every section below it is a dated historical checkpoint, preserved as evidence.
+
+| Milestone | State |
+| --- | --- |
+| M00 Foundation | Integrated into develop (PR #1, merge `cf4896b`; docs closeout PR #2) |
+| M01 Blockchain feasibility | Conditionally accepted with EX-01/EX-02; integrated into develop by PR #3, merge `4fca8c0`, post-merge CI 47744892725 success |
+| M02 Procurement contract | Local implementation and public Midnight Preview validation complete; **conditional competition MVP acceptance authorized 2026-12-08**. Commits `f2c3534` (implementation) and `45bdf47` (evidence docs) plus this documentation closeout are on `feature/m02-procurement-contract`, in [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4) into develop. Foundation CI [48025683234](https://github.com/CoinCeylon/TenderShield/actions/runs/48025683234) passed on `45bdf47`. CI for the closeout commit, the merge, and post-merge develop CI are recorded in the integration report, not predicted here |
+| M03 Cardano audit layer | Not started. Handoff: [M03_HANDOFF.md](M03_HANDOFF.md) |
+| M04 Backend and persistence | Not started |
+| M05 Frontend portals | Not started (Buyer/Supplier/Auditor pages are placeholders) |
+| M06 Integration and security | Not started |
+| M07 Competition submission | Not started. Deadline 2026-12-14 12:00 Asia/Colombo |
+
+**M02 delivered.** The `procurement.compact` contract has one tender per contract and eight circuits. Key properties:
+- immutable rules and a frozen test registry of up to 16 suppliers;
+- v2 commitments bound to the contract's own `kernel.self` address;
+- authorization by secret possession;
+- ledger-time deadlines;
+- deterministic 16-slot evaluation that picks the lowest eligible revealed bid, ties broken by earliest accepted index;
+- a bigint TypeScript reference evaluator that agrees with the contract.
+
+Local validation: 86 generated-contract checks, 49 ledger checks with 41 genuine proofs, 19 publication checks, and an address-binding positive and spoof negative.
+
+**Public evidence.** There are 60 finalized `SucceedEntirely` Preview transactions across four scenarios:
+- primary laptops: B awarded at 1650000000 LKR cents;
+- 16-supplier tie: index 3 won;
+- empty: NO_AWARD;
+- withheld: NO_AWARD.
+
+Maintenance authority is revoked on all four contracts (zero members, threshold one). These results were independently re-audited at finalized height 450012. Details and hashes are in [M02_EVIDENCE.md](M02_EVIDENCE.md).
+
+**Closeout validation (2026-12-08, local).** All passed:
+- frozen install, typecheck, lint and build;
+- 34 unit tests and 12 Playwright tests;
+- database/schema check and compiled API integration;
+- 86 generated-contract checks and 19 publication checks;
+- address gate (positive plus spoof rejected);
+- 49 ledger checks with 41 genuine proofs, including full 16-slot capacity.
+
+No public transactions were sent for this closeout.
+
+**Preserved exceptions and limitations:**
+- **EX-01:** standalone mutated-proof verification still exits 2; network execution is accepted, standalone cryptographic verification is not.
+- **EX-02:** the original delayed public rejection reason is unresolved. M02 deadline negatives are local-ledger and client-over-public-state checks, not public-node rejections.
+- `cancel` and `advance` are tested locally only.
+- Supplier enrollment and credentials are a manually trusted test registry; enrollment challenge signing is not implemented.
+- Suppliers can withhold reveals.
+- Awarding depends on buyer acknowledgment.
+- Ledger time is approximate.
+- The local prover is trusted.
+- The authenticated encrypted vault and backup are specified but not implemented; test inputs are restricted plaintext fixtures.
+- Publication is a client-side gate.
+- Immutable contracts cannot be migrated.
+- The pinned toolchain (compiler 0.36.1, Midnight.js 5.0.1) predates the 2026-12-04 support matrix.
+- No production security audit has been performed.
+
+The portals, APIs and wallet UI do not yet use the contract.
+
+## M02-C public validation checkpoint — 2026-12-08
+
+The authorized M02-C run on Midnight Preview completed on 2026-12-07 with the existing disposable wallet. It produced **60 public transactions, all `SucceedEntirely`**, across four scenarios. On 2026-12-08 the read-only `preview-audit.mjs` re-checked every one against canonical finalized blocks at height 450012. It also confirmed revoked maintenance authority, locked operations, on-chain rules, and agreement with the bigint reference.
+
+- **Primary laptops** (`4d0f438a…28b6`): AWARDED to **B at 1650000000 LKR cents**. The ineligible lower-priced C was rejected by client controls over the retrieved state and never revealed.
+- **16-supplier capacity** (`784afaec…1d62`): equal lowest bids at indices 3 and 9, revealed in reverse order. **Index 3 won.**
+- **Empty** (`dfa752e0…979a`) and **withheld** (`9fb39772…5630`): both reached NO_AWARD.
+- Private-encoding scan of all transactions and final states: 0 matches.
+
+Negative controls (late, duplicate, altered opening, cross-contract replay, unauthorized, terminal-state) ran as generated-client checks over real public state. They are not public-node rejections. EX-01/EX-02 are unchanged.
+
+On 2026-12-08, typecheck, lint, unit tests (34), 86 generated-contract checks and 19 publication checks passed again. Full hashes, timings and limitations are in [M02_EVIDENCE.md](M02_EVIDENCE.md) under "M02-C public results".
+
+At the time of this checkpoint, M02 was functionally complete pending owner/architect acceptance review. It was then committed as `f2c3534` and `45bdf47`, and pushed in PR #4. The following have not started: Cardano audit anchoring of procurement events (M03), procurement APIs (M04), wallet/portal UI (M05), integration (M06) and submission materials (M07). The UniHack submission deadline is 2026-12-14 12:00 Asia/Colombo.
+
+The M02 local checkpoint below is historical; its "no M02 public deployment/transaction" statement is superseded by this section.
+
+## M02 local implementation checkpoint — 2026-12-07
+
+M01 integrated develop `4fca8c0c96145d6bb7b922e9edf1214e7b67fb79` and post-merge CI 47744892725 were verified successful. The owner subsequently authorized M02 local implementation on `feature/m02-procurement-contract`, without commits, pushes, public transactions or later milestones; this supersedes earlier no-M02 authorization statements below.
+
+The separate procurement contract implements immutable rules/frozen registry, authoritative kernel.self address-bound v2 commitments, secret-possession authorization, full lifecycle, deadline predicates, accepted-order slots and deterministic evaluation. Eight circuits compiled. Local validation: 86 generated-contract checks, 49 ledger execution checks with 41 genuine proofs, 19 publication/preparation checks, and address-context positive/spoof rejection. Primary laptop demo selects B at 1650000000 LKR cents; separate ties and full 16-slot evaluation agree with the bigint reference. Full evaluation proof took 588 ms / 3852 bytes in the recorded local run.
+
+All eight application regression commands passed (34 unit tests, 12 browser tests). Original M01 diagnostics remain operational; standalone mutated-proof verification still exits 2 and two direct VM cases remain blocked. No M02 public deployment/transaction occurred. EX-01/EX-02 remain unchanged; M02 acceptance requires subsequent genuine public-network validation. Private encrypted persistence is specified via interfaces/requirements, not delivered or represented as secure storage. Publication remains an explicitly tested client trust boundary.
+
+Read [M02_EVIDENCE.md](M02_EVIDENCE.md) and packages/contracts/midnight/src/procurement/README.md for commands, complete measurements, limitations and the proposed public validation plan. Work remains unstaged/uncommitted; no M03+ work is authorized. The next assignment should separately authorize reviewed M02 public validation using the existing disposable wallet, not new wallets or Cardano execution.
+
 ## Final conditional M01 acceptance — 2026-12-06
 
 The owner approved conditional competition MVP acceptance, subject to successful final repository validation and integration into develop. EX-01 accepts genuine proof generation/public-network execution while standalone completed-proof verification remains failed/unsupported. EX-02 provisionally accepts the ledger-time mechanism while the original delayed public rejection reason remains unresolved; contract-specific M02 validation is required. Individual experimental classifications are unchanged.
