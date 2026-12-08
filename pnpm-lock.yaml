@@ -124,6 +124,9 @@ importers:
       '@meshsdk/core-cst':
         specifier: 2.0.0
         version: 2.0.0(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/crypto@0.2.5)
+      '@tendershield/shared':
+        specifier: workspace:*
+        version: link:../../shared
 
   packages/contracts/midnight:
     dependencies:
