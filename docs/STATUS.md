@@ -10,10 +10,21 @@ This section is current. Every section below it is a dated historical checkpoint
 | M01 Blockchain feasibility | Conditionally accepted with EX-01/EX-02; integrated into develop by PR #3, merge `4fca8c0`, post-merge CI 47744892725 success |
 | M02 Procurement contract | Conditionally accepted (competition MVP) with EX-01/EX-02; integrated into develop by [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4), merge `f68a8b9`, post-merge CI 48030988891 success |
 | M03 Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop by [PR #5](https://github.com/CoinCeylon/TenderShield/pull/5), merge `28092b2`, post-merge CI 48048150267 success. 33 / 33 events anchored on Preprod and VERIFIED. Evidence: [M03_EVIDENCE.md](M03_EVIDENCE.md) |
-| M04 Backend integration, public index, coordination | **Implemented 2026-12-08** on `feature/m04-backend-coordination` (from `28092b2`). Uncommitted, awaiting owner review; not integrated. Evidence: [M04_EVIDENCE.md](M04_EVIDENCE.md) |
-| M05 Frontend portals | Not started; not authorized (Buyer/Supplier/Auditor pages are placeholders). Handoff: [M05_HANDOFF.md](M05_HANDOFF.md) |
+| M04 Backend integration, public index, coordination | Accepted 2026-12-08; integrated into develop by [PR #6](https://github.com/CoinCeylon/TenderShield/pull/6), merge `6668af6`, post-merge CI 48058485665 success. Evidence: [M04_EVIDENCE.md](M04_EVIDENCE.md) |
+| M05 Frontend portals, vault, wallet investigation | **Conditionally accepted 2026-12-08** for the implemented application functionality, after the final engineering review; integrated into develop by PR from `feature/m05-frontend-portals` (from `6668af6`). Live wallet integration, browser transaction building and proving, full publication verification, user-initiated Preview operations and independent security/accessibility review are transferred to M06. Evidence: [M05_EVIDENCE.md](M05_EVIDENCE.md); next: [M06_HANDOFF.md](M06_HANDOFF.md) |
 | M06 Integration and security | Not started |
 | M07 Competition submission | Not started. Deadline 2026-12-14 12:00 Asia/Colombo |
+
+**M05 conditionally accepted (2026-12-08).** The functional frontend in `apps/web` adds:
+- a navy/teal design system and application shell (`Private bids. Transparent decisions.`), with responsive layouts at 1440, 390/375 and 320 px;
+- a typed API client that validates every M04 response with the shared zod schemas and handles network, schema, HTTP 400/404/405/500/503, cancellation, stale responses and pagination;
+- the Auditor portal: overview (totals, verdicts, providers, freshness, the separate M01 anchor), tender list, tender detail with the contract outcome beside the reference evaluation, and an audit timeline using the supplied Cardano explorer URLs;
+- browser-side evidence digest matching against 33 golden vectors (evidence digest matching, not ZK proof verification);
+- Buyer public views and a local draft form (no deployment);
+- Supplier discovery, LKR-to-cents bid preparation, the encrypted IndexedDB vault (PBKDF2-SHA-256 + AES-GCM-256, AAD-bound records, encrypted backup/restore) and reveal preparation;
+- a wallet capability model from the official DApp connector API 4.1.0 declarations, a transaction progress model, and an 8-step recorded demonstration of the four M02 tenders.
+
+Write controls are disabled: no wallet was available to validate, and no browser transaction is built, proved or submitted. The final engineering review made the vault restore and import atomic, bounded hostile backups, labelled historical verdicts during outages, removed hardcoded counts, clarified the preliminary publication check and fixed four axe-core accessibility rule failures (0 remaining on 50 page states). No new transactions, scans or refreshes were run for M05. Regression (2026-12-08, local): install, typecheck, lint, build, `db:check` and integration pass; unit tests shared 23, api 17, web 65, cardano 36, coordinator 31; e2e 54; M02/M03 offline checks unchanged; `verify-ledger` still BLOCKED (EX-01); public index row counts unchanged.
 
 **M04 implemented (2026-12-08, awaiting review).** The M04 build adds:
 - strict public API contracts in `packages/shared/src/public-api.ts`;
@@ -105,14 +116,14 @@ No public transactions were sent for this closeout.
 - Awarding depends on buyer acknowledgment.
 - Ledger time is approximate.
 - The local prover is trusted.
-- The authenticated encrypted vault and backup are specified but not implemented; test inputs are restricted plaintext fixtures.
+- The authenticated encrypted vault and backup are implemented in the browser (M05, conditionally accepted) but not independently reviewed; M02 test inputs remain restricted plaintext fixtures.
 - Publication is a client-side gate.
 - Immutable contracts cannot be migrated.
 - The pinned toolchain (compiler 0.36.1, Midnight.js 5.0.1) predates the 2026-12-04 support matrix.
 - Cardano depth is provider-observed through Koios (single provider), not absolute finality. Anchors prove publication of evidence digests only.
 - No production security audit has been performed.
 
-The portals and wallet UI do not yet use the contract or the audit layer. Since M04 (awaiting review), a read-only API serves the indexed evidence; the M05 plan and API contract are in [M05_HANDOFF.md](M05_HANDOFF.md).
+Since M05 (conditionally accepted), the portals consume the read-only M04 API and the Supplier vault stores bid material encrypted in the browser. No portal connects to a live wallet or submits transactions; see [M05_EVIDENCE.md](M05_EVIDENCE.md) and [M06_HANDOFF.md](M06_HANDOFF.md).
 
 ## M02-C public validation checkpoint — 2026-12-08
 

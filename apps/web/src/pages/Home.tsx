@@ -1,37 +1,61 @@
 import { Link } from 'react-router'
+import { api } from '../lib/api'
+import { formatUtc } from '../lib/format'
+import { freshnessView } from '../lib/status'
+import { useApi } from '../lib/useApi'
+import { Callout, StatusBadge } from '../components/ui'
 
-const roles = [
-  { slug: 'buyer', title: 'For buyers', text: 'Set clear requirements. Give every supplier the same rules.', action: 'Explore buyer portal' },
-  { slug: 'supplier', title: 'For suppliers', text: 'Compete on merit, with bids designed to stay private until reveal.', action: 'Explore supplier portal' },
-  { slug: 'auditor', title: 'For auditors', text: 'Follow the evidence from the original commitment to the final decision.', action: 'Explore auditor portal' },
+const portals = [
+  { to: '/auditor', title: 'Auditor', lead: 'Trace every decision to its evidence.', points: ['Contract outcomes beside a browser reference evaluation', 'Audit timeline with Cardano anchors and depth', 'In-browser evidence digest recomputation'], action: 'Open auditor portal' },
+  { to: '/buyer', title: 'Buyer', lead: 'Define rules once; let the contract decide.', points: ['Immutable rules, deadlines and registry', 'Lifecycle and contract-computed outcome', 'Local draft preparation with validation'], action: 'Open buyer portal' },
+  { to: '/supplier', title: 'Supplier', lead: 'Compete privately; reveal on your terms.', points: ['Eligibility and deadline windows', 'Encrypted in-browser bid vault with backup', 'Reveal preparation from your own vault'], action: 'Open supplier portal' },
 ]
+
+const flow = [
+  ['Private commitment', 'Suppliers commit a salted hash of their bid on Midnight. The amount, claims and secrets stay on their device.'],
+  ['Reveal', 'Between the deadlines, each supplier may open their original commitment; the contract checks it and the eligibility rules.'],
+  ['Deterministic evaluation', 'The Midnight contract scans all slots and selects the lowest eligible revealed amount, earliest index on ties.'],
+  ['Cardano audit evidence', 'Digests of the public evidence are anchored on Cardano Preprod so anyone can check what was published.'],
+]
+
 export function Home() {
-  return <>
-    <section className="hero wrap">
-      <div className="hero-copy">
-        <p className="eyebrow">Procurement, with accountability built in</p>
-        <h1>Private bids.<br />Transparent decisions.<br /><span>Verifiable trust.</span></h1>
-        <p className="hero-description">A clearer path from tender to award. TenderShield is being built to protect confidential bids and make procurement decisions independently verifiable.</p>
-        <div className="flex flex-wrap gap-3"><a className="button primary" href="#portals">Find your workspace</a><a className="button secondary" href="#approach">Explore the approach</a></div>
-        <p className="preview-note">Foundation preview · Wallets and blockchain features are not connected.</p>
+  const summary = useApi(signal => api.auditSummary(signal), [])
+  const s = summary.state === 'ready' ? summary.data : null
+  return <div className="stack" style={{ gap: 24 }}>
+    <section className="hero" aria-labelledby="hero-h">
+      <div className="stack" style={{ gap: 14 }}>
+        <p className="tagline">Private bids. Transparent decisions.</p>
+        <h1 id="hero-h">Procurement where bids stay private and every decision can be checked.</h1>
+        <p>TenderShield runs sealed-bid procurement on Midnight, which decides the outcome in a smart contract, and anchors public evidence digests on Cardano for independent audit.</p>
+        <div className="form-actions"><Link className="btn primary" to="/auditor">Inspect the evidence</Link><Link className="btn" to="/demo">Guided demonstration</Link></div>
       </div>
-      <aside className="tender-preview" aria-label="Illustrative procurement scenario">
-        <div className="preview-top"><span>THE PROCUREMENT RECORD</span><span className="pill">Illustration</span></div>
-        <div className="preview-body"><p className="eyebrow">University procurement</p><h2>100 laptops.<br />One fair process.</h2><p className="muted">A shared set of requirements, established before bidding begins.</p>
-          <dl className="requirements"><div><dt>Maximum budget</dt><dd>LKR 20,000,000</dd></div><div><dt>Minimum experience</dt><dd>3 years</dd></div><div><dt>Minimum warranty</dt><dd>2 years</dd></div></dl>
-          <div className="record-note"><span className="seal" aria-hidden="true">◇</span><p><strong>Designed for evidence</strong><br />Private validation. Public audit records.</p></div>
-        </div>
-        <div className="preview-bottom">Example tender · No bids or transactions submitted</div>
-      </aside>
+      <div>
+        <h2 className="sr-only">Public index at a glance</h2>
+        <dl className="hero-facts" aria-busy={summary.state === 'loading'}>
+          {summary.state === 'error' && <div><dt>Public index</dt><dd>Unavailable</dd></div>}
+          {summary.state === 'loading' && <div><dt>Public index</dt><dd>Loading…</dd></div>}
+          {s && <>
+            <div><dt>Recorded demonstration tenders</dt><dd>{s.tenders.byEvidenceClass.RECORDED_DEMONSTRATION ?? 0}</dd></div>
+            <div><dt>Live tenders</dt><dd>{s.tenders.byEvidenceClass.LIVE ?? 0}</dd></div>
+            <div><dt>Audit events</dt><dd>{s.events.total}</dd></div>
+            <div><dt>Verified at last run</dt><dd>{s.verification.counts.VERIFIED ?? 0} of {s.events.total}</dd></div>
+            <div><dt>Evidence freshness</dt><dd><StatusBadge view={freshnessView[s.freshness.status]} /></dd></div>
+            <div><dt>Last completed verification</dt><dd>{formatUtc(s.freshness.lastSuccessfulAt)}</dd></div>
+          </>}
+        </dl>
+      </div>
     </section>
-    <section className="approach-section" id="approach"><div className="wrap">
-      <div className="section-heading"><p className="eyebrow">The proposed approach</p><h2>Privacy where it matters.<br />Evidence where it counts.</h2><p>Two complementary blockchain layers, with a clear purpose for each.</p></div>
-      <div className="network-grid"><article><span className="network-label">MIDNIGHT / PRIVATE VALIDATION</span><h3>Keep bids sealed until reveal.</h3><p>The planned procurement contract validates private bid inputs, records commitments and determines the lowest eligible revealed bid.</p></article><article><span className="network-label">CARDANO / PUBLIC AUDIT</span><h3>Make decisions traceable.</h3><p>Independent testnet anchors will link tender rules, bid commitments and outcomes to the corresponding Midnight records.</p></article></div>
-      <p className="architecture-note">Planned architecture, pending feasibility validation. Cardano anchors do not independently verify Midnight proofs; auditors must inspect both networks.</p>
-    </div></section>
-    <section className="wrap lifecycle-section"><div className="section-heading"><p className="eyebrow">From requirements to result</p><h2>A process everyone can follow.</h2></div><ol className="lifecycle">{[
-      ['Publish', 'Set the rules before bids open.'], ['Commit', 'Submit a sealed, eligible bid.'], ['Reveal', 'Open the original commitment.'], ['Evaluate', 'Apply the same selection rule.'], ['Award', 'Finalize a verifiable outcome.'],
-    ].map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol><p className="muted">Target workflow. If no eligible revealed bid exists, the result is no award.</p></section>
-    <section className="wrap portals-section" id="portals"><div className="section-heading"><p className="eyebrow">Your role in a fairer process</p><h2>One platform. Three perspectives.</h2><p>Explore the planned workspaces. Procurement actions are not available in this preview.</p></div><div className="portal-grid">{roles.map(role => <article key={role.slug}><h3>{role.title}</h3><p>{role.text}</p><Link to={`/${role.slug}`}>{role.action}</Link></article>)}</div></section>
-  </>
+
+    <Callout kind="recorded" title="What you are looking at.">{s && (s.tenders.byEvidenceClass.LIVE ?? 0) === 0 ? 'Every tender currently indexed is recorded demonstration evidence' : 'Tenders marked as recorded demonstration are evidence'} created on 2026-12-07 on public test networks (Midnight Preview, Cardano Preprod). This application cannot create tenders or submit transactions yet, and none of the recorded transactions was initiated by a wallet connected here.</Callout>
+
+    <section aria-labelledby="flow-h" className="stack">
+      <div><h2 id="flow-h">How a tender works</h2><p className="muted small">Rules are fixed at deployment. Midnight is authoritative; the database only indexes public data and never decides.</p></div>
+      <ol className="flow">{flow.map(([t, d], i) => <li key={t}><span className="num">Step {i + 1}</span><h3>{t}</h3><p>{d}</p></li>)}</ol>
+    </section>
+
+    <section aria-labelledby="portals-h" className="stack">
+      <div><h2 id="portals-h">Three portals</h2><p className="muted small">Portals organise public data by responsibility. Choosing one does not sign you in.</p></div>
+      <div className="grid-3">{portals.map(p => <article key={p.to} className="panel panel-body portal-card"><h3>{p.title}</h3><p className="small">{p.lead}</p><ul>{p.points.map(x => <li key={x}>{x}</li>)}</ul><Link className="btn" to={p.to}>{p.action}</Link></article>)}</div>
+    </section>
+  </div>
 }
