@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchHealth } from '../lib/api'
 
+/** API connectivity indicator (GET /api/health). Reports reachability only, never chain state. */
 export function ServiceStatus() {
   const [status, setStatus] = useState<'checking' | 'available' | 'unavailable'>('checking')
   useEffect(() => {
@@ -14,5 +15,7 @@ export function ServiceStatus() {
     }).finally(() => window.clearTimeout(timeout))
     return () => { active = false; window.clearTimeout(timeout); controller.abort() }
   }, [])
-  return <p role="status" className="service-status">{status === 'checking' ? 'Checking service availability…' : status === 'available' ? 'Service available · Procurement features coming soon' : 'Service unavailable · You can still explore the preview'}</p>
+  const tone = status === 'available' ? 'positive' : status === 'unavailable' ? 'critical' : 'neutral'
+  const text = status === 'checking' ? 'API: checking…' : status === 'available' ? 'API connected' : 'API unavailable'
+  return <span role="status" className={`badge tone-${tone}`} title="Connectivity to the TenderShield read-only API and its database">{text}</span>
 }
