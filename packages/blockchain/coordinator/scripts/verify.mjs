@@ -6,7 +6,7 @@
 // Exit codes: 0 all VERIFIED, 1 completed with non-verified results, 3 provider unavailable.
 import { collectTenders, SourceUnavailable } from '../../../contracts/midnight/src/procurement/audit-source.mjs'
 import { buildPayload, KoiosDestination } from '../../cardano/dist/audit/index.js'
-import { recordSourceUnavailable, referenceOf, outcomesEqual, publicState, runVerification } from '../dist/index.js'
+import { recordSourceUnavailable, referenceOf, outcomesEqual, publicState, runVerification, stateSha256 } from '../dist/index.js'
 import { log, manifest, openDatabase, root } from './lib.mjs'
 
 const cached = process.argv.includes('--cached')
@@ -26,7 +26,7 @@ try {
     return terminal !== null && n('TENDER_CREATED') === 1 && n('TENDER_CLOSED') === 1 && n(terminal) === 1 && n('BID_COMMITTED') === t.final.nextIndex
   })
   const outcomesAgree = collected.tenders.every(t => { const p = publicState(t.final); return p.outcome !== null && outcomesEqual(referenceOf(p.slots), p.outcome) })
-  const result = await runVerification(db, { events, destination: new KoiosDestination(), anchoringAddress: manifest.anchoringAddress, kind, sourceMode, midnightFinalizedHeight: collected.node.finalizedHeight, sourceChecks: { chainsComplete, outcomesAgree } })
+  const result = await runVerification(db, { events, destination: new KoiosDestination(), anchoringAddress: manifest.anchoringAddress, kind, sourceMode, midnightFinalizedHeight: collected.node.finalizedHeight, sourceChecks: { chainsComplete, outcomesAgree }, sourceActions: collected.tenders.flatMap(t => t.verified.map(a => ({ contract: t.contract, tx: a.tx, actionPosition: a.actionPosition, blockHash: a.blockHash, stateSha256: stateSha256(a.state) }))) })
   const run = await db.verificationRun.findUniqueOrThrow({ where: { id: result.runId } })
   log({ stage: 'summary', runId: result.runId, status: result.status, sourceMode, scan: collected.scan, midnightFinalizedHeight: collected.node.finalizedHeight, cardanoTipHeight: run.cardanoTipHeight, events: events.length, counts: result.counts, chainsComplete, outcomesAgree, indexDrift: result.indexDrift.length, unexpectedAnchors: result.unexpectedAnchors.length, reason: result.reason })
   if (result.status === 'UNAVAILABLE') process.exitCode = 3

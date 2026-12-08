@@ -24,6 +24,12 @@ This section is current. Every section below it is a dated historical checkpoint
 
 There is no background worker and no write endpoint. PostgreSQL never decides an outcome.
 
+The final engineering review corrected four defects, each with regression tests (see M04_EVIDENCE.md):
+- tender fields bound to the anchored evidence;
+- an offline index-integrity check in verification;
+- a `RECORDED` freshness status so recorded evidence never reads as `FRESH`;
+- lease-fenced coordination writes that keep signed-bytes references.
+
 Genuine read-only results on the local database:
 - the recorded snapshot (4 tenders, 60 actions, 33 events, 34 anchors) and the 33 M03 coordination records were imported idempotently, with no resubmission;
 - the live sync re-checked all 60 actions as canonical at height 451677;
@@ -36,7 +42,7 @@ During M04:
 
 M04 regression (2026-12-08, local):
 - frozen install, typecheck, lint, build, `db:check`, integration (compiled API plus the offline public-index test) and 12 e2e all pass;
-- unit tests: shared 23, web 3, api 13, cardano 36, coordinator 27 (isolated PostgreSQL schemas);
+- unit tests: shared 23, web 3, api 17, cardano 36, coordinator 31 (isolated PostgreSQL schemas);
 - M02 checks: 86 / 19, address gate supported with the spoof rejected, ledger 49 checks with 41 proofs (proof server started and stopped);
 - M03 source adapter: 41 / 41;
 - `verify:ledger` exits 2 (EX-01 unchanged).

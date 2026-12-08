@@ -19,7 +19,7 @@ export interface PublicIndex {
 }
 export interface PublicIndexOptions { staleAfterSeconds: number; anchoringAddress: string | null; now?: () => Date }
 
-type Run = { id: string; kind: 'RECORDED' | 'LIVE' | 'CACHED'; status: string; sourceMode: string; completedAt: Date | null; startedAt: Date; midnightFinalizedHeight: number | null; cardanoTipHeight: number | null; reason: string | null; summary: unknown }
+export type Run = { id: string; kind: 'RECORDED' | 'LIVE' | 'CACHED'; status: string; sourceMode: string; completedAt: Date | null; startedAt: Date; midnightFinalizedHeight: number | null; cardanoTipHeight: number | null; reason: string | null; summary: unknown }
 const iso = (d: Date) => d.toISOString()
 const sourceMode = (m: string) => (['fresh', 'verified-cache', 'incremental'].includes(m) ? m : 'recorded') as 'recorded' | 'fresh' | 'verified-cache' | 'incremental'
 const cardanoUrl = (tx: string) => `https://preprod.cardanoscan.io/transaction/${tx}`
@@ -33,17 +33,7 @@ export function createPrismaPublicIndex(db: Database, options: PublicIndexOption
     ])
     return { lastCompleted: lastCompleted as Run | null, lastAttempt: lastAttempt as Run | null }
   }
-  function freshness(r: { lastCompleted: Run | null; lastAttempt: Run | null }): SourceFreshness {
-    const { lastCompleted: c, lastAttempt: a } = r
-    let status: SourceFreshness['status'] = 'NEVER_VERIFIED'
-    if (a && a.status !== 'COMPLETED') status = 'UNAVAILABLE'
-    else if (c?.completedAt) status = now().getTime() - c.completedAt.getTime() > options.staleAfterSeconds * 1000 ? 'STALE' : 'FRESH'
-    return {
-      status, lastSuccessfulAt: c?.completedAt ? iso(c.completedAt) : null, lastSuccessfulKind: c?.kind ?? null,
-      lastAttemptAt: a ? iso(a.completedAt ?? a.startedAt) : null, lastAttemptStatus: (a?.status as SourceFreshness['lastAttemptStatus']) ?? null,
-      staleAfterSeconds: options.staleAfterSeconds, midnightFinalizedHeight: c?.midnightFinalizedHeight ?? null, cardanoTipHeight: c?.cardanoTipHeight ?? null,
-    }
-  }
+  const freshness = (r: { lastCompleted: Run | null; lastAttempt: Run | null }) => freshnessOf(r, now(), options.staleAfterSeconds)
   async function verdictCounts(contract: string | null, runId: string | null) {
     const counts = Object.fromEntries(VERDICTS.map(v => [v, 0])) as Record<VerificationVerdict, number>
     if (!runId) return counts
@@ -152,6 +142,22 @@ export function createPrismaPublicIndex(db: Database, options: PublicIndexOption
         trust: { authoritative: 'midnight-preview', cardano: 'evidence-digest-anchors-not-proof-verification', depthIsFinality: false, exceptions: ['EX-01', 'EX-02'] },
       })
     },
+  }
+}
+
+/**
+ * Freshness of the served verdicts. A failed latest attempt is UNAVAILABLE even if an earlier run verified;
+ * a recorded snapshot run is RECORDED, never FRESH; earlier results stay visible only with their own timestamps.
+ */
+export function freshnessOf(r: { lastCompleted: Run | null; lastAttempt: Run | null }, at: Date, staleAfterSeconds: number): SourceFreshness {
+  const { lastCompleted: c, lastAttempt: a } = r
+  let status: SourceFreshness['status'] = 'NEVER_VERIFIED'
+  if (a && a.status !== 'COMPLETED') status = 'UNAVAILABLE'
+  else if (c?.completedAt) status = c.kind === 'RECORDED' ? 'RECORDED' : at.getTime() - c.completedAt.getTime() > staleAfterSeconds * 1000 ? 'STALE' : 'FRESH'
+  return {
+    status, lastSuccessfulAt: c?.completedAt ? iso(c.completedAt) : null, lastSuccessfulKind: c?.kind ?? null,
+    lastAttemptAt: a ? iso(a.completedAt ?? a.startedAt) : null, lastAttemptStatus: (a?.status as SourceFreshness['lastAttemptStatus']) ?? null,
+    staleAfterSeconds, midnightFinalizedHeight: c?.midnightFinalizedHeight ?? null, cardanoTipHeight: c?.cardanoTipHeight ?? null,
   }
 }
 

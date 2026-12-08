@@ -9,7 +9,7 @@
 //   --no-journal       skip the coordination journal (CI, or machines without the M03 journal)
 import { existsSync } from 'node:fs'
 import { FileStore } from '../../cardano/dist/audit/store.js'
-import { importSnapshot, importFileRecords, PrismaCoordinationStore, SignedTxVault } from '../dist/index.js'
+import { acquireDbWorkerLock, importSnapshot, importFileRecords, PrismaCoordinationStore, SignedTxVault } from '../dist/index.js'
 import { journalDir, log, openDatabase, readSnapshot, root, vaultDir } from './lib.mjs'
 
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined }
@@ -25,7 +25,10 @@ try {
   else {
     const vault = new SignedTxVault(vaultDir); await vault.init()
     const files = new FileStore(journalDir); await files.init()
-    const imported = await importFileRecords(files, new PrismaCoordinationStore(db, vault))
+    // The journal import is a coordination writer: it holds the single worker lease, and every write is fenced by it.
+    const lease = await acquireDbWorkerLock(db, 'cardano-anchor', 5 * 60_000)
+    let imported
+    try { imported = await importFileRecords(files, new PrismaCoordinationStore(db, vault, lease)) } finally { await lease.release() }
     const rows = await db.anchorCoordination.findMany({ select: { key: true, status: true, inclusion: true } })
     const anchored = new Set((await db.cardanoAnchor.findMany({ where: { classification: 'audit-v1' }, select: { txHash: true, eventKey: true } })).map(a => `${a.eventKey}:${a.txHash}`))
     const consistent = rows.filter(r => r.inclusion && anchored.has(`${r.key}:${r.inclusion.txHash}`)).length

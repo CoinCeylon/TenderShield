@@ -28,6 +28,18 @@ describe('recorded snapshot', () => {
     tampered.tenders[0]!.slots[0]!.nonce = '00'
     expect(() => validateSnapshot(tampered as unknown as PublicIndexSnapshot)).toThrow(/private field/)
   })
+  it('binds decoded tender fields to the digest-bound audit evidence', () => {
+    const amount = copy(); const revealed = amount.tenders[0]!.slots.find(x => x.revealed)!; revealed.amountCents = '1'
+    expect(() => validateSnapshot(amount)).toThrow(/slots differ from the closing evidence/)
+    const outcome = copy(); outcome.tenders[2]!.outcome = { present: true, supplier: 'a'.repeat(64), index: 0, amountCents: '5' }
+    expect(() => validateSnapshot(outcome)).toThrow(/outcome differs/)
+    const phase = copy(); phase.tenders[0]!.phase = 5
+    expect(() => validateSnapshot(phase)).toThrow(/incomplete event chain|phase is not implied/)
+    const slot = copy(); slot.tenders[1]!.slots[3]!.supplier = 'b'.repeat(64)
+    expect(() => validateSnapshot(slot)).toThrow(/bid slot 3 differs/)
+    const rules = copy(); rules.tenders[0]!.rules.budgetCents = '1'
+    expect(() => validateSnapshot(rules)).toThrow(/rules\/registry differ/)
+  })
   it('rejects altered evidence (digest no longer matches the anchored metadata)', () => {
     const s = copy(); (s.tenders[0]!.events[1] as unknown as { bid: { commitment: string } }).bid.commitment = 'a'.repeat(64)
     expect(() => validateSnapshot(s)).toThrow()
@@ -73,8 +85,10 @@ describe('public index import (isolated PostgreSQL schema)', () => {
   })
   it('refuses conflicting event evidence instead of overwriting it', async () => {
     const s = copy(); s.anchors = []; s.verification = null
-    const bid = s.tenders[0]!.events.find(e => e.event === 'BID_COMMITTED') as unknown as { bid: { commitment: string } }
-    bid.bid.commitment = 'e'.repeat(64)
+    // Consistently altered (event evidence and decoded slot agree), so it passes validation and must hit the stored-digest conflict.
+    const bid = s.tenders[0]!.events.find(e => e.event === 'BID_COMMITTED') as unknown as { bid: { commitment: string; index: string } }
+    bid.bid.commitment = 'e'.repeat(64); s.tenders[0]!.slots[Number(bid.bid.index)]!.commitment = 'e'.repeat(64)
+    for (const e of s.tenders[0]!.events) for (const slot of (e as unknown as { slots?: { index: string; commitment: string }[] }).slots ?? []) if (slot.index === bid.bid.index) slot.commitment = 'e'.repeat(64)
     await expect(importSnapshot(iso.db, s, recordedOptions)).rejects.toThrow(IndexConflict)
   })
   it('refuses an observation older than the indexed state', async () => {

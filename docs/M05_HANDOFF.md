@@ -11,7 +11,7 @@ A read-only REST API over a **non-authoritative** PostgreSQL index of public dat
 - 33 `TenderShield.audit.v1` events and their 33 Cardano Preprod anchors, plus the M01 feasibility anchor;
 - persisted verification runs, each with its own timestamp and kind.
 
-Midnight decides every outcome. The API never selects a winner and never accepts bid material. Cardano anchors prove publication of evidence digests only. They are not Midnight proof verification (EX-01), and observed depth is not finality.
+Midnight decides every outcome. The API never selects a winner and never accepts bid material. Indexed tender fields are bound to the digest-anchored audit evidence, and `verify:refresh` reports any edited index row as MISMATCH. Cardano anchors prove publication of evidence digests only. They are not Midnight proof verification (EX-01), and observed depth is not finality.
 
 Local startup:
 
@@ -71,7 +71,7 @@ Sanitized live responses are in [docs/api-examples/](api-examples/). They are re
 | `evidenceClass` | `RECORDED_DEMONSTRATION`, `LIVE` | All four tenders are `RECORDED_DEMONSTRATION`. Show a persistent "recorded demonstration evidence (created 2026-12-07, verified on public test networks)" banner. Never call them live tenders |
 | `observation.kind` | `RECORDED`, `LIVE`, `CACHED` | How the displayed row was last observed: from the committed snapshot, a live provider read, or the verified finalized-block cache |
 | `observation.sourceMode` | `recorded`, `fresh`, `verified-cache`, `incremental` | Midnight retrieval mode used |
-| `freshness.status` | `FRESH`, `STALE`, `UNAVAILABLE`, `NEVER_VERIFIED` | `UNAVAILABLE` means the last attempt failed. Keep showing `lastSuccessfulAt` results, labelled with their timestamp. `STALE` is older than `staleAfterSeconds` (24 h by default) |
+| `freshness.status` | `FRESH`, `RECORDED`, `STALE`, `UNAVAILABLE`, `NEVER_VERIFIED` | `RECORDED` means the last completed verification is recorded evidence from the committed snapshot (never render it as live). `FRESH` is a live or verified-cache run within `staleAfterSeconds` (24 h by default); `STALE` is older. `UNAVAILABLE` means the last attempt failed: keep showing the `lastSuccessfulAt` results, labelled with their timestamp |
 | `verdict` | `VERIFIED`, `PENDING_ANCHOR`, `MISMATCH`, `UNAVAILABLE`, `DUPLICATE` | An event with no completed run is `UNAVAILABLE` with the detail "no completed verification run recorded". Never render `UNAVAILABLE` as "not found" or "not anchored" |
 | `providers[].status` | `AVAILABLE`, `UNAVAILABLE`, `UNKNOWN` | `UNKNOWN` after a recorded import (no live attempt yet). A refusal is described as "provider unavailable"; do not call an HTTP 403 rate limiting |
 | `reference.agreesWithContract` | `true`, `false`, `null` | Informational client-reproducible check, never authoritative. `null` means not yet evaluated |

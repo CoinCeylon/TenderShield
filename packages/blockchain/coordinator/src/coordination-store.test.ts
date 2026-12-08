@@ -9,7 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildPayload, type BuiltPayload } from '@tendershield/cardano-feasibility/audit/schema'
 import { FileStore, type Input } from '@tendershield/cardano-feasibility/audit/store'
 import { AuditCoordinator, ProviderUnavailable, type BuiltTx, type Destination, type IncludedTx, type InspectedTx, type Signer } from '@tendershield/cardano-feasibility/audit/coordinator'
-import { ConcurrentModification, DuplicateKey, PrismaCoordinationStore, SignedTxVault, acquireDbWorkerLock, importFileRecords } from './coordination-store.js'
+import { ConcurrentModification, DuplicateKey, LeaseLost, PrismaCoordinationStore, SignedTxVault, acquireDbWorkerLock, importFileRecords } from './coordination-store.js'
 import { assertIsolated, createIsolatedDatabase, type IsolatedDatabase } from './test-support.js'
 import type { PublicIndexSnapshot } from './snapshot.js'
 
@@ -142,5 +142,40 @@ describe('PostgreSQL coordination store', () => {
     const diverged = (await files.get(C.key))!; diverged.notes.push('edited elsewhere'); await files.put(diverged)
     expect((await importFileRecords(files, target)).conflicts).toEqual([C.key])
     expect(chain.submits).toBe(1)
+  })
+  it('fences writes by the worker lease: an expired or taken-over worker cannot update records', async () => {
+    const vault = new SignedTxVault(`${dir}/signed`); await vault.init()
+    const lease = await acquireDbWorkerLock(iso.db, 'cardano-anchor', 60_000)
+    const chain = new FakeChain(), owner = new PrismaCoordinationStore(iso.db, vault, lease)
+    const c = new AuditCoordinator(owner, chain, new FakeSigner(), { depth: 10, ttlSlots: 100 })
+    await c.step(B); expect(chain.submits).toBe(1)
+    // Lease expires while the old worker still runs: its next write is refused.
+    await iso.db.workerLock.update({ where: { name: 'cardano-anchor' }, data: { expiresAt: new Date(Date.now() - 1000) } })
+    chain.tipHeight += 10
+    await expect(c.step(B)).rejects.toThrow(LeaseLost)
+    await expect(c.step(payloads[1]!)).rejects.toThrow(/store create failed/) // coordinator fails closed on a refused create
+    const C = payloads[1]!
+    await expect(owner.create({ key: C.key, event: C.event, contract: C.contract, sourceTx: C.tx, digest: C.digest, metadata: (await import('@tendershield/cardano-feasibility/audit/metadata')).auditMetadata(C), status: 'PENDING', attempts: [], notes: [] })).rejects.toThrow(LeaseLost)
+    expect(await iso.db.anchorCoordination.count()).toBe(1); expect(chain.submits).toBe(1)
+    // A new worker takes over; the old worker stays fenced even for records the new holder has not touched.
+    const next = await acquireDbWorkerLock(iso.db, 'cardano-anchor', 60_000)
+    expect(next.holder).not.toBe(lease.holder)
+    const stale = (await owner.get(B.key))!; stale.notes.push('late write')
+    await expect(owner.put(stale)).rejects.toThrow(LeaseLost)
+    const fresh = new AuditCoordinator(new PrismaCoordinationStore(iso.db, vault, next), chain, new FakeSigner(), { depth: 10, ttlSlots: 100 })
+    expect((await fresh.step(B)).record.status).toBe('CONFIRMED')
+    await lease.release(); expect(await iso.db.workerLock.count()).toBe(1) // releasing a lost lease cannot remove the new holder's lease
+    await next.release()
+  })
+  it('a store without the vault never erases the signed-bytes reference', async () => {
+    const { c, chain, vault } = await setup(); chain.submitFails = 1
+    const first = await c.step(B); const tx = first.record.attempts[0]!.txHash
+    const noVault = new PrismaCoordinationStore(iso.db)
+    const read = (await noVault.get(B.key))!
+    expect(read.attempts[0]!.cborHex).toBe('')
+    read.notes.push('reviewed without vault access'); await noVault.put(read)
+    const row = await iso.db.anchorCoordination.findUniqueOrThrow({ where: { key: B.key } })
+    expect((row.attempts as { signedRef: string | null }[])[0]!.signedRef).toBe(`vault:${tx}`)
+    expect((await new PrismaCoordinationStore(iso.db, vault).get(B.key))!.attempts[0]!.cborHex).toBe(await vault.get(tx))
   })
 })

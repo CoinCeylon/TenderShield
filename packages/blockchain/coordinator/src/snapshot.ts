@@ -129,6 +129,8 @@ export function validateSnapshot(snapshot: PublicIndexSnapshot): { tenders: Vali
     const count = (n: AuditEvent) => events.filter(e => e.event === n).length
     const terminal = t.phase === 4 ? 'TENDER_AWARDED' : t.phase === 5 ? 'TENDER_NO_AWARD' : null
     if (terminal) assert.ok(count('TENDER_CREATED') === 1 && count('TENDER_CLOSED') === 1 && count(terminal) === 1 && count('BID_COMMITTED') === t.nextIndex, 'incomplete event chain')
+    const problems = tenderBindingProblems(t, events.map(e => e.evidence))
+    assert.equal(problems.length, 0, `tender ${t.contract} is not bound to its audit evidence: ${problems.join('; ')}`)
     const reference = referenceOf(t.slots)
     const referenceAgrees = t.outcome ? outcomesEqual(reference, t.outcome) : null
     return { tender: t, events, reference, referenceAgrees }
@@ -147,6 +149,45 @@ export function validateSnapshot(snapshot: PublicIndexSnapshot): { tenders: Vali
   if (snapshot.verification) for (const r of snapshot.verification.results) assert.ok(builtByKey.has(r.key), 'verification for an unknown event')
   void EVENTS
   return { tenders, anchorsByKey }
+}
+
+/** Decoded tender fields that the API serves; each must be implied by the digest-bound audit evidence. */
+export type BoundTenderFields = Pick<SnapshotTender, 'tenderId' | 'rules' | 'registry' | 'phase' | 'nextIndex' | 'slots' | 'outcome' | 'latestActionTx'>
+const CLOSING: AuditEvent[] = ['TENDER_CLOSED', 'TENDER_AWARDED', 'TENDER_NO_AWARD']
+/**
+ * Bind decoded public tender fields to the audit evidence (whose digests are anchored and re-derived from
+ * Midnight): rules/registry/tender identity on every event, accepted bids, and — once evaluated — the exact
+ * slots, outcome, phase and latest action of the last closing event. Returns problems (empty when bound).
+ */
+export function tenderBindingProblems(t: BoundTenderFields, evidence: SourceEvidence[]): string[] {
+  const problems: string[] = []
+  for (const e of evidence) {
+    if (e.tender !== t.tenderId) problems.push(`${e.event} tender identity differs`)
+    if (stable(e.rules) !== stable(t.rules) || stable(e.registry) !== stable(t.registry)) problems.push(`${e.event} rules/registry differ`)
+  }
+  const bids = evidence.filter(e => e.event === 'BID_COMMITTED').map(e => e.bid!)
+  if (bids.length !== t.nextIndex || t.slots.length !== t.nextIndex) problems.push('accepted bid count differs')
+  for (const b of bids) { const s = t.slots[Number(b.index)]; if (!s || s.supplier !== b.supplier || s.commitment !== b.commitment) problems.push(`bid slot ${b.index} differs`) }
+  const closing = evidence.filter(e => CLOSING.includes(e.event))
+  const last = closing.at(-1)
+  if (t.phase >= 3 && t.phase <= 5) {
+    const expected = last?.event === 'TENDER_AWARDED' ? 4 : last?.event === 'TENDER_NO_AWARD' ? 5 : last ? 3 : -1
+    if (!last || expected !== t.phase) problems.push('phase is not implied by the closing evidence')
+    else {
+      const slots = (last.slots ?? []).map(s => ({ index: Number(s.index), supplier: s.supplier, commitment: s.commitment, revealed: s.revealed === 'true', amountCents: s.revealed === 'true' ? s.amountCents : null }))
+      const o = last.outcome!
+      const outcome: PublicOutcome = o.present === 'true' ? { present: true, supplier: o.supplier, index: Number(o.index), amountCents: o.amountCents } : { present: false }
+      if (stable(slots) !== stable(t.slots)) problems.push('slots differ from the closing evidence')
+      if (!t.outcome || stable(outcome) !== stable(t.outcome)) problems.push('outcome differs from the closing evidence')
+      if (last.source.tx !== t.latestActionTx) problems.push('latest action is not the closing evidence source')
+    }
+  } else if (closing.length > 0 || t.outcome !== null) problems.push('unevaluated tender carries closing evidence or an outcome')
+  return problems
+}
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`
+  return JSON.stringify(v)
 }
 
 const FORBIDDEN_KEYS = /^(secret|nonce|identitySecret|witness|seed|mnemonic|words|privateKey|signingKey|cborHex|signed|experience|warranty|opening|password)$/i

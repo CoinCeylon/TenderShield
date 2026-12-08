@@ -70,4 +70,27 @@ describe('verification service', () => {
       expect(r.indexDrift).toEqual([e.key]); expect(r.counts).toEqual({ VERIFIED: 32, MISMATCH: 1 })
     } finally { await iso.db.auditEvent.update({ where: { key: e.key }, data: { digest: e.digest } }) }
   })
+  it('PostgreSQL cannot override Midnight: an edited outcome, payload or state hash surfaces as MISMATCH', async () => {
+    const primary = snapshot.tenders[0]!, empty = snapshot.tenders[2]!
+    const row = await iso.db.tender.findUniqueOrThrow({ where: { contract: empty.contract } })
+    await iso.db.tender.update({ where: { contract: empty.contract }, data: { outcome: { evaluated: true, outcome: { present: true, supplier: 'a'.repeat(64), index: 0, amountCents: '1' } } } })
+    try {
+      const r = await runVerification(iso.db, input(recordedCardano()))
+      expect(r.counts).toEqual({ VERIFIED: 33 - empty.events.length, MISMATCH: empty.events.length })
+      const detail = (await iso.db.eventVerification.findFirstOrThrow({ where: { runId: r.runId, verdict: 'MISMATCH' } })).detail
+      expect(detail).toMatch(/not bound to its audit evidence: outcome differs/)
+    } finally { await iso.db.tender.update({ where: { contract: empty.contract }, data: { outcome: row.outcome as object } }) }
+    const e = events.find(x => x.event === 'BID_COMMITTED')!
+    const stored = await iso.db.auditEvent.findUniqueOrThrow({ where: { key: e.key } })
+    await iso.db.auditEvent.update({ where: { key: e.key }, data: { payload: { ...(stored.payload as object), bid: { tampered: 'true' } } } })
+    try {
+      const r = await runVerification(iso.db, input(recordedCardano()))
+      expect(r.counts).toEqual({ VERIFIED: 32, MISMATCH: 1 }); expect(r.indexDrift).toEqual([e.key])
+    } finally { await iso.db.auditEvent.update({ where: { key: e.key }, data: { payload: stored.payload as object } }) }
+    const sourceActions = snapshot.tenders.flatMap(t => t.actions.map(a => ({ contract: t.contract, tx: a.tx, actionPosition: a.actionPosition, blockHash: a.blockHash, stateSha256: a.stateSha256 })))
+    expect((await runVerification(iso.db, { ...input(recordedCardano()), sourceActions })).counts).toEqual({ VERIFIED: 33 })
+    sourceActions.find(a => a.contract === primary.contract)!.stateSha256 = 'f'.repeat(64)
+    const r = await runVerification(iso.db, { ...input(recordedCardano()), sourceActions })
+    expect(r.counts).toEqual({ VERIFIED: 33 - primary.events.length, MISMATCH: primary.events.length })
+  })
 })

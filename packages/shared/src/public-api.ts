@@ -33,7 +33,13 @@ export const providerAvailabilitySchema = z.strictObject({
 })
 export type ProviderAvailability = z.infer<typeof providerAvailabilitySchema>
 
-export const freshnessStatusSchema = z.enum(['FRESH', 'STALE', 'UNAVAILABLE', 'NEVER_VERIFIED'])
+/**
+ * FRESH: last completed run was a live (or verified-cache) chain observation within staleAfterSeconds.
+ * RECORDED: last completed run is recorded evidence imported from a snapshot — never presented as live.
+ * STALE: live results older than staleAfterSeconds. UNAVAILABLE: the most recent attempt failed (earlier
+ * results remain, with their own timestamps). NEVER_VERIFIED: no completed run.
+ */
+export const freshnessStatusSchema = z.enum(['FRESH', 'RECORDED', 'STALE', 'UNAVAILABLE', 'NEVER_VERIFIED'])
 export const sourceFreshnessSchema = z.strictObject({
   status: freshnessStatusSchema,
   /** Last completed verification (recorded or live); its results remain shown with this timestamp. */
