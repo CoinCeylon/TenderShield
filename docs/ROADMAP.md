@@ -8,12 +8,12 @@
 | M01 | Blockchain feasibility | Conditionally accepted (EX-01/EX-02); integrated into develop (`4fca8c0`) |
 | M02 | Procurement contract | Conditionally accepted (EX-01/EX-02); integrated into develop (`f68a8b9`, PR #4) |
 | M03 | Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop (`28092b2`, PR #5): 33 / 33 events anchored on Preprod and VERIFIED ([M03_EVIDENCE.md](M03_EVIDENCE.md)) |
-| M04 | Backend integration, public index and cross-chain coordination | Implemented 2026-12-08 on `feature/m04-backend-coordination`, uncommitted and awaiting owner review ([M04_EVIDENCE.md](M04_EVIDENCE.md)). Read-only API, PostgreSQL public index and coordination store; no authentication (public read-only data) |
-| M05 | Frontend portals | Not started; Auditor portal first ([M05_HANDOFF.md](M05_HANDOFF.md)) |
-| M06 | Integration and security | Not started |
+| M04 | Backend integration, public index and cross-chain coordination | Integrated into develop (`6668af6`, PR #6) ([M04_EVIDENCE.md](M04_EVIDENCE.md)). Read-only API, PostgreSQL public index and coordination store; no authentication (public read-only data) |
+| M05 | Frontend portals, encrypted vault, wallet investigation | Conditionally accepted 2026-12-08; integrated into develop by PR ([M05_EVIDENCE.md](M05_EVIDENCE.md)). Write controls disabled; wallet, transaction building, full publication verification and live operations transferred to M06 |
+| M06 | Integration and security | Not started; not authorized. Plan in [M06_HANDOFF.md](M06_HANDOFF.md) |
 | M07 | Competition submission | Not started; deadline 2026-12-14 12:00 Asia/Colombo |
 
-Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M05–M07. The M04 API now serves the verified evidence; an Auditor portal over it is the shortest path to a judge-visible product. Sections below are historical checkpoints.
+Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M06–M07. The Auditor portal over the verified evidence is demonstrable locally; live wallet transactions remain unvalidated. Sections below are historical checkpoints.
 
 ## Final conditional M01 acceptance — 2026-12-06
 

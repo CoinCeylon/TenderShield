@@ -1,8 +1,22 @@
 # TenderShield — Architecture
 
-## Current implementation note — M04, 2026-12-08
+## Current implementation note — M05, 2026-12-08
 
-M04 (implemented, awaiting review) adds the planned `packages/blockchain/coordinator` package and a read-only API:
+M05 (conditionally accepted) builds the browser application in `apps/web` on top of M04:
+
+```
+Browser (apps/web)
+  api.ts ── GET only, zod-validated ──▶ M04 read-only API (5 endpoints)
+  digest.ts ── sha256(canonical(payload)) vs recorded digest (evidence matching, not proof verification)
+  vault/ ── PBKDF2 + AES-GCM ──▶ IndexedDB "tendershield-vault" (ciphertext only; never sent to the API)
+  wallet.ts ── window.midnight discovery (connector API 4.x); no live wallet validated
+```
+
+The browser never decides an outcome; it shows the contract outcome beside the reference evaluation and reports disagreement. Bid material stays in the encrypted vault and is never sent to the API. Write controls are disabled until a wallet and browser transaction builder are validated (see M05_EVIDENCE.md and M06_HANDOFF.md).
+
+## Implementation note — M04, 2026-12-08
+
+M04 (integrated into develop) adds the planned `packages/blockchain/coordinator` package and a read-only API:
 
 ```
 Midnight Preview (authoritative) ──▶ M03 source adapter (audit-source.mjs, unchanged checks)

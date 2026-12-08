@@ -1,6 +1,8 @@
-# M05 engineering handoff — frontend portals (not started)
+# M05 engineering handoff — frontend portals
 
-Prepared 2026-12-08 at the end of the M04 build. **M05 is not authorized and nothing in this document is implemented in `apps/web`.** It describes the M04 API that M05 should consume, and the recommended order: the Auditor portal first.
+> Update 2026-12-08: M05 is implemented and conditionally accepted. See [M05_EVIDENCE.md](M05_EVIDENCE.md) for what was built and [M06_HANDOFF.md](M06_HANDOFF.md) for what remains. The text below is the original pre-M05 handoff.
+
+Prepared 2026-12-08 at the end of the M04 build. **At that time M05 was not authorized and nothing in this document was implemented in `apps/web`.** It describes the M04 API that M05 should consume, and the recommended order: the Auditor portal first.
 
 Read first: AGENTS.md, STATUS.md, HANDOFF.md, [M04_EVIDENCE.md](M04_EVIDENCE.md), [M03_EVIDENCE.md](M03_EVIDENCE.md), SECURITY.md and the M05 section of [M04_HANDOFF.md](M04_HANDOFF.md) (wallet, vault and Buyer/Supplier guidance there still applies).
 
