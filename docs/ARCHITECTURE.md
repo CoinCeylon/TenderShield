@@ -1,5 +1,9 @@
 # TenderShield — Architecture
 
+## Current implementation note — 2026-12-08
+
+The approved M02 architecture below is now implemented in `packages/contracts/midnight/src/procurement/` and validated on Midnight Preview (see M02_EVIDENCE.md). Its statement that M02 had not started is historical. The Cardano coordinator (`packages/blockchain/coordinator`), Midnight integration package, procurement APIs and portals are not yet implemented; M03 design guidance is in M03_HANDOFF.md.
+
 ## Owner-approved M01 closeout / M02 architecture — 2026-12-06
 
 M01 is conditionally accepted subject to final validation and integration, with approved EX-01/EX-02 in M01_ACCEPTANCE_EXCEPTIONS.md. M02_ENGINEERING_CONTRACT.md is the authoritative approved specification; *_PROPOSED.md documents are historical. M02_HANDOFF.md contains implementation order and acceptance gates. No M02 implementation has started.

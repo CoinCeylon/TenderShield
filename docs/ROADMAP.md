@@ -1,5 +1,20 @@
 # TenderShield — Roadmap
 
+## Current roadmap position — 2026-12-08
+
+| Milestone | Scope | State |
+| --- | --- | --- |
+| M00 | Foundation | Integrated into develop |
+| M01 | Blockchain feasibility | Conditionally accepted (EX-01/EX-02); integrated into develop (`4fca8c0`) |
+| M02 | Procurement contract | Locally implemented and publicly validated on Midnight Preview (60 finalized transactions, four scenarios). Conditional competition MVP acceptance authorized 2026-12-08. Integration via [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4) into develop is authorized after CI passes on its exact head. Merge SHA and post-merge CI are recorded in the integration report |
+| M03 | Cardano audit layer | Not started; handoff in [M03_HANDOFF.md](M03_HANDOFF.md) |
+| M04 | Backend and persistence | Not started |
+| M05 | Frontend portals | Not started |
+| M06 | Integration and security | Not started |
+| M07 | Competition submission | Not started; deadline 2026-12-14 12:00 Asia/Colombo |
+
+Remaining schedule risk: five days remain for M03–M07. A demonstrable auditor view over the already-finalized M02 Preview contracts is the shortest path to a judge-visible product. Sections below are historical checkpoints.
+
 ## Final conditional M01 acceptance — 2026-12-06
 
 The owner approved conditional competition MVP acceptance, subject to successful final repository validation and integration into develop. EX-01 accepts genuine proof generation/public-network execution while standalone completed-proof verification remains failed/unsupported. EX-02 provisionally accepts the ledger-time mechanism while the original delayed public rejection reason remains unresolved; contract-specific M02 validation is required. Individual experimental classifications are unchanged.

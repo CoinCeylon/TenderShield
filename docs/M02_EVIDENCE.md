@@ -178,4 +178,14 @@ The approved M02 contract now has genuine public-network execution for every sta
 - Publication is a client-side gate, and immutable contracts cannot be migrated.
 - The tested pins are older than the December 4 support matrix.
 
-Additional files from M02-C: `procurement/preview.mjs`, `preview-controls.mjs` and `preview-audit.mjs`. Nothing is staged, committed or pushed; HEAD remains at `4fca8c0`. Cardano audit anchoring (M03), backend APIs, portals and wallet UI are not started.
+Additional files from M02-C: `procurement/preview.mjs`, `preview-controls.mjs` and `preview-audit.mjs`. The work was committed as `f2c3534` (implementation) and `45bdf47` (evidence) on `feature/m02-procurement-contract` and submitted as PR #4. Cardano audit anchoring (M03), backend APIs, portals and wallet UI are not started.
+
+## M02 final review and conditional acceptance — 2026-12-08
+
+The owner authorized final conditional competition MVP acceptance and integration of M02, subject to review and CI gates. The final review compared the contract with M02_ENGINEERING_CONTRACT.md and found no critical correctness, privacy or security defect. All eight state-changing circuits match the approved actors, state and time conditions. Pure helpers are not deployed operations: the deployed operation set equals the eight locked verifier keys. A scan of every committed file found none of the 132 scenario private values or the wallet seed. Non-blocking gaps are preserved as limitations, not fixed in this closeout:
+- enrollment challenge signing is not implemented;
+- the encrypted vault and backup are interface-only;
+- `cancel` and `advance` are tested locally only;
+- the negatives are not public-node rejections.
+
+EX-01 and EX-02 are unchanged.

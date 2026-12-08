@@ -6,7 +6,7 @@ A Hybrid Blockchain-Based Privacy-Preserving and Verifiable Procurement Platform
 
 ## Implementation boundary
 
-BUILD M00 establishes the React frontend, Express API, PostgreSQL/Prisma infrastructure, shared validation and test/CI foundations. Buyer, Supplier and Auditor pages are navigation placeholders. There is no wallet integration, procurement execution, smart contract, proof generation or blockchain transaction functionality yet. Midnight is intended to be authoritative; Cardano will provide independent audit anchors. PostgreSQL must not become the source of procurement outcomes. See [status](docs/STATUS.md) for actual verification results.
+TenderShield has a working Midnight procurement smart contract: `packages/contracts/midnight/src/procurement/procurement.compact`. It provides immutable tender rules, a frozen test supplier registry, address-bound bid commitments, ledger-time deadlines and deterministic lowest-eligible-bid evaluation. It was validated locally and with 60 finalized transactions on the Midnight Preview test network. In the primary laptop scenario supplier B wins at LKR 16,500,000 and ineligible supplier C cannot reveal. M01 also produced one genuine Cardano Preprod metadata anchor. The React frontend, Express API, PostgreSQL/Prisma infrastructure, shared validation and test/CI foundations come from M00. The Buyer, Supplier and Auditor pages are still navigation placeholders: there is no wallet integration, procurement API or Cardano audit coordinator yet. Midnight is authoritative; Cardano will provide independent audit anchors; PostgreSQL must not become the source of procurement outcomes. See [status](docs/STATUS.md) and [M02 evidence](docs/M02_EVIDENCE.md) for actual results and limitations (EX-01/EX-02).
 
 ## Requirements
 
@@ -97,6 +97,6 @@ The initial database model stores only application metadata. No tender lifecycle
 
 ## Workflow and license
 
-`main` holds stable, tested releases; `develop` integrates work; each milestone uses a feature branch. Current work belongs on `feature/m00-foundation`. Complete features enter `develop` through pull requests; only validated versions enter `main`. No force pushes or history rewrites. See [AGENTS.md](AGENTS.md) and [engineering decisions](docs/DECISIONS.md).
+`main` holds stable, tested releases; `develop` integrates work; each milestone uses a feature branch. Each milestone uses a dedicated `feature/<milestone>-<description>` branch. Complete features enter `develop` through pull requests; only validated versions enter `main`. No force pushes or history rewrites. See [AGENTS.md](AGENTS.md) and [engineering decisions](docs/DECISIONS.md).
 
 Licensed under the [Apache License, Version 2.0](LICENSE).

@@ -22,7 +22,7 @@ Outputs go to ignored generated/address-gate, generated/procurement and tmp/m02.
 
 Contract exports: publish, cancel, advance, submit, reveal, evaluate, award, noAward; pure helpers identity and encodeCommitment. Only actual state-changing circuits use authoritative kernel.self for contract binding. The pure encoding helper accepts explicit fields solely for encoding/tests; no call can submit a caller-selected commitment/address or winner.
 
-See docs/M02_EVIDENCE.md for results, security limitations, private-storage requirements and the subsequent public-network validation plan. M02 acceptance remains pending genuine public-network validation.
+See docs/M02_EVIDENCE.md for results, security limitations, private-storage requirements and the completed public-network validation (60 finalized Preview transactions, 2026-12-07). M02 received conditional competition MVP acceptance on 2026-12-08; EX-01/EX-02 remain.
 
 ## Authorized M02-C network harness
 
