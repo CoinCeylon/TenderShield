@@ -6,7 +6,8 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@meshsdk/core": "2.0.0",
-    "@meshsdk/core-cst": "2.0.0"
+    "@meshsdk/core-cst": "2.0.0",
+    "@tendershield/shared": "workspace:*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

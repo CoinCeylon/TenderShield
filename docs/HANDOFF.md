@@ -8,12 +8,33 @@ This section is current. Every section below it is a dated historical checkpoint
 | --- | --- |
 | M00 Foundation | Integrated into develop (PR #1, merge `cf4896b`; docs closeout PR #2) |
 | M01 Blockchain feasibility | Conditionally accepted with EX-01/EX-02; integrated into develop by PR #3, merge `4fca8c0`, post-merge CI 47744892725 success |
-| M02 Procurement contract | Local implementation and public Midnight Preview validation complete; **conditional competition MVP acceptance authorized 2026-12-08**. Commits `f2c3534` (implementation) and `45bdf47` (evidence docs) plus this documentation closeout are on `feature/m02-procurement-contract`, in [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4) into develop. Foundation CI [48025683234](https://github.com/CoinCeylon/TenderShield/actions/runs/48025683234) passed on `45bdf47`. CI for the closeout commit, the merge, and post-merge develop CI are recorded in the integration report, not predicted here |
-| M03 Cardano audit layer | Not started. Handoff: [M03_HANDOFF.md](M03_HANDOFF.md) |
+| M02 Procurement contract | Conditionally accepted (competition MVP) with EX-01/EX-02; integrated into develop by [PR #4](https://github.com/CoinCeylon/TenderShield/pull/4), merge `f68a8b9`, post-merge CI 48030988891 success |
+| M03 Cardano audit layer | **Conditional competition MVP acceptance authorized 2026-12-08.** Implemented on `feature/m03-cardano-audit` (from `f68a8b9`). All 33 approved events are anchored on Cardano Preprod, and the final fresh read-only audit found 33 / 33 VERIFIED. Integration via a PR into develop; the merge SHA and CI are recorded in the integration report, not predicted here. Evidence: [M03_EVIDENCE.md](M03_EVIDENCE.md) |
 | M04 Backend and persistence | Not started |
 | M05 Frontend portals | Not started (Buyer/Supplier/Auditor pages are placeholders) |
 | M06 Integration and security | Not started |
 | M07 Competition submission | Not started. Deadline 2026-12-14 12:00 Asia/Colombo |
+
+**M03 delivered (2026-12-08, conditionally accepted).** The Cardano audit layer is in `packages/blockchain/cardano/src/audit/`, with the Midnight adapter and CLIs in `packages/contracts/midnight/src/procurement/audit-*.mjs`. It includes:
+- deterministic, domain-separated `TenderShield.audit.v1` payloads with golden vectors for all five events, built only from finalized, canonical, live-bound, transition- and continuity-checked Midnight Preview evidence;
+- strict label-65536 metadata;
+- a single-worker coordinator with a **file-based** durable journal (PostgreSQL is not used yet), signed-transaction inspection, duplicate prevention and adoption, conflicting-input expiry replacement, uncertain-submission reconciliation, rollback detection and k = 10 depth tracking;
+- a read-only auditor that is fresh by default.
+
+Results:
+- 33 genuine Preprod anchors, each on its first attempt, in blocks 5504580–5504659;
+- total fees 5,975,981 lovelace, from the existing disposable wallet;
+- final fresh audit at Midnight finalized height 451266: 33 / 33 VERIFIED, all four chains complete, all outcomes agreeing with the reference evaluator, depths 86–165 (provider-observed, not finality);
+- no new Midnight transactions.
+
+The final review fixed two coordinator edge cases (expiry replacement now spends the same inputs; an expired attempt found on chain is adopted). It also hardened source independence (verified block cache, live state binding, continuity checks, bounded backoff and pacing for the indexer HTTP 403 episodes, whose cause the provider did not state).
+
+Final regression:
+- install, typecheck, lint, build, database, integration and 12 e2e all pass;
+- unit tests: shared 18, web 3, api 6, cardano 36;
+- M02 checks: 86 / 19, address gate, ledger 49 checks with 41 proofs;
+- M03 source adapter: 41 / 41;
+- the M01 `verify:ledger` diagnostic exits 2 (EX-01 unchanged).
 
 **M02 delivered.** The `procurement.compact` contract has one tender per contract and eight circuits. Key properties:
 - immutable rules and a frozen test registry of up to 16 suppliers;
@@ -56,11 +77,18 @@ No public transactions were sent for this closeout.
 - Publication is a client-side gate.
 - Immutable contracts cannot be migrated.
 - The pinned toolchain (compiler 0.36.1, Midnight.js 5.0.1) predates the 2026-12-04 support matrix.
+- Cardano depth is provider-observed through Koios (single provider), not absolute finality. Anchors prove publication of evidence digests only.
 - No production security audit has been performed.
 
-The portals, APIs and wallet UI do not yet use the contract.
+The portals, APIs and wallet UI do not yet use the contract or the audit layer. The M04/M05 plan is in [M04_HANDOFF.md](M04_HANDOFF.md).
 
-**Next work.** After PR #4 integration and successful post-merge develop CI, the next assignment is M03 (Cardano audit anchoring of the existing M02 Preview events), which needs separate authorization. Read [M03_HANDOFF.md](M03_HANDOFF.md). Do not create the M03 branch or begin M03 without that authorization.
+**Next work.** After the M03 PR is merged into develop and post-merge CI passes, the next assignment is M04/M05 application integration. It needs separate authorization. Read [M04_HANDOFF.md](M04_HANDOFF.md); the recommended first deliverable is the read-only Auditor portal over the verified anchors.
+
+Do not rerun `audit-anchor.mjs run`: all 33 anchors are confirmed. The journal in the ignored `wallets/m01-cardano-preprod/audit/` and the on-chain idempotency check stop any duplicate.
+
+Read-only re-verification (after `pnpm --filter @tendershield/cardano-feasibility build`):
+- `node packages/contracts/midnight/src/procurement/audit-verify.mjs` runs fresh. It makes about 700 paced indexer requests, so avoid repeated runs.
+- `--cached` uses the verified block cache.
 
 ## M02-C public validation checkpoint — 2026-12-08
 

@@ -2,7 +2,7 @@
 
 ## Current implementation note — 2026-12-08
 
-The approved M02 architecture below is now implemented in `packages/contracts/midnight/src/procurement/` and validated on Midnight Preview (see M02_EVIDENCE.md). Its statement that M02 had not started is historical. The Cardano coordinator (`packages/blockchain/coordinator`), Midnight integration package, procurement APIs and portals are not yet implemented; M03 design guidance is in M03_HANDOFF.md.
+The approved M02 architecture below is now implemented in `packages/contracts/midnight/src/procurement/` and validated on Midnight Preview (see M02_EVIDENCE.md). Its statement that M02 had not started is historical. M03 (conditionally accepted) added the Cardano audit layer inside `packages/blockchain/cardano/src/audit/` rather than a separate `packages/blockchain/coordinator` package. It includes an audit schema, metadata, a single-worker coordinator with **file-based** persistence, and a read-only auditor. A Midnight source adapter and CLIs are in `packages/contracts/midnight/src/procurement/audit-*.mjs` (see M03_EVIDENCE.md). PostgreSQL persistence, the Midnight integration package, procurement APIs and portals are not yet implemented; the plan is in M04_HANDOFF.md.
 
 ## Owner-approved M01 closeout / M02 architecture — 2026-12-06
 
