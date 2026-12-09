@@ -432,7 +432,7 @@ The design never guesses: each of these fails closed.
 - **Rules:** budget LKR 20,000,000.00 (2,000,000,000 cents); minimum experience 3 years and warranty 2 years.
 - **Supplier:** one synthetic approved supplier, `TS-DEMO-SUPPLIER-A` / `synthetic-demo-attestation-a`, ceilings 10 / 5.
 - **Bid:** one sealed bid of LKR 16,500,000.00, experience 4, warranty 2. Expected deterministic award: that bid.
-- **Windows:** submission closes T0 + 45 min, where T0 is deploy preparation; reveal closes 20 min later. They are not started until deploy is prepared under an active grant.
+- **Windows:** submission closes T0 + 45 min (extended to 120 min for M06-B2, §18.6), where T0 is deploy preparation; reveal closes 20 min later. They are not started until deploy is prepared under an active grant.
 - **Fees and funding:** about 12 tDUST plus balancing overhead; at least 25 tDUST at start. No faucet and no repeat registration.
 
 ### 17.9 Exact owner interactions (only after M06-B2 authorization)
@@ -588,6 +588,7 @@ The phase checked by the grant is therefore the phase of the exact on-chain stat
 - **When deadlines are fixed.** The immutable deadlines are chosen when the deploy is prepared: `prepareDeploy` with `scheduledConfig(record, now)` sets T0 = preparation time, `submissionEnd` = T0 + 45 min and `revealEnd` = +20 min. They become immutable when the deploy is included.
 - **Discarding a stale preparation.** If the deploy is not submitted (stale, expired, rejected, interrupted before submission or failed before broadcast), preparing again chooses new deadlines and a new address. The old bytes existed only in memory. A deploy that may be on chain blocks re-preparation until chain evidence resolves it.
 - **Time budget.** With S = T0 + 45 min, revoke and publish must be prepared by S − 15 min, leaving about 30 min after a 15-minute deploy TTL for three finalized steps, verification and the bid. Reveal opens at S + 60 s and closes for preparation at R − 5 min. Evaluate and award follow R + 60 s. Total about 70 min plus finalization waits. No window has started.
+- **M06-B2 change (owner-approved 2026-12-09):** `DEFAULT_SCHEDULE` submission window extended from 45 to 120 min (reveal stays 20 min). The deploy is now its own review checkpoint before revoke, and publish and submit must be included before `submissionEnd`, so 45 min left only about 20 min for that review. The scenario stores its schedule when it is created, so a scenario created before this change keeps 45 min. Lifecycle is about 2.5 h; choose a grant validity of at least 4 h (maximum 6 h).
 - **Usability.** All eight operations are driven from the Live demo lifecycle table: Prepare, Balance with wallet and review, Confirm, then Observe, with auto-observe every 20 s.
 
 ### 18.7 Verification

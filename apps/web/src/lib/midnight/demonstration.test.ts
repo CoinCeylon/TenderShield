@@ -137,7 +137,7 @@ describe('M06-B1 demonstration lifecycle (mock wallet, simulated chain)', () => 
     expect(await vault.loadSecret({ network: 'midnight-preview', kind: 'maintenance-key', handle: record.tender })).toBeDefined()
     expect(dep.prepared.zkProofs).toBe(0)
     expect(dep.prepared.minDustBalance).toBe(25n * D)
-    expect(Number(dep.record.config!.submissionEnd) - t0).toBe(45 * 60)
+    expect(Number(dep.record.config!.submissionEnd) - t0).toBe(120 * 60)
     expect(Number(dep.record.config!.revealEnd) - Number(dep.record.config!.submissionEnd)).toBe(20 * 60)
     record = markPrepared(dep.record, dep.prepared)
     save(record)

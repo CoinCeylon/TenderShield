@@ -38,8 +38,9 @@ export const DEMO_TERMS = {
   /** The single eligible bid: within budget, experience 4 >= 3, warranty 2 >= 2, within ceilings. */
   bid: { amountCents: 1_650_000_000n, experience: 4n, warranty: 2n },
 } as const
-/** Proposed windows (M06-A plan); reassess against observed confirmation times before deploying. */
-export const DEFAULT_SCHEDULE = { submissionMinutes: 45, revealMinutes: 20 } as const
+/** Demonstration windows. Submission is 120 min (M06-B2, owner-approved 2026-12-09) so a review between the deploy and
+ * revoke still leaves time to publish and submit before it closes; reveal stays 20 min. */
+export const DEFAULT_SCHEDULE = { submissionMinutes: 120, revealMinutes: 20 } as const
 /** Planned minimum tDUST before the first deployment (M06-A evidence §14). */
 export const MIN_START_DUST = 25n * SPECK_PER_DUST
 /** Time-to-live given to prepared transactions. */
