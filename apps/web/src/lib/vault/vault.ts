@@ -13,7 +13,7 @@
 // protect against malicious extensions, compromised application code or an untrusted prover.
 import type { EncryptedBidStore, PrivateBidContext, PrivateBidV2 } from '@tendershield/shared'
 import { canonical, sha256Hex } from '../digest'
-import { RecordExistsError, type EncryptedBidRecord, type StoredContext, type VaultMeta, type VaultStorage } from './storage'
+import { RecordExistsError, type EncryptedBidRecord, type EncryptedSecretRecord, type SecretContext, type SecretKind, type StoredContext, type VaultMeta, type VaultRecord, type VaultStorage } from './storage'
 
 export const DEFAULT_ITERATIONS = 600_000
 export const MIN_ITERATIONS = 100_000
@@ -53,6 +53,41 @@ export async function recordId(context: PrivateBidContext): Promise<string> {
 function recordAad(id: string, context: StoredContext): Uint8Array {
   return enc.encode(canonical({ format: 'TenderShield.bid-record.v1', id, context }))
 }
+
+// ---- Secret records (M06): application identities and contract maintenance keys ------------
+const SECRET_FORMAT = 'TenderShield.secret-record.v1'
+const SECRET_KINDS: readonly SecretKind[] = ['buyer-identity', 'supplier-identity', 'maintenance-key']
+function checkSecretContext(context: SecretContext): SecretContext {
+  if (context.network !== 'midnight-preview') throw new Error('Only midnight-preview contexts are supported.')
+  if (!SECRET_KINDS.includes(context.kind)) throw new Error('Unknown secret kind.')
+  if (!HEX64.test(context.handle)) throw new Error('handle must be 64 lowercase hex characters')
+  return { network: context.network, kind: context.kind, handle: context.handle }
+}
+export async function secretRecordId(context: SecretContext): Promise<string> {
+  return sha256Hex(`${SECRET_FORMAT}|${canonical(checkSecretContext(context))}`)
+}
+function secretAad(id: string, context: SecretContext): Uint8Array {
+  return enc.encode(canonical({ format: SECRET_FORMAT, id, context }))
+}
+/** Plaintext of a secret record. `secret` is hex; `publicData` is non-secret JSON kept alongside (e.g. the deployed configuration). */
+export interface SecretPayload { secret: string; label: string; publicData?: unknown }
+const MAX_SECRET_BYTES = 32_768
+function serializeSecret(payload: SecretPayload): Uint8Array {
+  if (!/^([0-9a-f]{2}){1,256}$/.test(payload.secret)) throw new Error('secret must be lowercase hex')
+  if (typeof payload.label !== 'string' || payload.label.length > 80) throw new Error('label must be at most 80 characters')
+  const bytes = enc.encode(JSON.stringify({ v: 1, secret: payload.secret, label: payload.label, publicData: payload.publicData ?? null }))
+  if (bytes.length > MAX_SECRET_BYTES) throw new Error('secret record too large')
+  return bytes
+}
+function parseSecret(bytes: Uint8Array): SecretPayload {
+  let body: { v?: unknown; secret?: unknown; label?: unknown; publicData?: unknown }
+  try { body = JSON.parse(dec.decode(bytes)) as typeof body } catch { throw new TamperedRecordError() }
+  if (body.v !== 1 || typeof body.secret !== 'string' || !/^([0-9a-f]{2}){1,256}$/.test(body.secret) || typeof body.label !== 'string') throw new TamperedRecordError()
+  return { secret: body.secret, label: body.label, publicData: body.publicData ?? undefined }
+}
+export interface SecretEntry { id: string; context: SecretContext; createdAt: string }
+const isSecret = (r: VaultRecord): r is EncryptedSecretRecord => r.format === SECRET_FORMAT
+const aadFor = (r: VaultRecord) => isSecret(r) ? secretAad(r.id, r.context) : recordAad(r.id, r.context)
 
 async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   if (!Number.isSafeInteger(iterations) || iterations < MIN_ITERATIONS || iterations > MAX_ITERATIONS) throw new Error('KDF iteration count outside the vault limits')
@@ -135,7 +170,33 @@ export class BrowserBidVault implements EncryptedBidStore {
 
   async list(): Promise<VaultEntry[]> {
     this.requireKey()
-    return (await this.storage.listRecords()).map(r => ({ id: r.id, context: r.context, createdAt: r.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    return (await this.storage.listRecords()).filter((r): r is EncryptedBidRecord => r.format === 'TenderShield.bid-record.v1').map(r => ({ id: r.id, context: r.context, createdAt: r.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
+
+  /** Identities and maintenance keys (public context only). */
+  async listSecrets(kind?: SecretKind): Promise<SecretEntry[]> {
+    this.requireKey()
+    return (await this.storage.listRecords()).filter(isSecret).filter(r => !kind || r.context.kind === kind).map(r => ({ id: r.id, context: r.context, createdAt: r.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
+
+  /** Write-once: an identity or maintenance key is never overwritten. Resolves only after the encrypted record is stored. */
+  async saveSecret(context: SecretContext, payload: SecretPayload): Promise<void> {
+    const key = this.requireKey()
+    const ctx = checkSecretContext(context)
+    const id = await secretRecordId(ctx)
+    const record: EncryptedSecretRecord = { format: SECRET_FORMAT, id, context: ctx, ...(await seal(key, serializeSecret(payload), secretAad(id, ctx))), createdAt: new Date().toISOString() }
+    if (await this.storage.getRecord(id)) throw new RecordExistsError('This identity or key is already stored. It is never overwritten.')
+    await this.storage.addRecord(record)
+  }
+
+  async loadSecret(context: SecretContext): Promise<SecretPayload | undefined> {
+    const key = this.requireKey()
+    const ctx = checkSecretContext(context)
+    const id = await secretRecordId(ctx)
+    const record = await this.storage.getRecord(id)
+    if (!record) return undefined
+    if (!isSecret(record) || record.id !== id) throw new TamperedRecordError()
+    return parseSecret(await open(key, record, secretAad(id, ctx)))
   }
 
   async save(context: PrivateBidContext, bid: PrivateBidV2): Promise<void> {
@@ -156,7 +217,7 @@ export class BrowserBidVault implements EncryptedBidStore {
     const record = await this.storage.getRecord(id)
     if (!record) return undefined
     if (record.format !== 'TenderShield.bid-record.v1' || record.id !== id) throw new TamperedRecordError()
-    return parseBid(await open(key, record, recordAad(id, ctx)))
+    return parseBid(await open(key, record, recordAad(id, record.context)))
   }
 
   async remove(id: string): Promise<void> { this.requireKey(); await this.storage.deleteRecord(id) }
@@ -182,8 +243,8 @@ export class BrowserBidVault implements EncryptedBidStore {
     const parsed = parseBackup(backup)
     if (parsed.kdf.salt !== this.meta!.kdf.salt || parsed.kdf.iterations !== this.meta!.kdf.iterations) throw new InvalidBackupError('made with a different vault key; use restore with its passphrase')
     const records = await decryptBackup(key, parsed)
-    for (const r of records) await open(key, r, recordAad(r.id, r.context))
-    const fresh: EncryptedBidRecord[] = []
+    for (const r of records) await open(key, r, aadFor(r))
+    const fresh: VaultRecord[] = []
     for (const r of records) if (!(await this.storage.getRecord(r.id))) fresh.push(r)
     await this.storage.writeBatch({ records: fresh })
     return { added: fresh.length, skipped: records.length - fresh.length }
@@ -204,9 +265,18 @@ export class BrowserBidVault implements EncryptedBidStore {
     const existingMeta = await this.storage.getMeta()
     const newMeta: VaultMeta | undefined = existingMeta ? undefined : { format: 'TenderShield.vault.v1', kdf: parsed.kdf, check: parsed.check, createdAt: new Date().toISOString() }
     const targetKey = newMeta ? backupKey : this.requireKey()
-    const fresh: EncryptedBidRecord[] = []
+    const fresh: VaultRecord[] = []
     let skipped = 0
     for (const r of records) {
+      if (isSecret(r)) {
+        const plain = await open(backupKey, r, secretAad(r.id, r.context))
+        try {
+          const payload = parseSecret(plain)
+          if (await this.storage.getRecord(r.id)) { skipped++; continue }
+          fresh.push({ format: SECRET_FORMAT, id: r.id, context: r.context, ...(await seal(targetKey, serializeSecret(payload), secretAad(r.id, r.context))), createdAt: new Date().toISOString() })
+        } finally { plain.fill(0) }
+        continue
+      }
       const bid = parseBid(await open(backupKey, r, recordAad(r.id, r.context)))
       try {
         if (await this.storage.getRecord(r.id)) { skipped++; continue }
@@ -238,16 +308,27 @@ function parseBackup(bytes: Uint8Array): ParsedBackup {
 }
 
 /** Decrypts the authenticated record list and validates every record's version, id and context binding. */
-async function decryptBackup(key: CryptoKey, parsed: ParsedBackup): Promise<EncryptedBidRecord[]> {
+async function decryptBackup(key: CryptoKey, parsed: ParsedBackup): Promise<VaultRecord[]> {
   let bytes: Uint8Array
   try { bytes = await open(key, parsed.payload, enc.encode(BACKUP_FORMAT)) } catch { throw new TamperedRecordError('backup') }
   let list: unknown
   try { list = JSON.parse(dec.decode(bytes)) } catch { throw new TamperedRecordError('backup') }
   if (!Array.isArray(list)) throw new TamperedRecordError('backup')
   if (list.length > MAX_BACKUP_RECORDS) throw new InvalidBackupError(`more than ${MAX_BACKUP_RECORDS} records`)
-  const out: EncryptedBidRecord[] = []
+  const out: VaultRecord[] = []
   const ids = new Set<string>()
   for (const item of list) {
+    const s = item as Partial<EncryptedSecretRecord>
+    if (typeof item === 'object' && item !== null && s.format === SECRET_FORMAT) {
+      if (typeof s.id !== 'string' || typeof s.iv !== 'string' || typeof s.ciphertext !== 'string' || typeof s.createdAt !== 'string' || typeof s.context !== 'object' || s.context === null) throw new InvalidBackupError('unsupported or malformed record')
+      let context: SecretContext
+      try { context = checkSecretContext(s.context) } catch { throw new InvalidBackupError('record context is invalid') }
+      if (s.id !== await secretRecordId(context)) throw new InvalidBackupError('record id is not bound to its context')
+      if (ids.has(s.id)) throw new InvalidBackupError('duplicate record')
+      ids.add(s.id)
+      out.push({ format: SECRET_FORMAT, id: s.id, context, iv: s.iv, ciphertext: s.ciphertext, createdAt: s.createdAt })
+      continue
+    }
     const r = item as Partial<EncryptedBidRecord>
     if (typeof item !== 'object' || item === null || r.format !== 'TenderShield.bid-record.v1' || typeof r.id !== 'string' || typeof r.iv !== 'string' || typeof r.ciphertext !== 'string' || typeof r.createdAt !== 'string' || typeof r.context !== 'object' || r.context === null) throw new InvalidBackupError('unsupported or malformed record')
     let context: StoredContext

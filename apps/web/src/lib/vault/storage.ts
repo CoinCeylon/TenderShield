@@ -1,5 +1,6 @@
 // Persistence boundary for the private bid vault. Only encrypted records and public KDF
-// parameters are ever written through this interface; plaintext bid material never is.
+// parameters are ever written through this interface; plaintext bid material, identity secrets
+// and maintenance keys never are.
 
 export interface VaultMeta {
   format: 'TenderShield.vault.v1'
@@ -21,37 +22,50 @@ export interface EncryptedBidRecord {
   createdAt: string
 }
 
+/** Application identities and contract maintenance keys (M06). handle: identity or contract address (64 hex). */
+export type SecretKind = 'buyer-identity' | 'supplier-identity' | 'maintenance-key'
+export interface SecretContext { network: 'midnight-preview'; kind: SecretKind; handle: string }
+export interface EncryptedSecretRecord {
+  format: 'TenderShield.secret-record.v1'
+  id: string
+  context: SecretContext
+  iv: string
+  ciphertext: string
+  createdAt: string
+}
+export type VaultRecord = EncryptedBidRecord | EncryptedSecretRecord
+
 export interface VaultStorage {
   getMeta(): Promise<VaultMeta | undefined>
   putMeta(meta: VaultMeta): Promise<void>
-  getRecord(id: string): Promise<EncryptedBidRecord | undefined>
+  getRecord(id: string): Promise<VaultRecord | undefined>
   /** Adds a record; must fail if the id already exists (opening material is never overwritten). */
-  addRecord(record: EncryptedBidRecord): Promise<void>
+  addRecord(record: VaultRecord): Promise<void>
   /**
    * Atomically writes optional vault metadata and a batch of new records: either everything is
    * written or nothing is. Fails with RecordExistsError if any id already exists.
    */
-  writeBatch(batch: { meta?: VaultMeta; records: EncryptedBidRecord[] }): Promise<void>
-  listRecords(): Promise<EncryptedBidRecord[]>
+  writeBatch(batch: { meta?: VaultMeta; records: VaultRecord[] }): Promise<void>
+  listRecords(): Promise<VaultRecord[]>
   deleteRecord(id: string): Promise<void>
 }
 
 export class RecordExistsError extends Error {
-  constructor() { super('A prepared bid already exists for this tender and supplier identity. It is never overwritten.'); this.name = 'RecordExistsError' }
+  constructor(message = 'A prepared bid already exists for this tender and supplier identity. It is never overwritten.') { super(message); this.name = 'RecordExistsError' }
 }
 
 /** In-memory storage for tests and for browsers without IndexedDB. Holds ciphertext only. */
 export class MemoryVaultStorage implements VaultStorage {
   meta: VaultMeta | undefined
-  readonly records = new Map<string, EncryptedBidRecord>()
+  readonly records = new Map<string, VaultRecord>()
   async getMeta() { return this.meta && structuredClone(this.meta) }
   async putMeta(meta: VaultMeta) { this.meta = structuredClone(meta) }
   async getRecord(id: string) { const r = this.records.get(id); return r && structuredClone(r) }
-  async addRecord(record: EncryptedBidRecord) {
+  async addRecord(record: VaultRecord) {
     if (this.records.has(record.id)) throw new RecordExistsError()
     this.records.set(record.id, structuredClone(record))
   }
-  async writeBatch({ meta, records }: { meta?: VaultMeta; records: EncryptedBidRecord[] }) {
+  async writeBatch({ meta, records }: { meta?: VaultMeta; records: VaultRecord[] }) {
     const ids = new Set(records.map(r => r.id))
     if (ids.size !== records.length || records.some(r => this.records.has(r.id))) throw new RecordExistsError()
     if (meta) this.meta = structuredClone(meta)
@@ -88,14 +102,14 @@ export class IndexedDbVaultStorage implements VaultStorage {
   }
   async getMeta() { return request<VaultMeta | undefined>((await this.store('meta', 'readonly')).get('meta')) }
   async putMeta(meta: VaultMeta) { await request((await this.store('meta', 'readwrite')).put(meta, 'meta')) }
-  async getRecord(id: string) { return request<EncryptedBidRecord | undefined>((await this.store('records', 'readonly')).get(id)) }
-  async addRecord(record: EncryptedBidRecord) {
+  async getRecord(id: string) { return request<VaultRecord | undefined>((await this.store('records', 'readonly')).get(id)) }
+  async addRecord(record: VaultRecord) {
     try { await request((await this.store('records', 'readwrite')).add(record)) } catch (error) {
       if (error instanceof DOMException && error.name === 'ConstraintError') throw new RecordExistsError()
       throw error
     }
   }
-  async writeBatch({ meta, records }: { meta?: VaultMeta; records: EncryptedBidRecord[] }) {
+  async writeBatch({ meta, records }: { meta?: VaultMeta; records: VaultRecord[] }) {
     const db = await this.open()
     await new Promise<void>((resolve, reject) => {
       // One readwrite transaction over both stores: any failed add aborts every write in it.
@@ -111,7 +125,7 @@ export class IndexedDbVaultStorage implements VaultStorage {
       }
     })
   }
-  async listRecords() { return request<EncryptedBidRecord[]>((await this.store('records', 'readonly')).getAll()) }
+  async listRecords() { return request<VaultRecord[]>((await this.store('records', 'readonly')).getAll()) }
   async deleteRecord(id: string) { await request((await this.store('records', 'readwrite')).delete(id)) }
 }
 

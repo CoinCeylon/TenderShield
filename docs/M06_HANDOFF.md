@@ -1,4 +1,6 @@
-# M06 engineering handoff — integration and security (not started)
+# M06 engineering handoff — integration and security
+
+> **Update 2026-12-09:** M06-A is implemented and reviewed (uncommitted, awaiting owner acceptance). The owner completed the wallet steps below (Lace validated, 5,000 tNIGHT funded, DUST registered). Results, the exact M06-B transaction plan and the funding requirement are in [M06_EVIDENCE.md](M06_EVIDENCE.md). The text below is the original pre-M06 handoff, kept as history.
 
 Prepared 2026-12-08 at the end of M05 (conditionally accepted). **M06 is not authorized.** This document turns the requirements M05 transferred into a concrete plan. Nothing here is implemented unless it says so. Competition deadline: 2026-12-14 12:00 Asia/Colombo, so the plan puts genuine end-to-end functionality first and keeps the recorded demonstration as a clearly labelled fallback.
 

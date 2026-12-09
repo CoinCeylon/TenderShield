@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freshnessStatusSchema, providerStatusSchema, tenderDetailSchema, verificationVerdictSchema, type TenderDetail } from '@tendershield/shared'
 import { compareWithReference, coordinationView, freshnessView, providerView, verdictDisplay, verdictView } from './status'
-import { publicationGate } from './gate'
 import primaryExample from '../../../../docs/api-examples/tender-primary.json'
 import withheldExample from '../../../../docs/api-examples/tender-withheld.json'
 
@@ -64,22 +63,5 @@ describe('historical verdict display', () => {
     }
     expect(verdictDisplay('VERIFIED', 'RECORDED').prefix).toBe('Recorded run')
     expect(verdictDisplay('MISMATCH', 'UNAVAILABLE').view.tone).toBe('critical')
-  })
-})
-
-describe('client publication gate', () => {
-  it('finds revocation-before-publication evidence in the recorded order, but never claims verification', () => {
-    const g = publicationGate(primary())
-    expect(g.status).toBe('evidence-present')
-    expect(g.authorizesWrites).toBe(false)
-    expect(g.summary).toMatch(/Preliminary check only/)
-    expect(g.summary).toMatch(/does not show that the contract is immutable/)
-    expect(g.summary).toMatch(/never enables publication or participation/)
-  })
-  it('refuses when the maintenance update is missing or after publication', () => {
-    const d = primary()
-    expect(publicationGate({ actions: d.actions.filter(a => a.operation !== 'ContractUpdate') }).status).toBe('missing-evidence')
-    const swapped = d.actions.map(a => a.operation === 'ContractUpdate' ? { ...a, sequence: 9 } : a)
-    expect(publicationGate({ actions: swapped }).status).toBe('missing-evidence')
   })
 })

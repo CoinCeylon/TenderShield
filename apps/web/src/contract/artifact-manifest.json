@@ -1,0 +1,171 @@
+{
+  "schema": "tendershield.artifact-manifest.v1",
+  "contract": "procurement",
+  "contractVersion": "TenderShieldProcurementV2",
+  "compilerVersion": "0.36.1",
+  "compilerCommit": "7fa3a117c5e7efe9d2c51da04263e5f0b3509144",
+  "languageVersion": "0.28.0",
+  "runtimeVersion": "0.21.0",
+  "ledger": "@midnightntwrk/ledger-v9@1.0.2",
+  "network": "preview",
+  "source": {
+    "path": "packages/contracts/midnight/src/procurement/procurement.compact",
+    "sha256": "8dc582a74df076050e18d66416b62ba65c0d789449db44cce9b7585c6a2ae763"
+  },
+  "contractModule": {
+    "module": {
+      "path": "contract/index.js",
+      "bytes": 204526,
+      "sha256": "08a1acb4aa34fdb2b73a64972ddc0504182e87fb114b062dbc2e4157fcd534ea"
+    },
+    "declarations": {
+      "path": "contract/index.d.ts",
+      "bytes": 6864,
+      "sha256": "4c1d38e268c5b848110acc490ed2b2bed292e3f8c2dee75aea9e63c9fe4b7002"
+    },
+    "info": {
+      "path": "compiler/contract-info.json",
+      "bytes": 10345,
+      "sha256": "63c5e0003fbfd1f18769423ec0d9c69ca90c68903ec9f5b0d9628734d3e75cbd"
+    }
+  },
+  "circuits": {
+    "publish": {
+      "prover": {
+        "path": "keys/publish.prover",
+        "bytes": 11277689,
+        "sha256": "fd1ea23fb343b62fb53579eddff50bb402723ecd8b30695da71493052211040d"
+      },
+      "verifier": {
+        "path": "keys/publish.verifier",
+        "bytes": 2121,
+        "sha256": "c9761472bb18ca27a1adc6085de6c780f18b521458cffec82e92b75a1c19ff84"
+      },
+      "zkir": {
+        "path": "zkir/publish.bzkir",
+        "bytes": 1129,
+        "sha256": "0239a4b4e825f27bf448594a720b3ba2464956a930f4d1468213299dcede6164"
+      }
+    },
+    "cancel": {
+      "prover": {
+        "path": "keys/cancel.prover",
+        "bytes": 11277288,
+        "sha256": "6c2501575186a97027ebeb8c6ff4793a100d49ac57b327dbf65e71f71d28821d"
+      },
+      "verifier": {
+        "path": "keys/cancel.verifier",
+        "bytes": 2121,
+        "sha256": "55e67144cf0e4fd1c8bde24d033082bd52ca40ae338665685d0127bf736bc7b6"
+      },
+      "zkir": {
+        "path": "zkir/cancel.bzkir",
+        "bytes": 728,
+        "sha256": "92a9a6d3613f701f73561fbcfaed9c62755d1f7ea412a42f38df09e69e169a55"
+      }
+    },
+    "advance": {
+      "prover": {
+        "path": "keys/advance.prover",
+        "bytes": 114007,
+        "sha256": "61cf7255d4a07a61fa91674128bdbe53e3939dbe809f2194303bb87fe98944fd"
+      },
+      "verifier": {
+        "path": "keys/advance.verifier",
+        "bytes": 1353,
+        "sha256": "ba39d86a8197d3fa22393220e4810b5b9f181e4242e96ab4b5b2dfd075fc1b76"
+      },
+      "zkir": {
+        "path": "zkir/advance.bzkir",
+        "bytes": 647,
+        "sha256": "afcff826b19c81c227c81c4f092371ade20a7fb9cf3b36c9667103d47de51fd8"
+      }
+    },
+    "submit": {
+      "prover": {
+        "path": "keys/submit.prover",
+        "bytes": 22551839,
+        "sha256": "8c7469d4d703af46156c46bdb6fbfd87585641176671463edc70ce490d235585"
+      },
+      "verifier": {
+        "path": "keys/submit.verifier",
+        "bytes": 2121,
+        "sha256": "485b502ff24f77d9f53b8acbfbc6a647c4fb549ff7db2bbcad131843abef5fc2"
+      },
+      "zkir": {
+        "path": "zkir/submit.bzkir",
+        "bytes": 3087,
+        "sha256": "8f3928e39f7017c373e969f7bfd74f2b85aa3ac72be839acd9ce8612f54375ad"
+      }
+    },
+    "reveal": {
+      "prover": {
+        "path": "keys/reveal.prover",
+        "bytes": 22553510,
+        "sha256": "747503e6c7689dde104c3d27cfa405eec617891b4105a935c58d446071562e20"
+      },
+      "verifier": {
+        "path": "keys/reveal.verifier",
+        "bytes": 2121,
+        "sha256": "919404dac28253c0b4dd8ef622e2c38c528af7ec59353e90328a44c9fc780d05"
+      },
+      "zkir": {
+        "path": "zkir/reveal.bzkir",
+        "bytes": 4758,
+        "sha256": "844e0b517ab3c7c3b5f36ab06810114b0757d1a350cc1514af6787a1fbf72139"
+      }
+    },
+    "evaluate": {
+      "prover": {
+        "path": "keys/evaluate.prover",
+        "bytes": 3562173,
+        "sha256": "5d5436596e089820794d47909b3ff8d3650021929b1afc3bc352f4f355c9416e"
+      },
+      "verifier": {
+        "path": "keys/evaluate.verifier",
+        "bytes": 1353,
+        "sha256": "761afddbdfe8050b850512f864117c7986407a49250034a0001b834522230779"
+      },
+      "zkir": {
+        "path": "zkir/evaluate.bzkir",
+        "bytes": 20459,
+        "sha256": "8258cef22ed1e7ddb997c6fa49048bdac87a2da929b30d81a79bee4054e173d2"
+      }
+    },
+    "award": {
+      "prover": {
+        "path": "keys/award.prover",
+        "bytes": 11277384,
+        "sha256": "30e205b2799e17fa3d963cd5a8eea1fe0771c0341306dcf9df3b3663084a75f2"
+      },
+      "verifier": {
+        "path": "keys/award.verifier",
+        "bytes": 2121,
+        "sha256": "3f927dbd2bf554acad0355cbe3c28acd2ecd679628c15598bed5c2d2bdac5b22"
+      },
+      "zkir": {
+        "path": "zkir/award.bzkir",
+        "bytes": 824,
+        "sha256": "417df6aec188cb4d814f4eb5f54a4f4180b42632d589b82e459aab90b4d3a81d"
+      }
+    },
+    "noAward": {
+      "prover": {
+        "path": "keys/noAward.prover",
+        "bytes": 113714,
+        "sha256": "168ec5367b996a6212afdab9da623fd7335eb0d7782951efc938c4bf15a28922"
+      },
+      "verifier": {
+        "path": "keys/noAward.verifier",
+        "bytes": 1353,
+        "sha256": "bd97ec9788ef1d888f44a03ec11bbc97032ec5440443fc4a64da21c9ba421fe9"
+      },
+      "zkir": {
+        "path": "zkir/noAward.bzkir",
+        "bytes": 354,
+        "sha256": "5789e4ba0c1a4d598a34d5c1c637a74c346e53881ebcadb95f4385564be8e6ad"
+      }
+    }
+  },
+  "note": "Public artifacts only. Keys are served from the local compile output or a staged copy and verified in the browser against this tracked file before use."
+}

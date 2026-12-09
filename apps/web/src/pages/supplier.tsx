@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { newApplicationSecret, newPrivateBid, type PrivateBidV2, type TenderDetail } from '@tendershield/shared'
+import { newPrivateBid, type PrivateBidV2, type TenderDetail } from '@tendershield/shared'
 import { api } from '../lib/api'
 import { formatCents, formatUnixSeconds, parseLkrInput, parseYears } from '../lib/format'
 import { phaseView } from '../lib/status'
 import { useApi } from '../lib/useApi'
-import { defaultVaultStorage } from '../lib/vault/storage'
-import { BrowserBidVault, MAX_BACKUP_BYTES, MIN_PASSPHRASE_LENGTH, type VaultEntry } from '../lib/vault/vault'
+import { vault } from '../lib/vault/instance'
+import { MAX_BACKUP_BYTES, type SecretEntry, type VaultEntry } from '../lib/vault/vault'
+import { loadMidnight } from '../lib/midnight/loader'
+import { IdentityPanel, PassphraseForm, SupplierSteps } from '../components/workflow'
 import { TenderTable } from '../components/tender'
 import { Badge, Callout, ErrorState, Hash, LoadingState, Money, PageHeader, RecordedBanner, Stat } from '../components/ui'
 
-// One vault per page load. The derived key lives only inside this object while unlocked.
-const vault = new BrowserBidVault(defaultVaultStorage())
-const toHex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
-const fromHex = (h: string) => Uint8Array.from(h.match(/../g) ?? [], x => parseInt(x, 16))
 
 export function SupplierHome() {
   const tenders = useApi(signal => api.tenders({ limit: 50 }, signal), [])
@@ -30,11 +28,7 @@ export function SupplierHome() {
         <Stat label="Closed" value={tenders.state === 'ready' ? items.length - open : '…'} note="Awarded, no award or cancelled" />
         <Stat label="Private vault" value={vault.unlocked ? 'Unlocked' : 'Locked'} note="Encrypted in this browser only" />
       </dl>
-      <section className="panel panel-body grid-3 small">
-        <div><h3>1. Prepare privately</h3><p className="muted">Enter your amount and claims. A fresh random nonce is generated and the bid is encrypted into this browser's vault.</p></div>
-        <div><h3>2. Commit before the deadline</h3><p className="muted">A wallet-backed commitment transaction is required. It is not enabled in this build, so preparing a bid creates no blockchain commitment.</p></div>
-        <div><h3>3. Reveal in the window</h3><p className="muted">Between the deadlines, a reveal transaction opens your commitment (not enabled in this build). Without your secret and nonce the bid can never be revealed, so keep an encrypted backup.</p></div>
-      </section>
+      <SupplierHomeSteps />
       <RecordedBanner />
       <section className="panel" aria-labelledby="sup-list-h">
         <div className="panel-head"><h2 id="sup-list-h">Tender discovery</h2></div>
@@ -46,12 +40,19 @@ export function SupplierHome() {
   </>
 }
 
+function SupplierHomeSteps() {
+  const [counts, setCounts] = useState({ identities: 0, bids: 0 })
+  useEffect(() => { if (vault.unlocked) void Promise.all([vault.listSecrets('supplier-identity'), vault.list()]).then(([i, b]) => setCounts({ identities: i.length, bids: b.length })).catch(() => undefined) }, [])
+  return <SupplierSteps identities={counts.identities} bids={counts.bids} />
+}
+
 type VaultStatus = 'checking' | 'none' | 'locked' | 'unlocked'
 
 export function VaultPage() {
   const [status, setStatus] = useState<VaultStatus>('checking')
   const [entries, setEntries] = useState<VaultEntry[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [idVersion, setIdVersion] = useState(0)
   const refresh = useCallback(async () => {
     if (vault.unlocked) { setEntries(await vault.list()); setStatus('unlocked') }
     else setStatus((await vault.initialized()) ? 'locked' : 'none')
@@ -68,7 +69,7 @@ export function VaultPage() {
           {status === 'checking' && <div className="panel"><LoadingState label="Opening vault" /></div>}
           {status === 'none' && <PassphraseForm mode="create" onDone={refresh} />}
           {status === 'locked' && <PassphraseForm mode="unlock" onDone={refresh} />}
-          {status === 'unlocked' && <><BidForm onSaved={refresh} /><PreparedBids entries={entries} onChange={refresh} /></>}
+          {status === 'unlocked' && <><IdentityPanel kind="supplier-identity" onCreated={() => setIdVersion(v => v + 1)} /><BidForm onSaved={refresh} identityVersion={idVersion} /><PreparedBids entries={entries} onChange={refresh} /></>}
         </div>
         <div className="stack">
           <section className="panel" aria-labelledby="vault-state-h"><div className="panel-head"><h2 id="vault-state-h">Vault state</h2><Badge tone={status === 'unlocked' ? 'positive' : 'neutral'}>{status === 'unlocked' ? 'Unlocked (key in memory)' : status === 'locked' ? 'Locked' : status === 'none' ? 'Not created' : 'Checking'}</Badge></div>
@@ -84,38 +85,15 @@ export function VaultPage() {
   </>
 }
 
-function PassphraseForm({ mode, onDone }: { mode: 'create' | 'unlock'; onDone: () => Promise<void> }) {
-  const [pass, setPass] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    if (mode === 'create' && pass.length < MIN_PASSPHRASE_LENGTH) return setError(`Use at least ${MIN_PASSPHRASE_LENGTH} characters.`)
-    if (mode === 'create' && pass !== confirm) return setError('The passphrases do not match.')
-    setBusy(true)
-    try { if (mode === 'create') await vault.initialize(pass); else await vault.unlock(pass); setPass(''); setConfirm(''); await onDone() } catch (err) { setError(err instanceof Error ? err.message : 'Failed.') } finally { setBusy(false) }
-  }
-  return <form className="panel" onSubmit={submit} aria-labelledby="pass-h" noValidate>
-    <div className="panel-head"><h2 id="pass-h">{mode === 'create' ? 'Create your private vault' : 'Unlock your private vault'}</h2></div>
-    <div className="panel-body stack">
-      {mode === 'create' && <p className="small muted">Choose a strong passphrase. There is no recovery: if you forget it, prepared bids cannot be decrypted or revealed.</p>}
-      <div className="field"><label htmlFor="vault-pass">Passphrase</label><input id="vault-pass" type="password" autoComplete={mode === 'create' ? 'new-password' : 'current-password'} value={pass} onChange={e => setPass(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? 'pass-err' : undefined} /></div>
-      {mode === 'create' && <div className="field"><label htmlFor="vault-pass2">Confirm passphrase</label><input id="vault-pass2" type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></div>}
-      {error && <p id="pass-err" className="error small" role="alert">{error}</p>}
-      <div><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Deriving key…' : mode === 'create' ? 'Create vault' : 'Unlock'}</button></div>
-    </div>
-  </form>
-}
-
-function BidForm({ onSaved }: { onSaved: () => Promise<void> }) {
+function BidForm({ onSaved, identityVersion }: { onSaved: () => Promise<void>; identityVersion: number }) {
   const [params] = useSearchParams()
   const tenders = useApi(signal => api.tenders({ limit: 50 }, signal), [])
   const [contract, setContract] = useState(params.get('contract') ?? '')
   const detail = useApi(signal => contract ? api.tender(contract, signal) : Promise.resolve(null), [contract])
   const [identity, setIdentity] = useState('')
-  const [secret, setSecret] = useState('')
+  const [identities, setIdentities] = useState<SecretEntry[]>([])
+  const [commitment, setCommitment] = useState<string | null>(null)
+  useEffect(() => { void vault.listSecrets('supplier-identity').then(setIdentities).catch(() => setIdentities([])) }, [identityVersion])
   const [amount, setAmount] = useState('')
   const [experience, setExperience] = useState('')
   const [warranty, setWarranty] = useState('')
@@ -127,28 +105,36 @@ function BidForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setMessage(null)
     const errs: Record<string, string> = {}
     if (!d) errs.contract = 'Choose a tender.'
-    if (!/^[0-9a-f]{64}$/.test(identity.trim())) errs.identity = 'Your supplier identity is 64 lowercase hexadecimal characters (from enrollment).'
-    if (!/^[0-9a-f]{64}$/.test(secret.trim())) errs.secret = 'The application secret is 64 hexadecimal characters (32 bytes). Generate one or paste yours.'
+    if (!/^[0-9a-f]{64}$/.test(identity)) errs.identity = 'Choose one of your stored supplier identities (generate one above).'
     const amt = parseLkrInput(amount); if (!amt.ok) errs.amount = amt.error
     const exp = parseYears(experience); if (!exp.ok) errs.experience = exp.error
     const war = parseYears(warranty); if (!war.ok) errs.warranty = war.error
     if (d && amt.ok && amt.cents > BigInt(d.rules.budgetCents)) errs.amount = `Above the budget ceiling (${formatCents(d.rules.budgetCents)}); the contract would reject the reveal.`
     if (d && exp.ok && exp.value < BigInt(d.rules.minExperience)) errs.experience = `Below the minimum of ${d.rules.minExperience} years.`
     if (d && war.ok && war.value < BigInt(d.rules.minWarranty)) errs.warranty = `Below the minimum of ${d.rules.minWarranty} years.`
-    const entry = d?.registry.find(r => r.identity === identity.trim())
+    const entry = d?.registry.find(r => r.identity === identity)
     if (d && !errs.identity && !entry) errs.identity = 'This identity is not in the tender\'s approved registry, so the contract would reject its commitment.'
     if (entry && exp.ok && exp.value > BigInt(entry.experienceCeiling)) errs.experience = `Above your approved ceiling of ${entry.experienceCeiling} years.`
     if (entry && war.ok && war.value > BigInt(entry.warrantyCeiling)) errs.warranty = `Above your approved ceiling of ${entry.warrantyCeiling} years.`
     setErrors(errs)
     if (Object.keys(errs).length > 0 || !d || !amt.ok || !exp.ok || !war.ok) return
+    let bid: PrivateBidV2 | null = null
     try {
-      const bid: PrivateBidV2 = newPrivateBid(fromHex(secret.trim()), amt.cents, exp.value, war.value)
-      await vault.save({ network: 'midnight-preview', contract: d.contract, tender: d.rules.tender, supplier: identity.trim() }, bid)
-      bid.identitySecret.fill(0); bid.nonce.fill(0)
-      setSecret(''); setAmount(''); setExperience(''); setWarranty('')
+      const stored = await vault.loadSecret({ network: 'midnight-preview', kind: 'supplier-identity', handle: identity })
+      if (!stored) throw new Error('The supplier identity secret is not in this vault.')
+      const rt = await loadMidnight()
+      const p = rt.procurement
+      const secret = p.fromHex(stored.secret, 32)
+      if (p.toHex(p.deriveIdentity(secret)) !== identity) { secret.fill(0); throw new Error('The stored secret does not derive this identity; refusing to prepare a bid.') }
+      bid = newPrivateBid(secret, amt.cents, exp.value, war.value)
+      secret.fill(0)
+      // The opening is durably encrypted before anything is derived from it for a transaction.
+      await vault.save({ network: 'midnight-preview', contract: d.contract, tender: d.rules.tender, supplier: identity }, bid)
+      setCommitment(p.toHex(p.bidCommitment({ address: p.addressBytes(d.contract), tender: p.fromHex(d.rules.tender, 32), supplier: p.fromHex(identity, 32) }, bid, bid.nonce)))
+      setAmount(''); setExperience(''); setWarranty('')
       setMessage('Bid prepared and encrypted in this browser. It is not submitted and no blockchain commitment exists. Export an encrypted backup now.')
       await onSaved()
-    } catch (err) { setErrors({ form: err instanceof Error ? err.message : 'Could not save.' }) }
+    } catch (err) { setErrors({ form: err instanceof Error ? err.message : 'Could not save.' }) } finally { bid?.identitySecret.fill(0); bid?.nonce.fill(0) }
   }
   const terminal = d && ['AWARDED', 'NO_AWARD', 'CANCELLED', 'EVALUATED'].includes(d.lifecycle.phase)
   const fieldErr = (k: string) => errors[k] ? <span className="error" id={`${k}-err`}>{errors[k]}</span> : null
@@ -164,9 +150,11 @@ function BidForm({ onSaved }: { onSaved: () => Promise<void> }) {
       {d && <TenderRequirements d={d} />}
       {terminal && <Callout kind="warning" title="Practice only.">This tender is closed. You can prepare and back up a bid against its public rules to rehearse the workflow, but it can never be committed.</Callout>}
       <div className="form-grid">
-        <div className="field"><label htmlFor="identity">Your supplier identity</label><input id="identity" className="mono" spellCheck={false} value={identity} onChange={e => setIdentity(e.target.value)} {...inv('identity')} /><span className="hint">Public value from enrollment. It must be in the tender's registry.</span>{fieldErr('identity')}</div>
-        <div className="field"><label htmlFor="secret">Application secret</label><input id="secret" type="password" className="mono" spellCheck={false} autoComplete="off" value={secret} onChange={e => setSecret(e.target.value)} {...inv('secret')} />
-          <span className="hint"><button type="button" className="btn small" onClick={() => setSecret(toHex(newApplicationSecret()))}>Generate new secret</button> 32 random bytes from this browser. Proving later checks it matches your identity.</span>{fieldErr('secret')}</div>
+        <div className="field"><label htmlFor="identity">Your supplier identity</label>
+          <select id="identity" className="mono" value={identity} onChange={e => setIdentity(e.target.value)} {...inv('identity')}>
+            <option value="">Choose a stored identity…</option>
+            {identities.map(i => <option key={i.id} value={i.context.handle}>{i.context.handle.slice(0, 16)}…{d && d.registry.some(r => r.identity === i.context.handle) ? ' (in registry)' : ''}</option>)}
+          </select><span className="hint">The secret is read from the vault at preparation and never shown. It must be in the tender's registry.</span>{fieldErr('identity')}</div>
         <div className="field"><label htmlFor="amount">Bid amount (LKR)</label><input id="amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} {...inv('amount')} placeholder="1,000,000.00" /><span className="hint">Converted to integer cents without floating point.</span>{fieldErr('amount')}</div>
         <div className="field"><label htmlFor="experience">Experience claim (years)</label><input id="experience" inputMode="numeric" value={experience} onChange={e => setExperience(e.target.value)} {...inv('experience')} />{fieldErr('experience')}</div>
         <div className="field"><label htmlFor="warranty">Warranty promise (years)</label><input id="warranty" inputMode="numeric" value={warranty} onChange={e => setWarranty(e.target.value)} {...inv('warranty')} />{fieldErr('warranty')}</div>
@@ -174,7 +162,8 @@ function BidForm({ onSaved }: { onSaved: () => Promise<void> }) {
       <Callout kind="warning" title="Keep your opening material.">The nonce and secret are needed to reveal. If they are lost before the reveal deadline your bid stays unrevealed and cannot win; there is no central recovery.</Callout>
       {errors.form && <p className="error small" role="alert">{errors.form}</p>}
       <div className="form-actions"><button type="submit" className="btn primary">Encrypt and save to vault</button><button type="button" className="btn" disabled aria-describedby="commit-reason">Submit commitment</button></div>
-      <p id="commit-reason" className="disabled-reason">Commitment submission is disabled: the v2 commitment is computed by the compiled contract runtime, which is not validated in the browser, and new Preview transactions are not authorized.</p>
+      <p id="commit-reason" className="disabled-reason">Public transaction submission is not authorized in this build (M06-A). Prepare and prove the commitment locally from the tender page.</p>
+      {commitment && <p className="small" role="status">v2 commitment computed in this browser by the compiled contract runtime: <Hash value={commitment} label="bid commitment" full /></p>}
       {message && <Callout kind="positive" title="Saved.">{message}</Callout>}
     </div>
   </form>
@@ -252,7 +241,7 @@ function BackupPanel({ status, onChange }: { status: VaultStatus; onChange: () =
     try {
       const r = await vault.restore(new Uint8Array(await file.arrayBuffer()), pass)
       setPass('')
-      setMessage({ ok: true, text: `Restored ${r.added} bid${r.added === 1 ? '' : 's'}${r.skipped ? `; ${r.skipped} already present (kept unchanged)` : ''}.` })
+      setMessage({ ok: true, text: `Restored ${r.added} vault record${r.added === 1 ? '' : 's'} (bids, identities and keys)${r.skipped ? `; ${r.skipped} already present (kept unchanged)` : ''}.` })
       await onChange()
     } catch (err) { setMessage({ ok: false, text: err instanceof Error ? err.message : 'Restore failed.' }) }
   }

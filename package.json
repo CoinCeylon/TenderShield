@@ -43,6 +43,7 @@
     "db:check": "pnpm build:packages && pnpm --filter @tendershield/database check",
     "evidence:snapshot": "pnpm build:packages && node packages/blockchain/coordinator/scripts/snapshot.mjs",
     "evidence:import": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/import.mjs",
+    "index:register": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/register.mjs",
     "index:setup": "pnpm db:migrate && pnpm evidence:import",
     "index:sync": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/sync.mjs",
     "verify:refresh": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/verify.mjs",

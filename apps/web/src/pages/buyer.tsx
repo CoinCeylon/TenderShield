@@ -7,6 +7,7 @@ import { phaseView } from '../lib/status'
 import { useApi } from '../lib/useApi'
 import { TenderTable } from '../components/tender'
 import { Badge, Callout, ErrorState, LoadingState, PageHeader, RecordedBanner, Stat } from '../components/ui'
+import { BuyerDeploymentPanel, VaultGate } from '../components/workflow'
 
 export function BuyerHome() {
   const tenders = useApi(signal => api.tenders({ limit: 50 }, signal), [])
@@ -76,7 +77,7 @@ export function DraftTender() {
     <PageHeader eyebrow="Buyer portal" title="Prepare a tender draft" lede="Local draft preparation only. Saving stores public configuration in this browser; it does not deploy or publish a contract." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Buyer', to: '/buyer' }, { label: 'New draft' }]} />
     <form className="split" onSubmit={save} noValidate>
       <div className="stack">
-        <Callout kind="warning" title="Local draft preparation.">Deployment and publication are not enabled in this build: the browser transaction builder and wallet path are not validated, and new Preview transactions need separate authorization. Contract-enforced fields become immutable at deployment.</Callout>
+        <Callout kind="warning" title="Local draft preparation.">Deployment can be prepared and checked locally below; submitting it to Midnight Preview is not authorized in this build. Contract-enforced fields become immutable at deployment.</Callout>
         <fieldset className="stack"><legend>Description</legend>
           {field('title', 'Tender title', 'local', <input {...aria('title')} value={input.title} onChange={e => set('title', e.target.value)} />, 'Shown in this application only; not stored on-chain.')}
           {field('description', 'Description', 'local', <textarea {...aria('description')} value={input.description} onChange={e => set('description', e.target.value)} />, 'Optional notes for suppliers; off-chain.')}
@@ -106,10 +107,7 @@ export function DraftTender() {
         </fieldset>
         <div className="form-actions">
           <button type="submit" className="btn primary">Validate and save local draft</button>
-          <button type="button" className="btn" disabled aria-describedby="deploy-reason">Deploy draft contract</button>
-          <button type="button" className="btn" disabled aria-describedby="deploy-reason">Publish tender</button>
         </div>
-        <p id="deploy-reason" className="disabled-reason">Deployment and publication are disabled: wallet transaction preparation is not validated and new Preview transactions are not authorized. Publication would also require the verified maintenance revocation (client publication gate).</p>
         {submitted && !result.config && <p className="error small" role="alert">Fix the highlighted fields to save the draft.</p>}
         {saved && <Callout kind="positive" title="Local draft saved.">Stored in this browser only. No contract was deployed and nothing was sent to the API or any network.</Callout>}
       </div>
@@ -125,5 +123,10 @@ export function DraftTender() {
         </div>
       </aside>
     </form>
+    <section className="stack" aria-label="Deployment preparation" style={{ marginTop: 24 }}>
+      <VaultGate purpose="Deployment preparation stores the buyer identity and the maintenance signing key in the encrypted vault first. Create or unlock it to continue.">
+        {() => <BuyerDeploymentPanel config={saved ? result.config : null} title={input.title} />}
+      </VaultGate>
+    </section>
   </>
 }
