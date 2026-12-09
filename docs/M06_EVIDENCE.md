@@ -605,6 +605,8 @@ The phase checked by the grant is therefore the phase of the exact on-chain stat
   - Neither `.env`, `.env.example` nor CI sets it.
 - **Privacy screening:** 30 candidate files (21 modified, 9 untracked) checked against 173 secret values from `.env` and the ignored `wallets/` files: 0 exact matches. Keyword matches are documentation prose only. The new fixture holds only public recorded chain data.
 
+- **CI layout fix (after commit `d6e3d29`):** CI run 48292662632 failed 4 desktop end-to-end overflow checks. With Linux fonts, the header's single row (brand, 7 links, 3 status badges) was wider than its 1,232 px content box once the "Live demo" link was added. Reproduced locally with wider fonts (Verdana: 1,449 px at 1,440). Fixed in `index.css`: the nav links wrap as whole labels, and the status badges move to a second header row when space runs out. No overflow hiding, and no test changed. Verified with the default font, Verdana and Courier New at 11 widths (320 to 1,920 px) on `/`, `/auditor` and `/demonstration`: no overflow. The tablet/desktop header is at most 122 px tall; mobile and narrow are unchanged. `pnpm test:e2e` 60 / 60.
+
 ### 18.8 Residual limitations
 
 1. Lace's balancing output, prompt placement and `getUnshieldedAddress` support remain unobserved (§17.7); every mismatch fails closed.
