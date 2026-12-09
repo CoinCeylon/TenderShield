@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { advanceTx, initialTx, isInFlight, journalKey, loadJournal, saveJournalEntry, TxTransitionError } from './transaction'
-import { classifyWalletError, connectWallet, discoverWallets, TRANSACTION_BUILDER_VALIDATED, walletCapability, WrongNetworkError } from './wallet'
+import { advanceTx, initialTx, isInFlight, journalKey, loadJournal, recoverAfterReload, saveJournalEntry, TxTransitionError } from './transaction'
+import { classifyWalletError, connectWallet, discoverWallets, readWalletAccount, TRANSACTION_BUILDER_VALIDATED, walletCapability, WrongNetworkError } from './wallet'
 import { emptyRegistryEntry, loadDrafts, MAX_REGISTRY, saveDrafts, validateDraft, type DraftInput } from './draft'
 
 const connector = (apiVersion: string, extra: Record<string, unknown> = {}) => ({ name: 'Test Wallet', rdns: 'test.wallet', icon: '', apiVersion, connect: () => Promise.resolve({}), ...extra })
@@ -92,6 +92,28 @@ describe('transaction progress model', () => {
     expect(j[journalKey('c'.repeat(64), 'submit')]?.stage).toBe('uncertain')
     expect(JSON.stringify(j)).not.toMatch(/secret|nonce|amount/i)
   })
+  it('recovers after a reload without ever resubmitting blindly', () => {
+    const prepared = advanceTx(advanceTx(advanceTx(initialTx, { type: 'prepare' }), { type: 'prove' }), { type: 'prepared', identifiers: ['id-1'] })
+    expect(recoverAfterReload(prepared).stage).toBe('failed')
+    expect(recoverAfterReload(advanceTx(prepared, { type: 'balance' })).stage).toBe('failed')
+    const interrupted = recoverAfterReload(toApproval())
+    expect(interrupted).toMatchObject({ stage: 'uncertain', txHash: H, observing: 'uncertain' })
+    expect(isInFlight(interrupted)).toBe(true)
+    expect(() => advanceTx(interrupted, { type: 'prepare' })).toThrow(TxTransitionError)
+    expect(() => advanceTx(interrupted, { type: 'balance' })).toThrow(TxTransitionError)
+    const submitted = advanceTx(toApproval(), { type: 'submitted' })
+    expect(recoverAfterReload(submitted)).toBe(submitted)
+    // Only an expiry observation (TTL passed, never included) frees the step for a new attempt.
+    const expired = advanceTx(interrupted, { type: 'observed-expired' })
+    expect(expired.stage).toBe('failed')
+    expect(advanceTx(expired, { type: 'prepare' }).stage).toBe('preparing')
+  })
+  it('records the time-to-live with the hash and rejects a malformed one', () => {
+    const s = advanceTx(advanceTx(advanceTx(advanceTx(initialTx, { type: 'prepare' }), { type: 'prove' }), { type: 'prepared', identifiers: ['x'] }), { type: 'balance' })
+    expect(advanceTx(s, { type: 'request-approval', txHash: H, ttl: '2026-12-10T10:00:00.000Z' }).ttl).toBe('2026-12-10T10:00:00.000Z')
+    expect(() => advanceTx(s, { type: 'request-approval', txHash: H, ttl: 'soon' })).toThrow(/time-to-live/)
+    expect(advanceTx(toApproval(), { type: 'fail', reason: 'stopped' }).stage).toBe('failed')
+  })
 })
 
 describe('wallet connection', () => {
@@ -99,11 +121,18 @@ describe('wallet connection', () => {
     getConnectionStatus: async () => ({ status: 'connected', networkId }),
     getConfiguration: async () => ({ indexerUri: 'https://indexer.preview.midnight.network/api/v4/graphql', indexerWsUri: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws', substrateNodeUri: 'https://rpc.preview.midnight.network', networkId, ...config }),
     getProvingProvider: async () => ({}), balanceUnsealedTransaction: async () => ({ tx: '' }), submitTransaction: async () => undefined, getDustBalance: async () => ({ cap: 0n, balance: 0n }),
+    getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr_preview1v0ucqglzh4vt6ztt24zmsmxq3y2jxxf4k0k6mnfgu6mr9u7cxrfq05tacq' }),
   })
   const g = (api: unknown, apiVersion = '4.1.0') => ({ midnight: { lace: connector(apiVersion, { connect: async (n: string) => { if (n !== 'preview') throw new Error('bad'); return api } }) } })
   it('connects on Preview and validates configuration', async () => {
     const s = await connectWallet('lace', g(connected()))
     expect([s.status, s.provingProvider, s.configIssues, s.missingMethods]).toEqual([{ status: 'connected', networkId: 'preview' }, true, [], []])
+  })
+  it('reads the public wallet account for grant binding, and refuses a non-Preview or missing address', async () => {
+    const s = await connectWallet('lace', g(connected()))
+    expect(await readWalletAccount(s)).toEqual({ rdns: s.rdns, address: 'mn_addr_preview1v0ucqglzh4vt6ztt24zmsmxq3y2jxxf4k0k6mnfgu6mr9u7cxrfq05tacq' })
+    await expect(readWalletAccount({ ...s, api: { ...s.api, getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr1mainnetaddressqqqqqqqqqqqqqqqqqq' }) } })).rejects.toThrow(/not a Midnight Preview/)
+    await expect(readWalletAccount({ ...s, api: { ...s.api, getUnshieldedAddress: undefined } as unknown as typeof s.api })).rejects.toThrow(/does not expose/)
   })
   it('rejects the wrong network and reports unexpected services and non-local provers', async () => {
     await expect(connectWallet('lace', g(connected('mainnet')))).rejects.toBeInstanceOf(WrongNetworkError)

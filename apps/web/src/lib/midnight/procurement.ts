@@ -8,7 +8,7 @@
 // Stages are kept distinct and explicit: construct (unproven transaction) -> prove (genuine proof
 // via a ProvingProvider) -> wallet preparation (serialization for balanceUnsealedTransaction). This
 // module never balances, signs for fees, or submits; those belong to the wallet, and public
-// submission is not authorized in M06-A.
+// submission happens only through the M06-B1 demonstration grant flow (demo-flow.ts).
 //
 // This module statically imports WASM packages; the UI loads it lazily with import().
 import * as rt from '@midnight-ntwrk/compact-runtime'
@@ -174,6 +174,8 @@ export interface ConstructedTransaction {
   localState: lr.ContractState | null
   /** Advisory public ledger the generated circuit computed against the supplied snapshot (calls only). */
   expectedLedger?: Ledger
+  /** Advisory contract state after local execution (calls only); the chain's post-state is authoritative. */
+  postState?: lr.ContractState
 }
 
 export function verifierOperations(verifierKeys: ReadonlyMap<string, Uint8Array>): Map<CircuitName, lr.ContractOperation> {
@@ -245,7 +247,10 @@ export async function constructCall(args: { circuit: CircuitName; address: strin
   const after = result.context.queryContexts[address]
   if (!after) throw new Error('Local execution did not produce the contract state.')
   const expectedLedger = ledger(after.state)
-  return { stage: 'constructed', kind: circuit, address, unproven, keyLocations: [circuit], localState: null, expectedLedger }
+  const post = rt.ContractState.deserialize(state.serialize())
+  post.data = after.state
+  const postState = lr.ContractState.deserialize(post.serialize())
+  return { stage: 'constructed', kind: circuit, address, unproven, keyLocations: [circuit], localState: null, expectedLedger, postState }
 }
 
 // ---------------------------------------------------------------------------------------------

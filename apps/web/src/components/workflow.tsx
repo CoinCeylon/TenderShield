@@ -1,6 +1,7 @@
 // Buyer and supplier workflow components: vault access, application identities, buyer
 // deployment preparation and step checklists. Preparation is genuine (vault-first, local
-// construction and proving); balancing and submission stay disabled in M06-A.
+// construction and proving); balancing and submission are only possible on the demonstration
+// page under a scoped grant (M06-B1), never from these portal workflows.
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { ContractConfig } from '../lib/draft'

@@ -50,6 +50,7 @@ function client(s: Scenario, latest: lr.ContractState, overrides: Partial<ChainC
     canonicalHash: async h => h.toString(16).padStart(64, '0'),
     transaction: async hash => s.txs.get(hash) ?? null,
     latest: async () => ({ state: toHex(latest.serialize()), kind: 'ContractUpdate', txHash: 'aa'.repeat(32), height: 105, ledgerParameters: toHex((overrides.params ?? s.afterRevoke.parameters).serialize()), protocolVersion: 1, tipHeight: 200 }),
+    currentParameters: async () => ({ ledgerParameters: toHex((overrides.params ?? s.afterRevoke.parameters).serialize()), height: 200, protocolVersion: 1 }),
     ...overrides,
   }
 }

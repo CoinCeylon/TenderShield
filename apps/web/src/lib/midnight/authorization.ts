@@ -11,13 +11,13 @@
 //              (level "published") plus phase and role conditions.
 // Deadline checks in the browser are advisory: block time on chain decides.
 // "Prepare" means local construction and genuine local proving; "submit" additionally needs a
-// connected Preview wallet and explicit authorization of public submission, which M06-A does not
-// grant (PUBLIC_SUBMISSION_AUTHORIZED is false).
+// connected Preview wallet and a matching scoped demonstration grant (grant.ts, M06-B1). There is
+// no global submission switch: without a grant decision of { ok: true } submission is blocked.
 import type { CircuitName } from './artifacts'
+import type { GrantDecision } from './grant'
 import type { VerificationLevel } from './publication'
 
-export const PUBLIC_SUBMISSION_AUTHORIZED = false
-export const SUBMISSION_NOT_AUTHORIZED = 'Public transaction submission is not authorized in this build (M06-A). Preparation and local proving only.'
+export const SUBMISSION_NOT_AUTHORIZED = 'Public submission is not authorized for this tender. Only the owner-approved demonstration tender can be submitted, from the demonstration page, and only in a build with demonstration grants enabled.'
 
 export type Operation = 'deploy' | 'revoke' | CircuitName
 export interface AuthorizationContext {
@@ -32,7 +32,8 @@ export interface AuthorizationContext {
   nowSeconds: number
   /** An earlier attempt for this contract and operation is submitted, pending or uncertain. */
   inFlight: boolean
-  submissionAuthorized?: boolean
+  /** Result of checkGrant for this exact request; absent means no grant applies (blocked). */
+  grant?: GrantDecision
 }
 export interface Decision {
   operation: Operation; canPrepare: boolean; canSubmit: boolean
@@ -134,6 +135,7 @@ export function authorize(operation: Operation, ctx: AuthorizationContext): Deci
   const submitBlockers: string[] = []
   if (!ctx.wallet.connected) submitBlockers.push('Connect a Midnight wallet to balance and submit.')
   else if (ctx.wallet.networkId !== 'preview') submitBlockers.push('The wallet is not on Midnight Preview.')
-  if (!(ctx.submissionAuthorized ?? PUBLIC_SUBMISSION_AUTHORIZED)) submitBlockers.push(SUBMISSION_NOT_AUTHORIZED)
+  if (!ctx.grant) submitBlockers.push(SUBMISSION_NOT_AUTHORIZED)
+  else if (!ctx.grant.ok) submitBlockers.push(...ctx.grant.reasons)
   return { operation, canPrepare, canSubmit: canPrepare && submitBlockers.length === 0, blockers: canPrepare ? submitBlockers : [...blockers, ...submitBlockers], prepareBlockers: blockers, submitBlockers, advisories }
 }

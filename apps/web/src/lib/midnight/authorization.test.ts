@@ -25,10 +25,16 @@ describe('operation-specific authorization', () => {
     expect(d.prepareBlockers.join()).not.toMatch(/Connect a Midnight wallet|not authorized/)
     expect(d.submitBlockers.join()).toMatch(/Connect a Midnight wallet/)
   })
-  it('allows submission only with explicit authorization and a Preview wallet', () => {
-    expect(authorize('submit', base({ submissionAuthorized: true })).canSubmit).toBe(true)
-    expect(authorize('submit', base({ submissionAuthorized: true, wallet: { connected: true, networkId: 'mainnet' } })).canSubmit).toBe(false)
-    expect(authorize('submit', base({ submissionAuthorized: true, wallet: { connected: false, networkId: null } })).canSubmit).toBe(false)
+  it('allows submission only with a matching grant decision and a Preview wallet; there is no global switch', () => {
+    expect(authorize('submit', base({ grant: { ok: true } })).canSubmit).toBe(true)
+    expect(authorize('submit', base({ grant: { ok: true }, wallet: { connected: true, networkId: 'mainnet' } })).canSubmit).toBe(false)
+    expect(authorize('submit', base({ grant: { ok: true }, wallet: { connected: false, networkId: null } })).canSubmit).toBe(false)
+    const denied = authorize('submit', base({ grant: { ok: false, reasons: ['The grant has expired.'] } }))
+    expect(denied.canSubmit).toBe(false)
+    expect(denied.submitBlockers).toContain('The grant has expired.')
+    // Indexed-tender pages never pass a grant: always blocked.
+    expect(authorize('submit', base()).canSubmit).toBe(false)
+    expect(authorize('submit', base()).submitBlockers).toContain(SUBMISSION_NOT_AUTHORIZED)
   })
   it('deploy needs no prior revocation or verification, but needs the vault key and a valid draft', () => {
     expect(authorize('deploy', base({ verification: null })).canPrepare).toBe(true)

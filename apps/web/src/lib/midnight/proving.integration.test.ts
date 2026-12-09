@@ -11,6 +11,7 @@ import { createVerifiedArtifactProvider, CIRCUIT_NAMES } from './artifacts'
 import { createChainClient } from './chain'
 import { constructCall, constructDeployment, constructRevocation, createLocalProvingProvider, createMaintenanceKey, decodeLedger, deriveIdentity, fromHex, lr, padText, prepareForWallet, proveTransaction, toHex, type ConstructedTransaction } from './procurement'
 import { newPrivateBid } from '@tendershield/shared'
+import { checkBalancedTransaction } from './runner'
 
 const generated = fileURLToPath(new URL('../../../../../packages/contracts/midnight/generated/procurement/', import.meta.url))
 const fileFetch = async (url: string) => {
@@ -68,6 +69,9 @@ describe.runIf(process.env.TS_PROOF_SERVER === '1')('genuine local proving of br
       const prepared = prepareForWallet(proven, privateValues)
       expect(prepared.serialized).toMatch(/^[0-9a-f]+$/)
       expect(proven.identifiers.length).toBeGreaterThan(0)
+      // M06-B1: the sealed form of the genuine proven transaction passes the production intent-integrity check exactly.
+      const sealed = lr.Transaction.deserialize('signature', 'proof', 'pre-binding', fromHex(prepared.serialized)).bind()
+      expect(checkBalancedTransaction(toHex(sealed.serialize()), prepared), constructed.kind).toBe(sealed.transactionHash())
       measurements.push({ operation: constructed.kind, zkProofs, provingMs: proven.provingMs, bytes: proven.bytes, feeReference: proven.proven.fees(ref.parameters).toString(), feePreview: liveParams ? proven.proven.fees(liveParams).toString() : null, feePreviewMargin3: liveParams ? proven.proven.feesWithMargin(liveParams, 3).toString() : null })
       return apply(ref, proven.proven, time)
     }

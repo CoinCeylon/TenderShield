@@ -162,7 +162,7 @@ function BidForm({ onSaved, identityVersion }: { onSaved: () => Promise<void>; i
       <Callout kind="warning" title="Keep your opening material.">The nonce and secret are needed to reveal. If they are lost before the reveal deadline your bid stays unrevealed and cannot win; there is no central recovery.</Callout>
       {errors.form && <p className="error small" role="alert">{errors.form}</p>}
       <div className="form-actions"><button type="submit" className="btn primary">Encrypt and save to vault</button><button type="button" className="btn" disabled aria-describedby="commit-reason">Submit commitment</button></div>
-      <p id="commit-reason" className="disabled-reason">Public transaction submission is not authorized in this build (M06-A). Prepare and prove the commitment locally from the tender page.</p>
+      <p id="commit-reason" className="disabled-reason">Public transaction submission is not available from this portal; the only submission path is the Live demonstration, under an owner-approved grant. Prepare and prove the commitment locally from the tender page.</p>
       {commitment && <p className="small" role="status">v2 commitment computed in this browser by the compiled contract runtime: <Hash value={commitment} label="bid commitment" full /></p>}
       {message && <Callout kind="positive" title="Saved.">{message}</Callout>}
     </div>

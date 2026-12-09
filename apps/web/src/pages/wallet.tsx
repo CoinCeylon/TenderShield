@@ -97,13 +97,13 @@ export function WalletPage() {
           </div>}
         </section>
         <section className="panel" aria-labelledby="tx-h">
-          <div className="panel-head"><div><h2 id="tx-h">Transaction progress model</h2><p>Finalization is shown only after this page independently observes the exact transaction finalized with the expected state change.</p></div><Badge tone="neutral">Submission not authorized</Badge></div>
+          <div className="panel-head"><div><h2 id="tx-h">Transaction progress model</h2><p>Finalization is shown only after this page independently observes the exact transaction finalized with the expected state change.</p></div><Badge tone="neutral">Needs a grant</Badge></div>
           <ol className="stepper" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', padding: 18, rowGap: 12 }}>{stages.map(s => <li key={s}><div className="bar" /><strong>{txStageLabel[s]}</strong></li>)}</ol>
         </section>
       </div>
       <aside className="stack">
         <Callout kind="trust" title="What the browser does (M06-A).">Identity derivation, v2 commitments and every procurement circuit run here through the generated Compact module and ledger WASM, using artifacts checked against a pinned SHA-256 manifest. Proofs come from the local proof server only.</Callout>
-        <Callout kind="warning" title="Why submission stays disabled.">Public procurement transactions are not authorized in M06-A. Prepared, proved transactions are never balanced, signed or submitted, and there is no simulated success.</Callout>
+        <Callout kind="warning" title="When submission is possible.">Only on the demonstration page, for the one owner-approved demonstration tender, under a scoped and expiring grant, in a build made with demonstration grants enabled. Everywhere else prepared transactions are never balanced, signed or submitted, and there is no simulated success.</Callout>
         <Callout kind="recorded" title="Authorization is separate.">Buyer and supplier rights come from application secrets proved in-circuit. A connected wallet pays fees and balances transactions; it does not identify you as a buyer or supplier.</Callout>
       </aside>
     </div>

@@ -1,6 +1,6 @@
 # M06-A evidence — live browser integration and procurement transaction construction
 
-Branch `feature/m06-live-integration` (from develop `f85278e`). Uncommitted, awaiting review. Implementation 2026-12-08; final review 2026-12-09 (Asia/Colombo). **No public procurement transaction was submitted and no Cardano anchor was created.** The owner (not the engineer) created a disposable Lace wallet in a separate Chrome profile, validated it against TenderShield, obtained 5,000 tNIGHT from the Preview faucet and registered it for tDUST generation (§15); no recovery phrase, password or key was shared or stored. Everything below is either a genuine local result or a genuine read-only observation of public Midnight Preview data, labelled as such.
+Branch `feature/m06-live-integration` (from develop `f85278e`). M06-A committed as `9a99093`; M06-B1 accepted by the architect on 2026-12-09 and committed on this branch (first public deployment not yet authorized). Implementation 2026-12-08; final review 2026-12-09 (Asia/Colombo). **No public procurement transaction was submitted and no Cardano anchor was created.** The owner (not the engineer) created a disposable Lace wallet in a separate Chrome profile, validated it against TenderShield, obtained 5,000 tNIGHT from the Preview faucet and registered it for tDUST generation (§15); no recovery phrase, password or key was shared or stored. M06-B1 (§17, 2026-12-09; transaction safety review §18) adds the scoped demonstration grant and the Lace submission workflow, implemented and tested with mock wallets only; no grant activated and nothing broadcast. Everything below is either a genuine local result or a genuine read-only observation of public Midnight Preview data, labelled as such.
 
 ## 1. Summary
 
@@ -281,3 +281,335 @@ The registration hash begins with the owner's recorded prefix `2c84b44b9723a358f
 - 26 dependency advisories accepted for M06-A in developer/operator scope (§11).
 - EX-01 (no independent cryptographic proof verification: `verify:ledger` BLOCKED) and EX-02 are unchanged.
 - The ≈12 MB WASM (≈5.5 MB gzip) loads only when a Midnight operation is used.
+
+## 17. M06-B1 — controlled live wallet submission (implemented, not activated)
+
+Implemented 2026-12-09 on `feature/m06-live-integration` on top of `9a99093` (M06-A, CI 48267547704 success). Uncommitted, awaiting architect review. **No grant was activated, no wallet signature was requested, nothing was broadcast, no faucet or DUST registration, no Cardano anchor, no index registration.** The only network access was read-only: live Preview ledger parameters for the fee estimate, and the public indexer for state.
+
+### 17.1 Scoped authorization (`apps/web/src/lib/midnight/grant.ts`)
+
+The global `PUBLIC_SUBMISSION_AUTHORIZED` flag is removed. Submission needs **both** of these:
+
+1. **A build that enables grants.** This means `VITE_TENDERSHIELD_SUBMISSION_GRANTS=midnight-preview-demonstration`. The value is not a secret; it is absent by default, so every default build, CI build and deployed preview stays submission-disabled.
+2. **A `DemonstrationGrant` issued by the owner on `/demonstration`.** The owner types `I approve TenderShield <scenario> on Midnight Preview` and chooses a validity of 1–6 h.
+
+A grant is bound to:
+- Network `preview` (mainnet and anything else are refused).
+- One scenario id matching `m06b-<…>`.
+- One new tender id.
+- The wallet's `rdns` plus its Preview unshielded address, read fresh before every check.
+- The 8 operations, in order: deploy, revoke, publish, submit, advance, reveal, evaluate, award. Cancel and noAward are refused, as are unknown operations.
+- The expiry: at most 6 h; a grant issued in the future, beyond 5 min of clock skew, is refused.
+
+The contract is `null` until `bindDeployment` succeeds. It accepts only the address computed locally from this scenario's own deploy transaction, and only when all three hold:
+- that deploy tx is observed finalized;
+- publication verification of that address returns `verified` at level ≥ `deployment`;
+- nothing was bound before.
+
+So a recorded M02 contract, or any arbitrary address, can never be bound.
+
+`checkGrant` fails closed with reasons. It enforces:
+- the build gate, structural validity and expiry;
+- network, scenario, tender, wallet and contract equality;
+- the operation is allowed;
+- earlier steps are finalized, with no repeats and no step in flight;
+- the verified level and contract phase required by each step (deploy: no contract; revoke: `deployment`, phase 0; publish: `revoked`, phase 0; submit and advance: `published`, phase 1; reveal and evaluate: phase 2; award: phase 3).
+
+The grant is a client-side interlock against mistakes, **not an on-chain security boundary**. The contract still enforces identities, deadlines and phases. `authorization.ts` reports the grant decision as the submission blocker.
+
+### 17.2 Lace integration (`runner.ts` `balanceAndSubmit`, `demo-flow.ts`, `pages/demonstration.tsx`)
+
+This uses the pinned `@midnightntwrk/dapp-connector-api` 4.1.0 and ledger-v9 1.0.2, with no new dependencies. One connector method was added to the used set, `getUnshieldedAddress` (now 7). No private key is ever accessed.
+
+The steps run in this order:
+
+1. **Prepare.** Preparation is local: deploy and revoke carry no proof; the other steps are proved by the local proof server through the connector's proving provider. Before construction, the maintenance key, identities and bid opening are already stored in the vault and read back.
+2. **Grant check.** Run against a fresh wallet status and account.
+3. **Staleness check.**
+   - The prepared TTL must have at least 180 s left.
+   - The contract windows must allow the step.
+   - For a deploy, no contract may exist at the address.
+   - For a call, the indexer's latest state transaction must equal the one the call was built on.
+   - If the provider is unavailable, the step is not submitted.
+4. **Wallet preflight.** The wallet must be connected, on `preview`, and hold a DUST balance at least the minimum (25 tDUST for deploy; the fee limit otherwise). It fails closed.
+5. **`balanceUnsealedTransaction(tx, {payFees: true})`.** This is where Lace may show its own prompt.
+6. **Inspection of the returned bytes** (`inspectBalancedHex`). It decodes the transaction and checks all of the following:
+   - It is the same transaction: same operation, contract and identifiers. *(Superseded by §18.1: the procurement intent is now compared exactly, field by field.)*
+   - It has at least one DUST spend.
+   - The paid fee is at least the ledger fee and at most the limit. The limit is `feesWithMargin(3) × 2 + 1 tDUST`.
+   - There are no unshielded inputs or outputs and no shielded offers.
+   - The TTL is at least 120 s away.
+7. **TenderShield confirmation panel.** It shows the operation, network, contract, public values, DUST paid, ledger fee, DUST spends, intents, TTL and hash. The tx hash and TTL are persisted first.
+8. **Re-check after the owner confirms.** The grant, staleness and wallet are checked again.
+9. **`submitTransaction`.**
+10. **Independent observation.** The step is finalized only when the indexer shows the exact transaction hash, the expected action and entry point, success, and a block at or below the finalized height.
+11. **Verification.** After deploy, the page runs publication verification and binds the contract.
+
+### 17.3 State and recovery
+
+The stages are persisted in a public-only record, `tendershield.m06b-demo.v1`, which is validated on load.
+
+| Condition | Behaviour |
+| --- | --- |
+| Wallet disconnected, wrong network, wrong account | Refused before balancing; the wallet is not called again |
+| Grant absent, expired, mismatched, default build | `SubmissionNotAuthorizedError`; the wallet is never called |
+| Stale prepared transaction, state moved, window closed | Refused; prepare again |
+| Insufficient tDUST (preflight) or balancing failure | `failed` (nothing broadcast); prepare again |
+| Owner cancels in TenderShield or rejects in Lace | `user-rejected`; may prepare again |
+| Fee above limit, token transfer, missing DUST spend, different tx | Refused before the confirmation panel |
+| Duplicate clicks, concurrent tabs | Web Locks `ifAvailable` plus an in-memory flag; the second attempt gets `ConcurrentOperationError` |
+| Provider unavailable | Not submitted; an in-flight observation resumes later |
+| `submitTransaction` throws (not a rejection) | `uncertain`, **never resubmitted**; the next step is blocked |
+| Unknown outcome | Resolved only by observation. *(Corrected in §18.2: elapsed time is no longer used. It becomes `failed` only on chain evidence that the transaction can no longer be included.)* |
+| Observed different action or failure | `failed`; the contract is not bound |
+| Reload during preparation or balancing | `failed` ("nothing was broadcast") |
+| Reload while awaiting approval | `uncertain` (conservative), resolved by observation |
+
+A wallet response never finalizes a step.
+
+### 17.4 Privacy and security
+
+- The demo record and the grant hold only public values: scenario, tender id, public identities, contract, hashes, stages, the approval statement and the public funding address.
+- Identity secrets, the maintenance key and the bid opening exist only in the encrypted vault. The full lifecycle test asserts that none of them, nor the bid amount, appears in the saved record.
+- The funding wallet is separate from the synthetic buyer and supplier identities.
+- No backend change. PostgreSQL decides nothing. No secret is in source; the single new `VITE_` variable is a non-secret build switch.
+- CSP is unchanged. The WASM stays lazy: the page imports only types and light modules and loads the runtime on demand.
+
+### 17.5 Fee inspection (read-only, live)
+
+A deploy prepared in the browser on 2026-12-09 for a synthetic scenario was not submitted. Its live estimate was 9.191 tDUST, 10.517 tDUST with the 3-block margin, giving a refusal limit of 22.034 tDUST and a required balance of 25.000 tDUST. This is consistent with §14 (9.184 / 10.509).
+
+Lace's balancing overhead is still unknown. It is bounded by the limit and shown before confirmation.
+
+### 17.6 Tests
+
+New suites:
+- **`grant.test.ts` (15).** Default disabled; each step positive; tampering; network and mainnet; wallet account and rdns; scenario and tender; recorded contracts; cancel and noAward; ordering, duplicates and in-flight steps; level and phase; expiry and future grants; `bindDeployment`; storage.
+- **`runner.test.ts` (20, rewritten).** Missing authorization (wallet untouched); 5 preflight failures; stale or not freshly prepared; persist order; owner rejection; wallet rejection; insufficient funds; real inspection rejects a different tx and a missing DUST spend; fee and transfer limits; re-check after confirm; unknown outcome never retried; concurrency lock; observation with an unknown TTL.
+- **`demonstration.test.ts` (6).**
+  - The full mocked 8-step lifecycle against a simulated chain. Deploy and revoke are genuine transactions applied to the reference `LedgerState`. Calls use genuine local contract execution: AWARDED, the expected winner and the exact bid amount, all finalized only by observation, with the grant bound after the deploy.
+  - Default build, wrong scenario, no grant and a recorded contract are all refused without touching the wallet.
+  - Unknown outcome, then reload, then resubmission blocked, then still uncertain, then failed on chain evidence of expiry (§18.2), then re-preparation allowed.
+  - Interrupted confirmation, then reload, then uncertain; an observation mismatch fails the step.
+  - The bid opening is stored before construction and reused.
+  - Timing windows, tampered records, and the public-only record.
+
+Updated suites: `authorization.test.ts`, `wallet.test.ts` (reload recovery, TTL, `readWalletAccount`, 7 methods) and `publication.test.ts`. The e2e suite adds a `/demonstration` test (disabled by default, no grant control, no wallet call, synthetic scenario) and the route in the responsive test.
+
+Regression, 2026-12-09, Node 22.23.5 / pnpm 10.34.9:
+
+| Command | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm db:check` | pass |
+| `pnpm test` | shared 23, api 17, cardano 36, coordinator 34, web 177 + 3 gated skips = **287 passed** (before the §18 safety review; final: **306**, §18.7) |
+| `pnpm test:integration` | pass |
+| `pnpm test:e2e` | **60 / 60** (desktop, mobile, narrow) |
+| `TS_PROOF_SERVER=1` proving integration | 2 / 2 pass (genuine proofs; `constructCall` now also returns the post-state) |
+| `verify:ledger` | exit 2, EX-01 BLOCKED (unchanged) |
+
+Browser check (production preview, CSP enforced, separate `127.0.0.1` origin with a fresh synthetic vault):
+- A scenario was created and a deploy prepared, with the fee shown.
+- "Balance with wallet and review" is disabled and no grant control is rendered.
+- After a reload, the prepared step became "Failed — interrupted before submission; nothing was broadcast".
+- No horizontal overflow at phone width.
+
+### 17.7 Remaining compatibility uncertainties (need the first real interaction)
+
+1. Whether Lace 4.1.0-canary implements `balanceUnsealedTransaction` for these transactions (deploy with 8 verifier keys; maintenance update) and where its prompt appears: at balancing, at submission, or both.
+2. Whether Lace exposes `getUnshieldedAddress` (M06-A observed the 6 earlier methods only). If it does not, the account check fails closed and the grant cannot be used, so a code change would be needed.
+3. Whether the DUST spend appears in `intents[*].dustActions.spends` as the inspection expects. *(Largely settled in §18.1: the Midnight wallet SDK puts it in a separate fee intent, confirmed on 4 recorded Preview transactions. Lace itself is still unobserved.)*
+4. The real balancing overhead and whether `payFees: true` is accepted.
+5. Whether a deploy as large as this one is accepted by the node at all (no size check beyond the ledger's).
+6. Web Locks availability in the owner's Chrome (expected: available).
+
+The design never guesses: each of these fails closed.
+
+### 17.8 Proposed synthetic demonstration configuration
+
+- **Scenario:** `m06b-demo-YYYYMMDD-<6 hex>`, generated in the browser.
+- **Title:** "Synthetic demonstration: municipal road-maintenance services (illustrative)".
+- **Rules:** budget LKR 20,000,000.00 (2,000,000,000 cents); minimum experience 3 years and warranty 2 years.
+- **Supplier:** one synthetic approved supplier, `TS-DEMO-SUPPLIER-A` / `synthetic-demo-attestation-a`, ceilings 10 / 5.
+- **Bid:** one sealed bid of LKR 16,500,000.00, experience 4, warranty 2. Expected deterministic award: that bid.
+- **Windows:** submission closes T0 + 45 min, where T0 is deploy preparation; reveal closes 20 min later. They are not started until deploy is prepared under an active grant.
+- **Fees and funding:** about 12 tDUST plus balancing overhead; at least 25 tDUST at start. No faucet and no repeat registration.
+
+### 17.9 Exact owner interactions (only after M06-B2 authorization)
+
+Use the owner's Chrome test profile with Lace. **Never share a recovery phrase, password or key.**
+
+1. The engineer builds and serves with the grants setting, for example:
+   `VITE_TENDERSHIELD_SUBMISSION_GRANTS=midnight-preview-demonstration pnpm --filter @tendershield/web build`, then `preview`.
+   The proof server, API and PostgreSQL are running.
+2. On the Wallet page, connect Lace on Midnight Preview and confirm all 7 used methods are present.
+3. On Live demo:
+   - Create or unlock the vault, then read the wallet account and DUST balance.
+   - Confirm the address is `mn_addr_preview1v0ucqglzh4…tacq` and that DUST is at least 25.
+   - Check the local prover.
+4. Create the synthetic scenario. Then type the approval statement exactly and choose a validity of, for example, 3 h.
+5. For each step in turn:
+   1. **Prepare and prove locally.**
+   2. **Balance with wallet and review.** Approve in Lace only if Lace shows Midnight Preview and a fee within the shown limit; otherwise reject.
+   3. Read the TenderShield confirmation panel and press **Confirm and submit**, or **Cancel**.
+   4. Wait for "Finalized (observed)" before the next step.
+6. Stop immediately and report if:
+   - any step shows Uncertain or Failed after submission;
+   - a Lace prompt differs from the panel;
+   - a fee exceeds the limit;
+   - the DUST balance falls below the next step's requirement.
+
+### 17.10 Readiness for the first deployment transaction
+
+The software is ready for the first deploy, subject to architect review and explicit owner authorization (M06-B2). The deploy is the most expensive and most informative step: it exercises balancing, inspection, confirmation, submission and observation, and it settles uncertainties 1–5. If Lace's behaviour differs from the connector specification, the flow stops before broadcast. Index registration and Cardano anchoring remain separate, later authorizations.
+
+## 18. M06-B1 final transaction safety review
+
+Performed 2026-12-09 after the architect's conditional acceptance. Code was inspected and corrected where needed; nothing was broadcast, no grant activated, no wallet connected for signing. The only network access was read-only: indexer schema introspection, the latest block timestamp, and four recorded M02 transactions.
+
+### 18.1 Balanced-transaction intent integrity (finding: identifier check was insufficient; fixed)
+
+**Finding.** The previous check required all prepared transaction identifiers to be present and exactly one action of the right kind at our address. Against the pinned ledger, identifiers did not change when an intent's DUST actions or TTL changed, so they do not prove the intent is unchanged. `toString()` is abbreviated (939 characters for a 16 KB deploy) and cannot be used for comparison.
+
+**Fix.** `runner.ts` now has `intentIntegrityProblems` and `actionFingerprint`, and `checkBalancedTransaction` re-decodes the prepared bytes and compares them exactly.
+
+The procurement intent is located at its prepared segment and must be unchanged:
+
+| Action | Compared exactly |
+| --- | --- |
+| Deploy | Address and the complete initial `ContractState` bytes: rules, deadlines, registry, verifier keys, maintenance authority |
+| Maintenance update | Address, counter, `dataToSign` bytes (covering the updates) and signatures |
+| Call | Address, entry point, communication commitment, guaranteed and fallible public transcripts (canonical encoding), proof bytes |
+
+The intent's TTL must be unchanged. It must carry no added DUST actions and no unshielded offer.
+
+**Permitted wallet changes**, matching what the Midnight wallet SDK 5.1.0 does (`Transacting.balanceTransactions`: a new `Intent` at the next free segment with `DustActions(spends, registrations=[])`, merged in):
+- additional intents with no contract action, no unshielded inputs or outputs, no NIGHT registration, and at least one DUST spend;
+- binding.
+
+**Refused:**
+- the procurement segment missing;
+- any change to its action, operation, address, deployment, maintenance update, public inputs or proof;
+- an extra contract action anywhere;
+- DUST actions inside the procurement intent;
+- a NIGHT-for-DUST registration;
+- any unshielded transfer, or any shielded (Zswap) offer;
+- a changed TTL;
+- missing identifiers.
+
+A value the pinned API cannot compare exactly (an unknown class instance) throws, so submission is blocked rather than guessed.
+
+**Evidence.**
+- **Genuine balancing accepted:** 4 recorded M02 Preview transactions (deploy, revoke, publish, submit; public, fetched read-only, fixture `apps/web/src/lib/fixtures/m02-balanced-transactions.json`), balanced by the wallet SDK, all pass. Each has the procurement intent alone in its segment and one separate fee intent with exactly one DUST spend and no registration or transfer.
+- **Genuine wallet output for a different transaction refused:** a deploy intent against the revoke transaction, and a publish intent against the submit transaction.
+- **All 8 TenderShield transactions** built and proved with the real local proof server pass the production check after binding.
+- **Forged variants refused**, each with its own negative test: substituted deploy state, forged maintenance update, cancel substituted for publish, another contract address, a transcript built on another state, an extra action in our intent or in another intent, a changed TTL, a missing segment, missing identifiers, DUST actions in our intent, a NIGHT registration, an empty extra intent, unshielded outputs in our intent or another, and an uncomparable value.
+
+**Remaining limit.** Lace's own output has not been observed. If Lace balances differently from the SDK (for example by adding DUST actions to our intent), the check refuses and nothing is submitted. The flow would then need an informed change, not a guess.
+
+### 18.2 Uncertain-transaction recovery (finding: elapsed-time expiry; fixed)
+
+**Finding.** An uncertain step became `failed` when the indexer did not find its hash after TTL + 120 s by the device clock.
+
+**Fix.** `observeOnce` concludes expiry only from chain evidence. The pinned ledger rejects an intent in any block timestamped after its TTL ("Intent TTL has expired"; reproduced at TTL+1 s, accepted at TTL+0), and block timestamps do not decrease. The step expires only when all of these hold in one pass:
+1. the node's finalized head is indexed with the same block hash;
+2. that block's timestamp is later than the **latest** intent TTL plus 60 s;
+3. after (1) and (2), the indexer finds the transaction neither by hash nor by any recorded ledger identifier.
+
+The indexer schema was confirmed by introspection: `transactions(offset:{identifier})` and `block(offset:{height}){timestamp}` (ms). Expiry stays uncertain in each of these cases:
+- the TTL is unknown;
+- the client lacks either query;
+- the head is not indexed;
+- the indexer and node disagree;
+- any provider error occurs.
+
+A transaction found by identifier under another hash is not resolved automatically (manual review); the step stays blocked. The failure reason records the finalized height and block time used. The persisted TTL is now the latest across intents; the earliest still drives the "expires too soon" check.
+
+**Durability.** The step's identifiers (at preparation), the transaction hash and the latest TTL are persisted before `submitTransaction`. A storage failure at that point aborts before confirmation and before submission (tested).
+
+### 18.3 Reload, cross-tab and replacement (findings: stale-tab attempt, overwritable record; fixed)
+
+**Findings.**
+- `submitStep` trusted the page's in-memory record. A second tab still showing "prepared" could start an attempt after the first tab had persisted "uncertain": the lock serialised the two attempts but did not invalidate the stale copy.
+- A new scenario or a stale write could overwrite an unresolved step.
+- Opening a second tab ran reload recovery even while another tab was mid-submission.
+
+**Fixes.**
+- **Inside the submission lock, `submitStep` re-reads durable storage** (`readStoredRecord`). It requires the same scenario, the stored step byte-identical to the page's, no step in flight, and the stored identifiers equal to the prepared transaction's. Immediately before `submitTransaction`, the stored step must still equal this attempt's own persisted state.
+- **`saveRecord` refuses**, for every caller and tab (`UnresolvedAttemptError`):
+  - replacing a scenario that has a step in flight;
+  - any write that changes an in-flight step's transaction hash, which includes a return to preparation.
+- **The page performs reload recovery only while holding the submission lock.** Otherwise it shows the stored record read-only.
+
+**Tested:**
+- a stale tab is refused before the wallet;
+- stale re-preparation is refused;
+- a new scenario is refused;
+- a new grant for another wallet account still sees the step in flight;
+- another tab rewriting the step during confirmation stops the attempt;
+- an account switch between balancing and submission stops the attempt;
+- in each case, exactly one wallet submission occurs.
+
+**Residual.** Storage is per browser profile. Another browser or profile, or manually cleared storage, has no record of the attempt. The contract still enforces phases, so a duplicate call fails on chain, while a duplicate deploy would create a separate contract and spend its fee. The page is the only supported path.
+
+### 18.4 Grant and wallet binding, re-checked before submission
+
+Before balancing and again immediately before `submitTransaction`, the following are re-read and checked:
+- the grant: build gate, structure, expiry, network, scenario, tender, operation, order and in-flight state, evaluated against the durable record;
+- wallet connection, network and account, read fresh from the wallet;
+- staleness: prepared TTL, contract windows, latest state transaction **and** exact state bytes;
+- the stored step.
+
+**Finding.** `prepareCall` built on the verification snapshot but recorded the state-transaction hash from a separate indexer read. The grant's phase check used whatever report the page held.
+
+**Fix.**
+- Preparation requires the snapshot to equal the indexer's latest state byte for byte, and records those bytes.
+- Staleness compares bytes as well as the hash.
+- `submitStep` refuses a report whose snapshot is not the state the call was built on.
+
+The phase checked by the grant is therefore the phase of the exact on-chain state the transaction was built on, which is unchanged at submission. The grant remains a browser-side operator guard. It is not an on-chain security boundary; the contract enforces identities, deadlines and phases.
+
+### 18.5 Fee and validity
+
+- **The DUST fee shown is Σ `DustSpend.vFee`:** the fee value each spend declares. It is not the value of the DUST inputs or the change, which are hidden in the spent nullifier and the new commitment. On the 4 recorded transactions it equals the single fee spend's `vFee`.
+- **The ledger fee** is `tx.fees(params)` of the balanced transaction under current parameters.
+- **Checks kept:** paid ≥ ledger fee; both ≤ limit (`feesWithMargin(3)×2 + 1 tDUST`); minimum starting balance 25 tDUST for deploy.
+- **Content:** only the procurement action plus permitted fee intents (§18.1).
+- **The recipient of DUST change cannot be read from the bytes.** It is bound by the DUST spend proof, which the ledger verifies.
+- **Validity:**
+  - prepared TTL 15 min;
+  - ≥ 180 s remaining before balancing;
+  - ≥ 120 s at the final check after confirmation.
+- **New:** revoke, publish and submit transactions now carry a TTL no later than `submissionEnd − 30 s`, and reveal no later than `revealEnd − 30 s`. A late transaction is dropped unincluded (no fee) instead of failing in the contract.
+- **New:** advance, reveal and evaluate wait 60 s past their deadline by the device clock, a margin against block time.
+
+### 18.6 Demo timing and usability
+
+- **When deadlines are fixed.** The immutable deadlines are chosen when the deploy is prepared: `prepareDeploy` with `scheduledConfig(record, now)` sets T0 = preparation time, `submissionEnd` = T0 + 45 min and `revealEnd` = +20 min. They become immutable when the deploy is included.
+- **Discarding a stale preparation.** If the deploy is not submitted (stale, expired, rejected, interrupted before submission or failed before broadcast), preparing again chooses new deadlines and a new address. The old bytes existed only in memory. A deploy that may be on chain blocks re-preparation until chain evidence resolves it.
+- **Time budget.** With S = T0 + 45 min, revoke and publish must be prepared by S − 15 min, leaving about 30 min after a 15-minute deploy TTL for three finalized steps, verification and the bid. Reveal opens at S + 60 s and closes for preparation at R − 5 min. Evaluate and award follow R + 60 s. Total about 70 min plus finalization waits. No window has started.
+- **Usability.** All eight operations are driven from the Live demo lifecycle table: Prepare, Balance with wallet and review, Confirm, then Observe, with auto-observe every 20 s.
+
+### 18.7 Verification
+
+- **Tests:** `intent-integrity.test.ts` (14, new). `runner.test.ts` is 22, including 3 new observation tests with chain-time expiry, identifier lookup and the race. `demonstration.test.ts` is 9, including 3 new (cross-tab and replacement; persistence, stored-step change and account switch; exact-state binding).
+- **Regression 2026-12-09:**
+  - `pnpm install --frozen-lockfile`, typecheck, lint, build, `db:check`, `test:integration`: pass;
+  - `pnpm test`: shared 23, api 17, cardano 36, coordinator 34, web 196 + 3 gated skips = **306 passed**;
+  - `pnpm test:e2e`: **60 / 60**;
+  - `TS_PROOF_SERVER=1` proving with the integrity check: 2 / 2;
+  - `verify:ledger`: EX-01 BLOCKED (unchanged).
+- **Builds:**
+  - The default production build compiles the gate to `{}?.VITE_TENDERSHIELD_SUBMISSION_GRANTS === "midnight-preview-demonstration"`, which is false: submission disabled.
+  - A scratch build with the variable set inlines the value, so the switch works when deliberately set; it was deleted.
+  - Neither `.env`, `.env.example` nor CI sets it.
+- **Privacy screening:** 30 candidate files (21 modified, 9 untracked) checked against 173 secret values from `.env` and the ignored `wallets/` files: 0 exact matches. Keyword matches are documentation prose only. The new fixture holds only public recorded chain data.
+
+### 18.8 Residual limitations
+
+1. Lace's balancing output, prompt placement and `getUnshieldedAddress` support remain unobserved (§17.7); every mismatch fails closed.
+2. Expiry assumes the indexer has processed every transaction of a block it serves.
+3. A transaction seen by identifier under another hash needs manual review.
+4. Protection against duplicate attempts is per browser profile (§18.3).
+5. Deadline checks use the device clock with margins. The TTL cap makes late submit and reveal transactions drop unincluded, while early advance, reveal or evaluate is prevented only by the 60 s margin.
+6. EX-01 and EX-02 are unchanged.

@@ -9,6 +9,8 @@ export interface MidnightRuntime {
   runner: typeof import('./runner')
   rehearsal: typeof import('./rehearsal')
   selftest: typeof import('./selftest')
+  demonstration: typeof import('./demonstration')
+  demoFlow: typeof import('./demo-flow')
   artifacts: VerifiedArtifactProvider
   chain: ChainClient
 }
@@ -18,8 +20,8 @@ const artifacts = createVerifiedArtifactProvider()
 const chain = createChainClient()
 
 export function loadMidnight(): Promise<MidnightRuntime> {
-  runtime ??= Promise.all([import('./procurement'), import('./publication'), import('./runner'), import('./rehearsal'), import('./selftest')])
-    .then(([procurement, publication, runner, rehearsal, selftest]) => ({ procurement, publication, runner, rehearsal, selftest, artifacts, chain }))
+  runtime ??= Promise.all([import('./procurement'), import('./publication'), import('./runner'), import('./rehearsal'), import('./selftest'), import('./demonstration'), import('./demo-flow')])
+    .then(([procurement, publication, runner, rehearsal, selftest, demonstration, demoFlow]) => ({ procurement, publication, runner, rehearsal, selftest, demonstration, demoFlow, artifacts, chain }))
   runtime.catch(() => { runtime = null })
   return runtime
 }

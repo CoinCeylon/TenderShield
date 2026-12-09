@@ -337,23 +337,48 @@ test.describe('Recorded demonstration and wallet', () => {
     await page.addInitScript(() => {
       const config = { networkId: 'preview', indexerUri: 'https://indexer.preview.midnight.network/api/v4/graphql', indexerWsUri: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws', substrateNodeUri: 'https://rpc.preview.midnight.network', proverServerUri: 'http://localhost:6300' }
       const api = { getConnectionStatus: async () => ({ status: 'connected', networkId: 'preview' }), getConfiguration: async () => config, getProvingProvider: async () => ({}),
-        balanceUnsealedTransaction: async () => { throw new Error('must not be called') }, submitTransaction: async () => { throw new Error('must not be called') }, getDustBalance: async () => ({ balance: 0n, cap: 0n }) }
+        balanceUnsealedTransaction: async () => { throw new Error('must not be called') }, submitTransaction: async () => { throw new Error('must not be called') }, getDustBalance: async () => ({ balance: 0n, cap: 0n }),
+        getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr_preview1' + 'q'.repeat(58) }) }
       ;(window as unknown as { midnight: unknown }).midnight = { test: { name: 'Test double', rdns: 'test.double', icon: '', apiVersion: '4.1.0', connect: async () => api } }
     })
     await page.goto('/wallet')
     await page.getByRole('button', { name: 'Connect on Preview' }).click()
     await expect(page.locator('.badge', { hasText: 'Connected on Preview' })).toBeVisible()
-    await expect(page.getByText('All used methods present (6)')).toBeVisible()
-    await expect(page.getByText(/not authorized in M06-A/).first()).toBeVisible()
+    await expect(page.getByText('All used methods present (7)')).toBeVisible()
+    await expect(page.getByText(/Public submission is not authorized here/).first()).toBeVisible()
     await expect(page.getByText(/does not identify you as a buyer or supplier/)).toBeVisible()
     await page.getByRole('button', { name: 'Forget connection' }).click()
     await expect(page.locator('.badge', { hasText: 'Wallet disconnected' })).toBeVisible()
   })
 })
 
+test('live demonstration: submission disabled by default, synthetic scenario only, no wallet call', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => {
+    const fail = async () => { throw new Error('must not be called') }
+    const api = { getConnectionStatus: async () => ({ status: 'connected', networkId: 'preview' }), getConfiguration: async () => ({ networkId: 'preview', indexerUri: 'https://indexer.preview.midnight.network/api/v4/graphql', indexerWsUri: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws', substrateNodeUri: 'https://rpc.preview.midnight.network' }),
+      getProvingProvider: async () => ({}), balanceUnsealedTransaction: fail, submitTransaction: fail, getDustBalance: async () => ({ balance: 0n, cap: 0n }), getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr_preview1' + 'q'.repeat(58) }) }
+    ;(window as unknown as { midnight: unknown }).midnight = { test: { name: 'Test double', rdns: 'test.double', icon: '', apiVersion: '4.1.0', connect: async () => api } }
+  })
+  await page.goto('/demonstration')
+  await expect(page.getByRole('heading', { name: 'Live demonstration' })).toBeVisible()
+  await expect(page.getByText('Submission is disabled in this build.')).toBeVisible()
+  await page.getByLabel('Passphrase', { exact: true }).fill('synthetic passphrase 1')
+  await page.getByLabel('Confirm passphrase').fill('synthetic passphrase 1')
+  await page.getByRole('button', { name: 'Create vault' }).click()
+  await page.getByRole('button', { name: 'Create synthetic scenario' }).click()
+  await expect(page.locator('.badge', { hasText: /^m06b-demo-/ })).toBeVisible()
+  await expect(page.locator('.badge', { hasText: 'Disabled in this build' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Approve demonstration grant' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Balance with wallet and review' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Why submission is blocked' })).toContainText('disabled in this build')
+  await expect(page.locator('tr[data-step="deploy"]')).toContainText('Not started')
+  await expect(page.locator('tr[data-step="cancel"]')).toHaveCount(0)
+})
+
 test('responsive layout: no horizontal overflow and a working mobile menu', async ({ page }) => {
   await mockApi(page)
-  for (const path of ['/', '/auditor', '/auditor/tenders', `/auditor/tenders/${PRIMARY}`, '/buyer', '/buyer/drafts/new', '/supplier', '/supplier/vault', '/demo', '/wallet']) {
+  for (const path of ['/', '/auditor', '/auditor/tenders', `/auditor/tenders/${PRIMARY}`, '/buyer', '/buyer/drafts/new', '/supplier', '/supplier/vault', '/demo', '/demonstration', '/wallet']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     expect(await noHorizontalOverflow(page), path).toBe(true)

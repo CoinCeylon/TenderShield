@@ -4,6 +4,7 @@ import { WalletProvider } from './components/WalletProvider'
 import { AuditorOverview, AuditorTenders } from './pages/auditor'
 import { BuyerHome, DraftTender } from './pages/buyer'
 import { DemoPage } from './pages/demo'
+import { LiveDemonstrationPage } from './pages/demonstration'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/Portal'
 import { SupplierHome, VaultPage } from './pages/supplier'
@@ -23,6 +24,7 @@ export default function App() {
     <Route path="supplier/vault" element={<VaultPage />} />
     <Route path="supplier/tenders/:contract" element={<TenderDetailPage portal="supplier" />} />
     <Route path="demo" element={<DemoPage />} />
+    <Route path="demonstration" element={<LiveDemonstrationPage />} />
     <Route path="wallet" element={<WalletPage />} />
     <Route path="*" element={<NotFound />} />
   </Route></Routes></BrowserRouter></WalletProvider>

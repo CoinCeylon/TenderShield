@@ -13,7 +13,7 @@ export const EXPECTED_NETWORK_ID = 'preview'
 /** Expected public service hosts for Preview; a wallet using others is reported (advisory). */
 export const EXPECTED_HOSTS = { indexer: 'indexer.preview.midnight.network', node: 'rpc.preview.midnight.network' }
 /** Methods this application may call. Anything else on the connector is ignored. */
-export const USED_METHODS = ['getConnectionStatus', 'getConfiguration', 'getProvingProvider', 'balanceUnsealedTransaction', 'submitTransaction', 'getDustBalance'] as const satisfies readonly (keyof WalletConnectedAPI)[]
+export const USED_METHODS = ['getConnectionStatus', 'getConfiguration', 'getProvingProvider', 'balanceUnsealedTransaction', 'submitTransaction', 'getDustBalance', 'getUnshieldedAddress'] as const satisfies readonly (keyof WalletConnectedAPI)[]
 
 export interface InitialApiLike { rdns?: unknown; name?: unknown; icon?: unknown; apiVersion?: unknown; connect?: unknown }
 export interface DiscoveredWallet { key: string; name: string; rdns: string; apiVersion: string; supported: boolean; reason: string | null }
@@ -112,7 +112,7 @@ export interface CapabilityInput {
 export interface CapabilityView { state: WalletCapability; label: string; detail: string; blockers: string[] }
 
 export const TRANSACTION_BUILDER_BLOCKER = 'The browser transaction builder for the procurement contract is not validated in this build.'
-export const SUBMISSION_BLOCKER = 'Public submission of procurement transactions is not authorized in M06-A; preparation and local proving only.'
+export const SUBMISSION_BLOCKER = 'Public submission is not authorized here. Only the owner-approved demonstration tender can be submitted, under a scoped, expiring grant, in a build with demonstration grants enabled.'
 
 export function walletCapability(input: CapabilityInput): CapabilityView {
   const supported = input.wallets.filter(w => w.supported)
@@ -122,7 +122,18 @@ export function walletCapability(input: CapabilityInput): CapabilityView {
   if (input.connection.networkId !== EXPECTED_NETWORK_ID) return { state: 'wrong-network', label: 'Wrong network', detail: `The wallet reports network "${input.connection.networkId.slice(0, 40)}"; TenderShield uses Midnight Preview ("${EXPECTED_NETWORK_ID}").`, blockers: ['Switch the wallet to Midnight Preview.'] }
   if (!input.provingProviderExposed) return { state: 'prover-unavailable', label: 'Wallet prover unavailable', detail: 'The connected wallet does not expose getProvingProvider(); the local proof server can still prove.', blockers: ['Use the local proof server, or a wallet that provides proving.'] }
   if (!input.transactionBuilderValidated) return { state: 'connected', label: 'Connected (read-only)', detail: 'The wallet is connected on Preview, but transaction preparation is not enabled in this build.', blockers: [TRANSACTION_BUILDER_BLOCKER] }
-  return { state: 'ready', label: 'Connected on Preview', detail: 'Transactions can be prepared and proved locally. Balancing and submission stay disabled until public submission is authorized (M06-B).', blockers: [SUBMISSION_BLOCKER] }
+  return { state: 'ready', label: 'Connected on Preview', detail: 'Transactions can be prepared and proved locally. Balancing and submission need a scoped demonstration grant and stay disabled otherwise.', blockers: [SUBMISSION_BLOCKER] }
+}
+
+/**
+ * The wallet account a demonstration grant binds to: connector rdns plus the public unshielded
+ * address. Read only on an explicit user action; it is public information, never a secret.
+ */
+export async function readWalletAccount(session: Pick<WalletSession, 'rdns' | 'api'>): Promise<{ rdns: string; address: string }> {
+  if (typeof session.api.getUnshieldedAddress !== 'function') throw new Error('The wallet does not expose its unshielded address; a demonstration grant cannot be bound to it.')
+  const { unshieldedAddress } = await session.api.getUnshieldedAddress()
+  if (typeof unshieldedAddress !== 'string' || !/^mn_addr_preview1[0-9a-z]{20,}$/.test(unshieldedAddress)) throw new Error('The wallet returned an address that is not a Midnight Preview unshielded address.')
+  return { rdns: session.rdns, address: unshieldedAddress }
 }
 
 /** The browser builder is validated by genuine local proving against the reference ledger (M06-A evidence). */
