@@ -1,6 +1,6 @@
 # TenderShield — Engineering Handoff
 
-## Current project status — 2026-12-09
+## Current project status — 2026-12-10
 
 This section is current. Every section below it is a dated historical checkpoint, preserved as evidence.
 
@@ -12,8 +12,33 @@ This section is current. Every section below it is a dated historical checkpoint
 | M03 Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop by [PR #5](https://github.com/CoinCeylon/TenderShield/pull/5), merge `28092b2`, post-merge CI 48048150267 success. 33 / 33 events anchored on Preprod and VERIFIED. Evidence: [M03_EVIDENCE.md](M03_EVIDENCE.md) |
 | M04 Backend integration, public index, coordination | Accepted 2026-12-08; integrated into develop by [PR #6](https://github.com/CoinCeylon/TenderShield/pull/6), merge `6668af6`, post-merge CI 48058485665 success. Evidence: [M04_EVIDENCE.md](M04_EVIDENCE.md) |
 | M05 Frontend portals, vault, wallet investigation | **Conditionally accepted 2026-12-08** for the implemented application functionality, after the final engineering review; integrated into develop by PR from `feature/m05-frontend-portals` (from `6668af6`). Live wallet integration, browser transaction building and proving, full publication verification, user-initiated Preview operations and independent security/accessibility review are transferred to M06. Evidence: [M05_EVIDENCE.md](M05_EVIDENCE.md); next: [M06_HANDOFF.md](M06_HANDOFF.md) |
-| M06 Integration and security | **M06-A accepted and committed** (`9a99093`, pushed; CI 48267547704 success). **M06-B1 implemented and accepted 2026-12-09, committed on `feature/m06-live-integration`; first public deployment (M06-B2) awaits separate authorization**: global submission flag replaced by a fail-closed, expiring, owner-approved demonstration grant (Preview, one scenario/tender, wallet account, 8 ordered operations, contract bound only after its own verified deployment, build-gated and off by default); Lace balance → inspect → owner confirm → submit → independent observation; uncertain outcomes never resubmitted; reload recovery; new `/demonstration` page. Final transaction safety review done (exact procurement-intent comparison validated on genuine wallet-balanced Preview transactions; expiry only from chain evidence; durable cross-tab re-checks; exact-state binding). Tests: 306 unit + 60 e2e pass; real local proving 2 / 2; EX-01/EX-02 unchanged. **No grant activated, no signature requested, nothing broadcast.** First deploy needs M06-B2 authorization. Evidence: [M06_EVIDENCE.md](M06_EVIDENCE.md) §17–§18 |
+| M06 Integration and security | **Open.** M06-A accepted and committed (`9a99093`, pushed; CI 48267547704 success). M06-B1 (scoped demonstration grant, Lace submission workflow, transaction safety review) accepted 2026-12-09 and committed on `feature/m06-live-integration` (head `b4367bf`). **M06-B2** (first Lace deploy, 2026-12-09) accepted; its tender expired before revocation and is retained as engineering evidence only. **M06-B3 accepted 2026-12-10:** first complete synthetic lifecycle on Midnight Preview through Lace. It comprises 8 canonical finalized transactions, 6 of them proof-bearing, and ends in phase 4 AWARDED to supplier `41b59ae1…4917` at 1,650,000,000 cents. All 8 verifier keys match the pinned manifest, and an independent scan of 1,573 blocks found no other action. Closeout done: default submission-disabled build restored, verifier and claims preserved. **M06-C (index registration and Cardano anchoring of the M06-B3 tender) planned, not authorized.** Evidence: [M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20; plan: [M06C_PLAN.md](M06C_PLAN.md) |
 | M07 Competition submission | Not started. Deadline 2026-12-14 12:00 Asia/Colombo |
+
+**M06-B3 accepted (2026-12-10).** The owner ran the synthetic demonstration lifecycle manually through Lace at `http://m06b3.localhost:5173` under a 4-hour scoped grant. The run covered deploy, revoke, publish, submit, advance, reveal, evaluate and award on contract `b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612` (scenario `m06b-demo-20261210-376cf0`, blocks 476774–478318). The architect accepted it on the basis of the engineer's independent read-only verification against the Preview node and indexer (M06_EVIDENCE.md §20):
+- **Transactions:** 8 canonical, finalized transactions, 6 of them proof-bearing circuit calls, each with exactly the expected action, one DUST fee spend and no token transfer.
+- **Contract state:**
+  - maintenance authority revoked to an empty committee;
+  - one sealed commitment, then a reveal of 1,650,000,000 cents (LKR 16,500,000.00);
+  - final phase 4 AWARDED to supplier `41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917`;
+  - all 8 verifier keys match the pinned manifest.
+- **Independent scan:** a full scan of 1,573 blocks found no other contract action.
+- **Fees:** on-chain declared fees 16.535 tDUST, ledger fees 11.309 tDUST, UI-reported 16.530 tDUST. The 0.005 tDUST discrepancy is **unexplained**.
+- **Experience and warranty:** checked in the reveal circuit but not disclosed, so they cannot be read independently from chain state. Three demonstration-page strings that imply otherwise were found and are listed for a text-only fix (§20.5); application code was not changed.
+- **Server interruption:** the local preview and API servers were stopped by the desktop app at 06:08:12Z (between submit and advance). Advance failed safely with `ArtifactUnavailableError`. The servers were restarted unchanged at 07:41Z and the run completed, with reveal included 5.5 minutes before `revealEnd`.
+- **Closeout:**
+  - a sanitized, paced verifier (`packages/contracts/midnight/src/procurement/m06-lifecycle-verify.mjs`) and public claims and results (`packages/contracts/midnight/evidence/`) are preserved, 21 / 21 checks passing;
+  - the default submission-disabled build is restored and was verified ("Public submission is disabled in this build");
+  - the temporary servers are stopped; browser storage, vaults, backups, database volumes and proving artifacts are untouched.
+
+No Cardano anchor was created, nothing was registered in the public index, and nothing was committed. **M06-C** (end-to-end dual-chain integration of this tender) is planned in [M06C_PLAN.md](M06C_PLAN.md): 4 Preprod anchors (about 0.72 tADA), registration as `LIVE`, and two small source-list changes so that the anchoring and verification tools cover live tenders. It is not authorized.
+
+**Resuming after M06-B3 (engineering state, 2026-12-10):**
+- `feature/m06-live-integration` is at `b4367bf` (equal to its remote), with uncommitted documentation and evidence changes; see `git status`.
+- `apps/web/dist` is the default build (grants disabled).
+- No preview or API process is running. PostgreSQL and the proof server run in Docker.
+- To rerun the verification: `node packages/contracts/midnight/src/procurement/m06-lifecycle-verify.mjs`, at the default pacing only (the Preview load balancer returned HTTP 403 after faster scans on 2026-12-10).
+- The next work is M06-C, which requires separate authorization at each gate in [M06C_PLAN.md](M06C_PLAN.md) §13.
 
 **M05 conditionally accepted (2026-12-08).** The functional frontend in `apps/web` adds:
 - a navy/teal design system and application shell (`Private bids. Transparent decisions.`), with responsive layouts at 1440, 390/375 and 320 px;

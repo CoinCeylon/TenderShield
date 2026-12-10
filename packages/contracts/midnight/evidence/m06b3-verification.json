@@ -1,0 +1,287 @@
+{
+  "verifiedAt": "2026-12-10T08:24:50.765Z",
+  "claims": "packages/contracts/midnight/evidence/m06b3-lifecycle.json",
+  "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+  "checks": [
+    {
+      "name": "step deploy: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 0",
+      "pass": true
+    },
+    {
+      "name": "step revoke: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 0",
+      "pass": true
+    },
+    {
+      "name": "step publish: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 1",
+      "pass": true
+    },
+    {
+      "name": "step submit: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 1",
+      "pass": true
+    },
+    {
+      "name": "step advance: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 2",
+      "pass": true
+    },
+    {
+      "name": "step reveal: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 2",
+      "pass": true
+    },
+    {
+      "name": "step evaluate: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 3",
+      "pass": true
+    },
+    {
+      "name": "step award: one SUCCESS tx, finalized, canonical, expected action, one DUST spend, no token transfer, phase 4",
+      "pass": true
+    },
+    {
+      "name": "fees: declared and ledger totals equal the recorded claims",
+      "pass": true,
+      "detail": {
+        "declaredSpeck": "16534608455667138",
+        "ledgerSpeck": "11308928959709069",
+        "declaredTDust": "16.534608",
+        "ledgerTDust": "11.308929",
+        "uiReportedTDust": "16.530"
+      }
+    },
+    {
+      "name": "proof-bearing transactions: exactly the recorded count",
+      "pass": true,
+      "detail": 6
+    },
+    {
+      "name": "scan: blocks 476774..478318 hold exactly the recorded actions at the contract",
+      "pass": true,
+      "detail": {
+        "from": 476774,
+        "to": 478318,
+        "blocks": 1545,
+        "actions": 8
+      }
+    },
+    {
+      "name": "latest indexed action is the final recorded transaction (nothing after it)",
+      "pass": true,
+      "detail": 478318
+    },
+    {
+      "name": "verifier keys: exactly 8 operations, each equal to the pinned manifest SHA-256",
+      "pass": true
+    },
+    {
+      "name": "maintenance authority: 1 key at deploy, revoked to an empty committee (threshold 1, counter 1)",
+      "pass": true,
+      "detail": {
+        "committee": 0,
+        "threshold": 1,
+        "counter": "1"
+      }
+    },
+    {
+      "name": "rules: equal to the claims and unchanged since deploy",
+      "pass": true
+    },
+    {
+      "name": "deadlines: deploy..submit before S; advance and reveal in [S, R); evaluate and award at or after R",
+      "pass": true
+    },
+    {
+      "name": "registry: exactly the recorded supplier",
+      "pass": true
+    },
+    {
+      "name": "submit: one sealed commitment, slot unrevealed with amount 0",
+      "pass": true
+    },
+    {
+      "name": "reveal: slot revealed with the recorded amount; commitment unchanged",
+      "pass": true
+    },
+    {
+      "name": "evaluate: EVALUATED with the recorded winner and amount",
+      "pass": true
+    },
+    {
+      "name": "final: AWARDED (4) to the recorded supplier at the recorded amount, within budget",
+      "pass": true
+    }
+  ],
+  "steps": [
+    {
+      "operation": "deploy",
+      "height": 476774,
+      "transaction": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+      "blockTime": "2026-12-10T05:40:06.001Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractDeploy",
+      "proofBearing": false,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "11951994414066943",
+      "ledgerFeeSpeck": "9319066057142858",
+      "phase": 0
+    },
+    {
+      "operation": "revoke",
+      "height": 476813,
+      "transaction": "3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d",
+      "blockTime": "2026-12-10T05:44:00.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractUpdate",
+      "proofBearing": false,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "518913937722887",
+      "ledgerFeeSpeck": "175624685714286",
+      "phase": 0,
+      "update": [
+        {
+          "committee": 0,
+          "threshold": 1,
+          "counter": "1"
+        }
+      ]
+    },
+    {
+      "operation": "publish",
+      "height": 476867,
+      "transaction": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+      "blockTime": "2026-12-10T05:49:24.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:publish",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "581315131651542",
+      "ledgerFeeSpeck": "228694171428572",
+      "phase": 1
+    },
+    {
+      "operation": "submit",
+      "height": 476913,
+      "transaction": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+      "blockTime": "2026-12-10T05:54:00.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:submit",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "1015332762652165",
+      "ledgerFeeSpeck": "575391314285715",
+      "phase": 1
+    },
+    {
+      "operation": "advance",
+      "height": 478048,
+      "transaction": "e7685159d99db1e87f31bed894b2bd0ba0f09d50b6c4a3742517357c81a6902d",
+      "blockTime": "2026-12-10T07:47:48.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:advance",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "599296189096215",
+      "ledgerFeeSpeck": "234097600000000",
+      "phase": 2
+    },
+    {
+      "operation": "reveal",
+      "height": 478084,
+      "transaction": "d3c7c821677cac667e9a4449c61d8ce6eba22921d986882aa443dce11d3ff0d7",
+      "blockTime": "2026-12-10T07:51:24.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:reveal",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "610505735967555",
+      "ledgerFeeSpeck": "252049188280494",
+      "phase": 2
+    },
+    {
+      "operation": "evaluate",
+      "height": 478276,
+      "transaction": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+      "blockTime": "2026-12-10T08:10:36.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:evaluate",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "655892168297984",
+      "ledgerFeeSpeck": "279306971428572",
+      "phase": 3
+    },
+    {
+      "operation": "award",
+      "height": 478318,
+      "transaction": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+      "blockTime": "2026-12-10T08:14:48.000Z",
+      "status": "SUCCESS",
+      "finalized": true,
+      "canonical": true,
+      "action": "ContractCall:award",
+      "proofBearing": true,
+      "dustSpends": 1,
+      "dustRegistrations": 0,
+      "unshieldedOffers": 0,
+      "declaredFeeSpeck": "601358116211847",
+      "ledgerFeeSpeck": "244698971428572",
+      "phase": 4
+    }
+  ],
+  "finalizedHeight": 478415,
+  "fees": {
+    "declaredSpeck": "16534608455667138",
+    "ledgerSpeck": "11308928959709069",
+    "declaredTDust": "16.534608",
+    "ledgerTDust": "11.308929",
+    "uiReportedTDust": "16.530"
+  },
+  "scan": {
+    "from": 476774,
+    "to": 478318,
+    "blocks": 1545,
+    "actions": 8
+  },
+  "rules": {
+    "budgetCents": "2000000000",
+    "minExperience": "3",
+    "minWarranty": "2",
+    "submissionEnd": "2026-12-10T07:36:55.000Z",
+    "revealEnd": "2026-12-10T07:56:55.000Z",
+    "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+    "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd"
+  },
+  "outcome": {
+    "phase": 4,
+    "winnerPresent": true,
+    "winner": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+    "winningAmountCents": "1650000000",
+    "winningIndex": "0"
+  },
+  "pass": true
+}

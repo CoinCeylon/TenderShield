@@ -1,12 +1,12 @@
 # M06-A evidence — live browser integration and procurement transaction construction
 
-Branch `feature/m06-live-integration` (from develop `f85278e`). M06-A committed as `9a99093`; M06-B1 accepted by the architect on 2026-12-09 and committed on this branch (first public deployment not yet authorized). Implementation 2026-12-08; final review 2026-12-09 (Asia/Colombo). **No public procurement transaction was submitted and no Cardano anchor was created.** The owner (not the engineer) created a disposable Lace wallet in a separate Chrome profile, validated it against TenderShield, obtained 5,000 tNIGHT from the Preview faucet and registered it for tDUST generation (§15); no recovery phrase, password or key was shared or stored. M06-B1 (§17, 2026-12-09; transaction safety review §18) adds the scoped demonstration grant and the Lace submission workflow, implemented and tested with mock wallets only; no grant activated and nothing broadcast. Everything below is either a genuine local result or a genuine read-only observation of public Midnight Preview data, labelled as such.
+Branch `feature/m06-live-integration` (from develop `f85278e`). M06-A committed as `9a99093`; M06-B1 accepted by the architect on 2026-12-09 and committed on this branch. M06-B2, the first public deployment, was performed by the owner through Lace on 2026-12-09, independently verified and accepted; its tender expired before revocation (§19). M06-B3, the first complete synthetic lifecycle (deploy through award, 8 transactions), was performed by the owner through Lace on 2026-12-10, independently verified and **accepted by the architect on 2026-12-10** (§20); the overall M06 milestone remains open. Implementation 2026-12-08; final review 2026-12-09 (Asia/Colombo). **The only public procurement transactions submitted are the M06-B2 deploy (§19) and the eight M06-B3 lifecycle transactions (§20), all on Midnight Preview with synthetic data; no Cardano anchor was created and neither tender is registered in the public index.** The owner (not the engineer) created a disposable Lace wallet in a separate Chrome profile, validated it against TenderShield, obtained 5,000 tNIGHT from the Preview faucet and registered it for tDUST generation (§15); no recovery phrase, password or key was shared or stored. M06-B1 (§17, 2026-12-09; transaction safety review §18) adds the scoped demonstration grant and the Lace submission workflow, implemented and tested with mock wallets only; no grant activated and nothing broadcast. Everything below is either a genuine local result or a genuine read-only observation of public Midnight Preview data, labelled as such.
 
 ## 1. Summary
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Wallet compatibility layer | Implemented against `@midnightntwrk/dapp-connector-api` 4.1.0. **Validated by the owner with the official Lace wallet** (`io.lace.wallet`, connector `4.1.0-canary.20260819082604-3b622cb`, Preview, all six methods present). Balancing, signing and submission through Lace remain untested (not authorized). | `apps/web/src/lib/wallet.ts`, `wallet.test.ts`, e2e wallet tests |
+| Wallet compatibility layer | Implemented against `@midnightntwrk/dapp-connector-api` 4.1.0. **Validated by the owner with the official Lace wallet** (`io.lace.wallet`, connector `4.1.0-canary.20260819082604-3b622cb`, Preview, all six methods present). Balancing, signing and submission through Lace were first observed on the M06-B2 deploy (§19), and for all eight lifecycle operations on M06-B3 (§20). | `apps/web/src/lib/wallet.ts`, `wallet.test.ts`, e2e wallet tests |
 | Public artifact trust chain | Pinned manifest (SHA-256 `a0edb75d…a4d6bd`) of the M02 compiler output; every artifact verified before use; fail closed | `scripts/m06-artifacts.mjs`, `lib/midnight/artifacts.ts` (+12 tests) |
 | Browser computation | Identity, nonce, v2 commitment through the generated Compact module only; 5 identities + 11 commitments identical to the Node reference, in Node tests **and in the browser** | `lib/midnight/procurement.ts`, `selftest.ts`, `fixtures/procurement-golden-vectors.json` |
 | Transaction builder | All 10 operations constructed and applied to a reference ledger. The 8 circuit calls carry genuine zero-knowledge proofs (exactly one prover request each, counted); deploy and maintenance revocation carry none | `procurement.ts`, `rehearsal.ts`, `proving.integration.test.ts` |
@@ -616,3 +616,269 @@ The phase checked by the grant is therefore the phase of the exact on-chain stat
 4. Protection against duplicate attempts is per browser profile (§18.3).
 5. Deadline checks use the device clock with margins. The TTL cap makes late submit and reveal transactions drop unincluded, while early advance, reveal or evaluate is prevented only by the 60 s margin.
 6. EX-01 and EX-02 are unchanged.
+
+## 19. M06-B2 — first genuine Lace deployment (accepted; tender expired before revocation)
+
+**Scope of this evidence.** On 2026-12-09 the owner deployed the TenderShield procurement contract to Midnight Preview manually through Lace, under a scoped demonstration grant. This was the authorized M06-B2 checkpoint, which covered the deploy only. **It is not a completed procurement lifecycle.** Revoke, publish, submit, advance, reveal, evaluate and award were never prepared for broadcast or submitted. The tender's immutable deadlines and the grant then expired unused. No Cardano anchor was created and the tender is not registered in the public index.
+
+### 19.1 Deployment facts
+
+| Item | Value |
+| --- | --- |
+| Scenario | `m06b-demo-20261209-a4562b` (synthetic; schedule 120 / 20 min) |
+| Contract address | `e1e21db07e0dac7a392bbd3f6f6ff4faceddd2ade698b1639eec897f1f58cd47` |
+| Deploy transaction | `5f2094ce32b1a6ddf0705d2433bc0e8f00e9100c45914ff6663ed57598c3825e`, result SUCCESS |
+| Block | 466492, hash `ad5904c3ebd9bed82045c67663585391d5a353d878d87c4f56754c3da7121f39`, timestamp 2026-12-09T12:30:06Z |
+| T0 (deploy prepared) | 2026-12-09T12:22:13Z |
+| Immutable deadlines | `submissionEnd` 2026-12-09T14:22:13Z; `revealEnd` 2026-12-09T14:42:13Z |
+| TenderShield observation | "Finalized (observed)", deployment verified at level `deployment`, phase 0, grant bound to the contract (2026-12-09T12:30:45.547Z, owner-reported) |
+| Fees | Estimate 9.193 tDUST (unbalanced); ledger fee at inclusion 9.319 tDUST (indexer `fee` 9319066057142858 SPECK); paid by Lace (`DustSpend.vFee`) 11.965 tDUST; limit 22.040 tDUST |
+
+### 19.2 Independent read-only verification
+
+The engineer ran a script against the public Preview indexer (v4 GraphQL) and node RPC. It used `@midnightntwrk/ledger-v9` and the generated contract module directly, not the page's own verifier. It sent no transaction and read no browser storage. It ran on 2026-12-09 at 12:34:16Z, and again on 2026-12-10 at 04:27:29Z, after both deadlines. Every check passed both times:
+
+- **Inclusion:**
+  - exactly one indexed transaction with the hash, result SUCCESS, block 466492;
+  - finalized on the node (finalized head 466531 on the first run and 476045 on the second);
+  - the node's canonical hash at 466492 equals the indexer's.
+- **Raw bytes:**
+  - the deserialized transaction reproduces the hash and both identifiers;
+  - segment 1 has exactly one action, a `ContractDeploy` at the address, with no DUST actions or token offers;
+  - segment 2 is the wallet's fee intent: one DUST spend, no registration;
+  - no unshielded offers and no shielded (Zswap) offer.
+- **Contract state:**
+  - the latest indexed action at the address is still the deploy, and the state bytes equal the deploy's initial state;
+  - there are exactly 8 operations (advance, award, cancel, evaluate, noAward, publish, reveal, submit);
+  - every verifier key is byte-equal to `apps/web/src/contract/verifier-keys/*.verifier` and to its manifest SHA-256.
+- **Maintenance authority:** 1 key, threshold 1, counter 0, so it is **not revoked**. Chain data alone cannot show that this key is the one in the owner's vault. The revoke construction checks that, and the ledger would verify the signature.
+- **Rules:**
+  - phase 0 (DRAFT); budget 2,000,000,000 cents; minimum experience 3, minimum warranty 2;
+  - deadlines as in §19.1, with a 20-minute reveal window;
+  - one registered synthetic supplier (`TS-DEMO-SUPPLIER-A`, `synthetic-demo-attestation-a`, ceilings 10 / 5);
+  - `nextIndex` 0, no winner.
+- **Fee:**
+  - the declared DUST fee (11.965) covers the ledger fee at the inclusion block's parameters (9.319) and is within the 22.040 limit;
+  - Lace paid about 2.646 tDUST (about 28 %) above the ledger fee.
+
+### 19.3 Compatibility questions settled (§17.7)
+
+1. Lace balanced and submitted the deploy, the largest transaction (8 verifier keys). The owner reported one Lace proving/signing prompt with password confirmation.
+2. `getUnshieldedAddress` is available: the grant's wallet-account binding succeeded.
+3. Lace balanced exactly as the Midnight wallet SDK does (§18.1): the procurement intent was left untouched and a separate fee intent carried one DUST spend. The exact procurement-intent comparison accepted it.
+4. The overhead is about 2.6 tDUST above the ledger fee for the deploy, well within the limit. Overheads for the other operations are still unobserved.
+5. The node accepted the deploy at this size.
+6. Web Locks: not observed separately; the submission completed through the locked path.
+
+The revoke step (an empty-committee `ReplaceAuthority` with no proof) and the seven circuit calls were unobserved with Lace at M06-B2; M06-B3 observed all of them (§20.4).
+
+### 19.4 Expiry and status (2026-12-10)
+
+The deployed contract remains on Preview as genuine M06-B2 engineering evidence: deployed and verified, never revoked, never published.
+- `submissionEnd` passed on 2026-12-09 at 14:22:13Z without revocation or publication.
+- The contract still has its maintenance authority. Its rules are therefore not yet immutable in the M04/M05 sense, though nobody intends to use that key again.
+- `publish` and `submit` require block time before `submissionEnd`, so this tender can never open or receive bids.
+- The page's own timing checks already refuse to prepare revoke or publish for it (`timingProblems`).
+- **No further transaction will be sent to it.**
+
+The owner's grant for this scenario has also expired. A new demonstration (M06-B3) needs a new synthetic scenario, a new deploy with new deadlines, and a new owner-approved grant.
+
+### 19.5 Vault passphrase loss and recovery for M06-B3 (2026-12-10)
+
+**Event.** The owner forgot the passphrase of the encrypted vault at `http://127.0.0.1:5173`, which holds the M06-B2 scenario's buyer and supplier identities and its maintenance key. No copy was saved. The vault has no recovery path by design (PBKDF2-SHA-256 with 600,000 iterations and AES-GCM). Nothing was decrypted, weakened or bypassed. Only the M06-B2 tender is affected; it is expired and needs no further transactions (§19.4).
+
+**Recovery (no code change, nothing deleted):**
+1. **Unresolved attempts:** a read-only check of the old site's storage found the deploy finalized, the other seven steps `idle` and no transaction journal. The chain showed only the deploy at the contract (re-verified at 04:27Z, 04:46Z and 05:31Z).
+2. **Export of the old vault:** done without the passphrase.
+   - Chrome's console paste protection blocked a console snippet, so the engineer served a temporary read-only page at the same address from the ignored build output (`apps/web/dist/local-vault-export.{html,js}`). It made no network requests and was never part of the source tree.
+   - It refused to run when no vault existed (so it could not create an empty one) and opened the database without an upgrade.
+   - It exported the vault metadata, the 3 encrypted records (buyer identity, supplier identity, maintenance key) and the public `tendershield.*` browser records (scenario `m06b-demo-20261209-a4562b`), with a SHA-256 of the file.
+   - It was tested on a throwaway address first, matching the source exactly and leaving it unchanged. It was deleted after use.
+   - The owner keeps the export offline. It can be restored only into a site with no TenderShield vault and is usable only with the original passphrase.
+3. **Old site preserved:** the original vault and scenario record at `127.0.0.1:5173` were left untouched. Browsers keep storage per address (scheme, host and port), so if the passphrase is remembered the old vault opens there as before. That site is not to be used for further demonstration submissions.
+4. **New site:** M06-B3 runs at `http://m06b3.localhost:5173`, the same preview server and the same build (`b4367bf`, grants enabled).
+   - Chrome resolves `*.localhost` to the loopback address and treats it as a secure context, so Web Crypto and Web Locks work.
+   - It reaches the API, the local prover (`/proof-server`) and the contract artifacts (`/zk/procurement`) through the same proxies.
+   - The submission lock and the scenario-replacement guard (§18.3) apply per site. The old site has no unresolved attempt, so the two sites cannot hold competing attempts.
+5. **Wallet funding:** Lace holds the funds in the extension, so they were unaffected. The owner connected the existing Lace account to the new site, after Lace's own authorization prompt.
+
+**Owner-reported readiness at the new site:**
+- Lace Midnight account #0 on Preview, all 7 connector methods present, funding address unchanged, 5,336.040 tDUST available.
+- Local prover available (9.0.2); API connected.
+- New vault created, its passphrase saved by the owner, and an encrypted backup exported (2,142 bytes).
+- New scenario `m06b-demo-20261210-376cf0` with windows of 120 and 20 minutes.
+- No grant approved, no deploy prepared, no deadline started, nothing broadcast.
+
+**Engineer checks (2026-12-10 05:31Z):**
+- `feature/m06-live-integration` is at `b4367bf`, equal to its remote. The served build dates from that commit, and its grant gate is compiled enabled.
+- `127.0.0.1:5173` and `m06b3.localhost:5173` both serve the app and the API, and the database is connected.
+- Proof server 9.0.2 is up (about 1.1 GiB in use); PostgreSQL is healthy.
+- Preview node and indexer are reachable. The latest indexed block (476682, 05:30:54Z) was 18 s behind the local clock, well inside the 300 s skew allowance.
+- About 6.8 GiB of disk is free, which is enough: proving uses memory, not disk.
+
+## 20. M06-B3 — first complete synthetic lifecycle through Lace (accepted 2026-12-10)
+
+**Scope of this evidence.** On 2026-12-10 the owner ran the full demonstration lifecycle manually through Lace at `http://m06b3.localhost:5173` (§19.5), under a scoped 4-hour demonstration grant: deploy, revoke, publish, submit, advance, reveal, evaluate and award. Every amount, identity and attestation is **synthetic**, and everything ran on Midnight Preview, a test network. It is a genuine on-chain run of the procurement contract, not a real procurement. No Cardano anchor was created, the tender is not registered in the public index, and the backend decided nothing.
+
+**Architect decision (2026-12-10):** M06-B3 live Midnight procurement execution is **accepted** on the basis of the independent verification below. The overall M06 milestone remains open; M06-C (dual-chain integration of this tender) is planned in [M06C_PLAN.md](M06C_PLAN.md) and not authorized.
+
+### 20.1 Run facts
+
+| Item | Value |
+| --- | --- |
+| Scenario | `m06b-demo-20261210-376cf0` (synthetic; schedule 120 / 20 min) |
+| Contract address | `b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612` |
+| Tender / buyer identity | `6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd` / `e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077` |
+| Supplier identity | `41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917` (`TS-DEMO-SUPPLIER-A`) |
+| Immutable deadlines | `submissionEnd` (S) 2026-12-10T07:36:55Z; `revealEnd` (R) 2026-12-10T07:56:55Z (T0 = 05:36:55Z) |
+| TenderShield final observation | verified, level `published`, phase 4 (AWARDED), 2026-12-10T08:15:59.879Z (owner-reported) |
+| Fees | on-chain declared DUST fees (`DustSpend.vFee`, paid by Lace) 16.535 tDUST in total; ledger fees at the inclusion blocks' parameters 11.309 tDUST; fee total reported by the TenderShield UI 16.530 tDUST |
+
+| # | Step | Block | Block time (UTC) | vs deadline | Transaction | Paid / ledger fee (tDUST) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Deploy | 476774 | 05:40:06 | S − 116.8 min | `de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73` | 11.952 / 9.319 |
+| 2 | Revoke (`ReplaceAuthority`) | 476813 | 05:44:00 | S − 112.9 min | `3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d` | 0.519 / 0.176 |
+| 3 | Publish | 476867 | 05:49:24 | S − 107.5 min | `ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d` | 0.581 / 0.229 |
+| 4 | Submit (sealed bid) | 476913 | 05:54:00 | S − 102.9 min | `4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5` | 1.015 / 0.575 |
+| 5 | Advance | 478048 | 07:47:48 | S + 10.9 min | `e7685159d99db1e87f31bed894b2bd0ba0f09d50b6c4a3742517357c81a6902d` | 0.599 / 0.234 |
+| 6 | Reveal | 478084 | 07:51:24 | R − 5.5 min | `d3c7c821677cac667e9a4449c61d8ce6eba22921d986882aa443dce11d3ff0d7` | 0.611 / 0.252 |
+| 7 | Evaluate | 478276 | 08:10:36 | R + 13.7 min | `da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7` | 0.656 / 0.279 |
+| 8 | Award | 478318 | 08:14:48 | R + 17.9 min | `20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc` | 0.601 / 0.245 |
+
+The owner reported only block heights. The engineer identified the transactions from the chain.
+
+The chain carries **eight canonical, finalized transactions**. **Six are proof-bearing** procurement circuit calls (publish, submit, advance, reveal, evaluate, award). The other two carry no zero-knowledge proof: the deploy, and the signed maintenance update that revokes the authority.
+
+**Fee discrepancy (unexplained).** The UI reported 16.530 tDUST. The sum of the on-chain declared DUST spends is 16.534608 tDUST, about 0.0046 tDUST more. The cause has not been determined, and no explanation is asserted here. The on-chain figure is the authoritative record of what was declared.
+
+### 20.2 Independent read-only verification (2026-12-10 08:18:04Z)
+
+The engineer ran a script against the public Preview indexer (v4 GraphQL) and node RPC, as in §19.2. It used `@midnightntwrk/ledger-v9` and the generated contract module directly, not the page's own verifier. It sent no transaction and read no browser storage. Node finalized head at the time: 478346. Every check passed:
+
+- **Per transaction (all 8):**
+  - exactly one transaction in the block acts on the contract, with result SUCCESS;
+  - the block is finalized on the node, and the node's canonical block hash equals the indexer's;
+  - the deserialized raw transaction reproduces the hash and has exactly one contract action, of the expected kind and entry point (`ContractDeploy`, `ContractUpdate`, then `ContractCall` publish, submit, advance, reveal, evaluate, award), matching the indexer;
+  - the procurement intent carries no DUST action or token offer; the wallet's separate fee intent has exactly one DUST spend and no registration;
+  - no unshielded offer and no shielded (Zswap) offer, so no token moved;
+  - the declared DUST fee covers the ledger fee at the inclusion block's parameters;
+  - the phase after each step is as expected: 0, 0, 1, 1, 2, 2, 3, 4.
+- **No other actions:** a full independent block-by-block scan of 476774–478346 (1,573 blocks) found exactly these 8 contract actions at the address and no others. The latest indexed action is the award.
+- **Verifier keys:** exactly 8 operations; all eight on-chain verifier keys match the pinned manifest SHA-256.
+- **Maintenance authority:** the deploy state had 1 key with counter 0. The revoke was a single `ReplaceAuthority` to an empty committee, and the final state has 0 keys, threshold 1 and counter 1. **Revoked:** no key can change the contract any more, so the rules and verifier keys are now immutable.
+- **Rules and deadlines:** budget 2,000,000,000 cents, minimum experience 3 and minimum warranty 2, with the deadlines in §20.1. They are identical in the deploy state and the final state. Deploy, revoke, publish and submit were included before S; advance and reveal in [S, R); evaluate and award after R.
+- **Registry:** one registered supplier, the expected identity (`TS-DEMO-SUPPLIER-A`).
+- **Sealed commitment:**
+  - after submit, there was exactly one commitment for the supplier, `f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59`, and one slot (index 0) marked unrevealed with amount 0;
+  - no bid value was public before reveal.
+- **Reveal:**
+  - after reveal, slot 0 was revealed with amount **1,650,000,000 cents (LKR 16,500,000.00)**, and the commitment was unchanged;
+  - the ledger accepted the reveal proof against the on-chain `reveal` verifier key;
+  - experience and warranty are checked in the reveal circuit but are **not independently readable from on-chain state**:
+    - `reveal` (`procurement.compact`) passes them to the commitment check and to the minimum and ceiling assertions, but discloses only the supplier identity and `disclose(a)`, the amount;
+    - a successful reveal therefore shows only that the hidden values satisfy minimum experience 3 ≤ e ≤ ceiling 10 and minimum warranty 2 ≤ w ≤ ceiling 5;
+    - the exact synthetic values (4 / 2) are known only from the scenario definition and the owner's vault.
+- **Outcome:** phase 4 (AWARDED), winner present and equal to the expected supplier, winning amount 1,650,000,000 cents, winning index 0, within budget.
+  - The evaluate state (phase 3) already carried the same winner and amount.
+  - The outcome was decided by the contract on Midnight. PostgreSQL and the API took no part.
+
+### 20.3 Temporary server interruption during the run (recovered)
+
+- **What happened:**
+  - Between submit (05:54Z) and advance, the local `vite preview` server (port 5173) and the API (port 4000) stopped. The page was still open, so the app kept running in the browser.
+  - When the owner prepared Advance, the browser could not fetch `keys/advance.prover`, and the page failed safely with `ArtifactUnavailableError`.
+  - Nothing was broadcast, and the contract stayed OPEN (phase 1).
+  - **Cause (established at closeout):** both servers ran as preview processes of the engineer's Claude desktop session. The app's process log records both as "stopped by the app" at **2026-12-10T06:08:12Z**, after submit and about 1 h 29 min before S; the preview log shows termination by `SIGTERM`. The app did not record what triggered the stop. The restarted pair was stopped the same way at 08:14:56Z, 8 s after the award block (08:14:48Z), so it did not affect the run.
+- **Diagnosis (07:41:30Z):**
+  - nothing was listening on 5173 or 4000;
+  - all 24 compiled artifacts in `packages/contracts/midnight/generated/procurement/` matched the tracked manifest (`apps/web/src/contract/artifact-manifest.json`) by size and SHA-256, so no artifact was missing or altered;
+  - the proof server (Docker, port 6300) was still running.
+- **Recovery:**
+  - The engineer restarted both servers from the same launch configurations. Nothing changed in the code, the build (`b4367bf`, grants enabled), the configuration, the artifacts or the browser storage.
+  - By 07:41:56Z the artifacts for advance, reveal, evaluate and award were served at `m06b3.localhost:5173`; the API reported its database connected and the proxied prover answered.
+  - The browser still checked every artifact against the manifest. The owner retried Advance in the same tab without reloading.
+- **Impact:**
+  - Advance was included at S + 10.9 min instead of shortly after S + 1 min.
+  - Reveal was included at R − 5.5 min (07:51:24Z), about 3.5 minutes before the page's own submit cut-off at R − 2 min. The safety margins held, but the reveal window was much tighter than planned.
+- **Lesson for future runs:**
+  - Check that the preview server and API are listening (for example by fetching one artifact) immediately before Advance and before Reveal.
+  - A process supervisor, or a readiness check on the page, would make the run less dependent on the engineer's session. That is a proposed improvement, not implemented.
+
+### 20.4 Compatibility observations (Lace)
+
+- **Every operation went through Lace:**
+  - the proof-less maintenance update (revoke) and all seven circuit calls were balanced, signed and submitted;
+  - each was finalized on the first submission, with no uncertain or failed attempt reported.
+- **Balancing:** as on the deploy (§19.3), Lace left the procurement intent unchanged and added a separate fee intent with one DUST spend.
+- **Fee overhead:** about 0.34–0.44 tDUST above the ledger fee for each circuit call and for revoke, and 2.63 tDUST for the deploy. In total Lace paid 5.226 tDUST (46 %) above the ledger fees. The page enforced each operation's limit (`feesWithMargin(3)·2 + 1 tDUST`) before submission. The independent verification does not recompute those limits.
+
+### 20.5 Privacy-wording review: experience and warranty (closeout, 2026-12-10)
+
+**Ground truth:**
+- In `procurement.compact`, `submit` publishes only the supplier identity and the commitment.
+- `reveal` takes experience and warranty as witnesses and uses them in the commitment check and the minimum and ceiling assertions, but discloses only the identity and the amount (`disclose(a)`).
+- Exact experience and warranty values are therefore **never public**, before or after reveal. A successful reveal shows only that they lie within the published bounds.
+
+This matches REQUIREMENTS.md, M02_ENGINEERING_CONTRACT.md and M02_HANDOFF.md ("exact private claims … stay private"), the M04 and M03 handoffs, and the Guided demo page (`demo.tsx`: "checked the private claims in-circuit").
+
+**Contradictory statements found (application code not changed, as instructed):**
+
+| # | Location | Text | Problem |
+| --- | --- | --- | --- |
+| P1 | `apps/web/src/lib/midnight/demonstration.ts:355` (submit review panel) | "Amount, experience, warranty — stay private until reveal" | Implies experience and warranty become public at reveal. Only the amount does. |
+| P2 | `apps/web/src/lib/midnight/demonstration.ts:356` (reveal review panel) | "Revealed experience / warranty — 4 / 2 years", next to "Revealed amount (becomes public)" | Presents experience and warranty as revealed. They are proven in range but not disclosed. |
+| P3 | `apps/web/src/pages/demonstration.tsx:202` (scenario summary) | "LKR 16,500,000.00, experience 4, warranty 2 (private until reveal)" | Same implication as P1. |
+| P4 | Engineer's chat instructions to the owner before the M06-B3 run (not in the repository) | "the amount … and experience/warranty 4/2 become public" | Incorrect. Superseded by this section. |
+
+**Proposed text-only fix (M06-C change C3):**
+- P1: "Amount stays private until reveal; experience and warranty stay private (proven in range at reveal)".
+- P2: "Experience / warranty (private; proven within the published minimums and ceilings) — 4 / 2 years".
+- P3: "(amount private until reveal; experience and warranty never disclosed)".
+
+No privacy leak follows from the wording: the chain data confirms that the values are absent (§20.2).
+
+### 20.6 Reproducible verification evidence (closeout)
+
+The temporary verification scripts were reviewed and replaced by a tracked, sanitized version that follows the M02 conventions.
+
+| File | Content |
+| --- | --- |
+| `packages/contracts/midnight/src/procurement/m06-lifecycle-verify.mjs` | Read-only verifier (claims-driven; exit 0 only when every check passes; `--out`, `--skip-scan`). It combines the earlier per-step verifier and the block scan. The scan now uses the indexer's per-block contract-action query and paces requests like `audit-source.mjs`. |
+| `packages/contracts/midnight/evidence/m06b3-lifecycle.json` | Public claims: contract, scenario, supplier, commitment, rules, 8 steps (height, transaction, kind, entry point, phase), 6 proof-bearing transactions, exact fee totals in SPECK, and the UI-reported total. |
+| `packages/contracts/midnight/evidence/m06b3-verification.json` | Recorded result of 2026-12-10T08:24:50Z, finalized head 478415: **21 / 21 checks pass**; scan from deploy to award (476774–478318, 1,545 blocks) holding exactly the 8 actions, plus the latest action is still the award. |
+| `packages/contracts/midnight/src/procurement/README.md` | Execution instructions, prerequisites, checks and limitations. |
+
+**Sanitization:** the files contain public chain data only. No wallet, seed, key, passphrase, vault record, browser storage, `.env` value or machine-specific path. The output's `claims` field is repository-relative. ESLint passes.
+
+**Differences from the original scripts:**
+- The original scan covered 1,573 blocks to the then finalized head (§20.2). The tracked scan covers deploy to award and checks the latest action separately.
+- After the recorded run, request pacing (300 ms, 3 workers, exponential backoff) was added, because the earlier 16-way scans were followed by HTTP 403 responses from the Preview load balancer.
+- The checks are unchanged.
+
+### 20.7 Live environment closeout (2026-12-10)
+
+- **Preserved, untouched:**
+  - the demonstration state and encrypted vault records at `m06b3.localhost:5173`, and the M06-B2 vault at `127.0.0.1:5173`, in the owner's Chrome;
+  - the owner's encrypted backups;
+  - the database volume `tendershield_postgres_data`;
+  - the proving artifacts under `packages/contracts/midnight/generated/`;
+  - the M03 anchor journal.
+- **Default build restored:**
+  - `pnpm --filter @tendershield/web build` without `VITE_TENDERSHIELD_SUBMISSION_GRANTS` (absent from the shell, `.env` and `.env.example`).
+  - The compiled gate is `W0(n=YC?.VITE_TENDERSHIELD_SUBMISSION_GRANTS){return n===GC}` with `YC={}`, which is always false, and the bundle is `index-B3jVYbWf.js`. The grant-enabled bundle `index-Bwjg5XVB.js` is gone from `dist`.
+- **Verified unavailable:**
+  - A temporary `vite preview` served the new bundle to both hosts.
+  - `/demonstration` displayed "Public submission is disabled in this build."
+  - `grant.test.ts` passed 15 / 15.
+- **Stopped:**
+  - the temporary preview was stopped after the check; the earlier preview and API processes had already been stopped by the app at 08:14:56Z;
+  - nothing listens on 5173 or 4000.
+  - PostgreSQL (5433) and the proof server (6300) still run in Docker, unchanged.
+
+### 20.8 Status
+
+M06-B3 is a verified, complete synthetic lifecycle on Midnight Preview, accepted by the architect on 2026-12-10. The overall M06 milestone remains open.
+
+- **Closeout done** (documentation, verification evidence, default build restored): STATUS.md, HANDOFF.md and this file are updated, and nothing is committed.
+- **Next:** M06-C (index registration, Cardano anchors, live-source verification and the privacy-wording fix), planned in [M06C_PLAN.md](M06C_PLAN.md) and **not authorized**.
+- The M06-B2 contract (§19) is unchanged. No further transaction will be sent to either contract.
