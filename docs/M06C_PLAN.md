@@ -1,6 +1,6 @@
 # M06-C plan — end-to-end dual-chain integration of the M06-B3 tender
 
-Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Step 1 (C1–C3) was implemented and accepted on 2026-12-10 (§8.1); Step 2 (commit, push, CI) is authorized; Steps 3–8 are not authorized and have not been executed.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it. The only network access was read-only.
+Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Step 1 (C1–C3) and Step 2 (commit, push, CI) were accepted on 2026-12-10 (§8.1); the Step 3 registration dry run was accepted ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10); Step 4 made and validated the recovery backup and halted before registration (accepted, §21.11); Step 4A added the registration evidence pin (§21.12), and the pinned registration has not been run. Steps 5–8 are not authorized and have not been executed.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it. The only network access was read-only.
 
 ## 1. Goal
 
@@ -82,7 +82,7 @@ Each payload, digest and idempotency key is deterministic from public chain data
 
 **Registration:**
 1. `pnpm index:register --contract b16b5e16… --deploy-tx de3cfc8b… --scenario m06b3 --label "M06-B3 live synthetic demonstration (2026-12-10)"`. This is a dry run: review the snapshot in `tmp/m06/registrations/` (8 actions, 4 events, phase AWARDED).
-2. With approval, add `--apply`. It imports as `evidenceClass: LIVE` and `observationKind: LIVE`; recorded tenders are never relabelled (already enforced).
+2. With approval, add `--apply` **and the evidence pin** `--expect <accepted Step 3 report> --expect-sha256 <its SHA-256>` (M06-C Step 4A; `--apply` is refused without it). The fresh collection must then form a complete terminal chain and equal the accepted report in every deterministic field, or nothing is imported ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.12). It imports as `evidenceClass: LIVE` and `observationKind: LIVE`; recorded tenders are never relabelled (already enforced).
 
 **Order:** register before anchoring (anchors carry the Cardano facts, the tender row carries the Midnight facts). After anchoring, a snapshot or verification run brings the anchors into `CardanoAnchor`, as in M03/M04.
 
@@ -196,7 +196,7 @@ Provider access returned on 2026-12-10: a single paced, read-only collection of 
 | 1 | C1–C3 plus tests; local regression | Approval to modify code |
 | 2 | Commit and push on `feature/m06-live-integration`, CI green | Approval to commit and push |
 | 3 | `index:register` dry run; review | — (read-only) |
-| 4 | `pg_dump` recovery point, then `index:register --apply` | Approval to mutate the index |
+| 4 | `pg_dump` recovery point, then `index:register --apply --expect … --expect-sha256 …` (pinned to the accepted Step 3 report; Step 4A) | Approval to mutate the index |
 | 5 | Anchor `plan`, then `preflight` (no submit); review keys, digests and fee | — (read-only and local signing) |
 | 6 | Anchor `run --scenario m06b3 --limit 4`, then `track` to k = 10 | **Approval for 4 Preprod transactions** within the §6 budget |
 | 7 | `evidence:snapshot` / `verify:refresh` (fresh), auditor run, lifecycle verifier, portal e2e and screenshots | — (read-only) |

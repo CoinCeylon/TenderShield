@@ -1113,3 +1113,319 @@ The disclosure facts come from `procurement.compact`:
 - the fee discrepancy (§20.1);
 - EX-01 and EX-02 (unchanged);
 - the four derived M06-B3 audit events, which are **not Cardano-verified** (§21.7).
+
+### 21.10 Step 2 accepted; Step 3 registration dry run (2026-12-10)
+
+**Step 2 accepted:**
+- Fix commit `d7daea9b723a9a7232e43d25afa13dcea4b47dfe` (fix: defer Midnight collector loading until audit collection).
+- [CI run 48557192223](https://github.com/CoinCeylon/TenderShield/actions/runs/48557192223) on exactly that commit passed every step: install, migrate, typecheck, lint, unit tests, build, `db:check`, integration, Playwright install and e2e.
+- The architect independently verified the commit, the regression tests, the run and the branch heads, and accepted Step 2.
+- The earlier failure (run 48553355565, §21.9) remains on record.
+
+**Step 3 baseline (all confirmed before the run):**
+- Branch at `d7daea9`, equal to its remote; clean working tree.
+- All 18 baseline evidence files byte-identical.
+- Public index: 4 tenders, 60 actions, 33 events, 34 anchors. Each of the 12 tables' full content was fingerprinted (an md5 over all ordered rows), not only counted.
+- Generated Compact artifacts: 28 / 28 files match `artifact-manifest.json`. That covers the source, the contract module, the declarations, the contract info, and the prover, verifier and zkir files for all 8 circuits.
+- Grants disabled: no `VITE_` variable in `.env`; the build's gate compares an empty environment object.
+
+**Provider preflight (13:47:45Z):** 3 sequential node RPC calls and 1 indexer query, through the repository's `requestJson` (bounded retries, `Retry-After`).
+- Node: chain "Midnight Preview", finalized height 481639.
+- Indexer: latest block 481639.
+- No HTTP 403 or 429.
+
+**Command (exit 0):**
+
+    pnpm index:register --contract b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612 --deploy-tx de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73 --scenario m06b3
+
+- Ran 13:47:52–13:55:49Z, with no `--apply` and no `--cache`.
+- Scan: fresh, blocks 476774–478318, 1,545 fetched, 0 cache hits, 0 written.
+- Collected at finalized height **481641**, above the expected minimum of 478777.
+- Log: `verified; nothing imported`.
+
+**Report:** `tmp/m06/registrations/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612-2026-12-10T13-55-49-581Z.json`
+- Git-ignored; 16,049 bytes.
+- SHA-256 `23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9`.
+- The two earlier registration reports in that folder (2026-12-08) are untouched.
+
+**Independent acceptance check: 34 / 34**, comparing the report with `m06b3-lifecycle.json`, the approved live source and the Step 1 derivation. No discrepancy was found.
+
+**The 8 actions.** Every one is SUCCESS, raw-verified, state-bound, in a finalized canonical block, with strictly increasing heights:
+
+| # | Operation | Block | Transaction | Phase after |
+| --- | --- | --- | --- | --- |
+| 0 | ContractDeploy | 476774 | `de3cfc8b…9a73` | 0 DRAFT |
+| 1 | ContractUpdate (maintenance revoked) | 476813 | `3337d104…6a8d` | 0 DRAFT |
+| 2 | publish | 476867 | `ca1f3ecc…558d` | 1 OPEN |
+| 3 | submit | 476913 | `4169aa1e…e8d5` | 1 OPEN |
+| 4 | advance | 478048 | `e7685159…902d` | 2 REVEAL |
+| 5 | reveal | 478084 | `d3c7c821…f0d7` | 2 REVEAL |
+| 6 | evaluate | 478276 | `da2b5da1…f5d7` | 3 EVALUATED |
+| 7 | award | 478318 | `20d8348c…73cc` | 4 AWARDED |
+
+**How each property was established:**
+- **Phases:** the collector asserts each operation's decoded on-chain post-state phase; the progression is 0,0,1,1,2,2,3,4.
+- **Verifier keys:** the collector compares the deployed operations' verifier keys with the locked keys, which match the pinned manifest.
+- **Revocation:** `revocationOrderProblems` confirms a single revocation directly after deployment, before publication. The TENDER_CREATED payload records committee 0, threshold 1.
+- **No unexpected actions:** the full block scan from deployment to award found exactly these 8 actions, and the indexer reports the award as the contract's latest action.
+
+**Final contract state:**
+- Tender `6b52…80dd`, rules digest `eee6f25a…3615`.
+- Rules, equal to the claims:
+  - budget 2,000,000,000 cents;
+  - minimum experience 3, minimum warranty 2;
+  - submission end 2026-12-10T07:36:55Z, reveal end 07:56:55Z;
+  - buyer `e9f77bdc…6077`.
+- One registered supplier (ceilings 10 / 5) and one slot holding commitment `f18fd86a…8e59`, revealed.
+- Outcome: winner `41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917`, index 0, **1,650,000,000 cents (LKR 16,500,000.00)**.
+- Experience and warranty values are not in the public record. They were not read from on-chain storage; the contract never discloses them.
+
+**The 4 audit events.** Digests are deterministic (rebuilt twice) and identical to the Step 1 derivation (§21.7):
+
+| # | Event | Midnight tx | Block | Idempotency key | Digest | Anchor status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TENDER_CREATED | `ca1f3ecc…558d` | 476867 | `b6ec579e…75c0` | `b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682` | missing |
+| 2 | BID_COMMITTED | `4169aa1e…e8d5` | 476913 | `2991e43f…b6f7` | `f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2` | missing |
+| 3 | TENDER_CLOSED | `da2b5da1…f5d7` | 478276 | `1caf699d…ff28` | `75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325` | missing |
+| 4 | TENDER_AWARDED | `20d8348c…73cc` | 478318 | `d51fef7a…6c40` | `da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e` | missing |
+
+**How the events relate to each other:** the audit-v1 payload has no previous-event hash field. The events are bound together by:
+- the same contract, tender identity and rules digest;
+- strictly increasing source blocks;
+- the chain checks (`eventChainProblems`: order, consecutive bid indices, terminal completeness);
+- the content of TENDER_CLOSED and TENDER_AWARDED, which carry the slot holding the committed bid.
+
+**Why every event is "missing":** none of the four keys or digests appears in the public index, the recorded snapshot's anchors or the local anchor journal (33 records). Cardano was not queried in this step. **The events are derived, not Cardano-verified.**
+
+**Non-mutation checks:**
+- **Database:** all 12 table fingerprints are identical before and after, covering content as well as counts. There is no `ts_test_*` schema, no tender with the M06-B3 contract or tender identity, and no M06-B2 tender.
+- **Evidence:** all 18 evidence files are byte-identical, and no recorded evidence was overwritten.
+- **Wallets:** no wallet file was modified. `register.mjs` has no signer or submission path, and no transaction was sent on either chain.
+- **Git:** the working tree stays clean apart from documentation. The report and the Prisma client regenerated by `pnpm generate` are git-ignored.
+
+**Status:** Step 3 is complete and awaits acceptance; Step 4 (`--apply`) is not authorized.
+
+**Disclosures that remain open:**
+- the 320 px stale-index overflow (a required pre-release correction);
+- the cache-dependent `audit-source-tests.mjs` sections not executed;
+- the unexplained Preview HTTP 403;
+- the fee discrepancy;
+- EX-01 and EX-02.
+
+### 21.11 Step 3 accepted; Step 4 halted before registration (2026-12-10)
+
+**Step 3 accepted:** the architect formally accepted the dry run in §21.10 and approved Step 4 (recovery backup and registration of the M06-B3 tender), with conditions.
+
+**Step 4 baseline (14:4xZ), all confirmed:**
+- Branch at `d7daea9`, equal to its remote; only the Step 3 documentation is modified.
+- Develop `f85278e` and main `2066563` are unchanged.
+- All 18 evidence files byte-identical.
+- The Step 3 report still has SHA-256 `23b7d5e6…65b9`.
+- Grants disabled.
+- Database: all 12 table fingerprints equal the Step 3 post-run fingerprints. In addition, all 235 rows were hashed individually as a row-level baseline.
+
+**Recovery backup:** `tmp/m06/pre-register-m06b3.dump` (git-ignored; no earlier dump existed).
+- Created 2026-12-10T14:49:16Z from the Docker Compose project `tendershield`, database `tendershield` (PostgreSQL 16.16; database size 9.8 MB; 7.6 GiB free on the volume).
+- `pg_dump` exit 0; custom format; 70,833 bytes.
+- SHA-256 `a3de5e40b9922e6ca1ba2c9d8532d8089dc438c0b1748e7b022f086ba82cb7d4`.
+- `pg_restore --list` exit 0, with table data for all 11 application tables.
+- **Restore test:** restored with `--exit-on-error` into the isolated temporary database `ts_restore_check_20261210144936` (exit 0). All 235 row hashes were identical to the baseline. The temporary database was then dropped; the active database was never a restore target.
+- A first restore comparison was discarded: a substitution error in the checking script made it hash the active database instead of the copy. The check was repeated against the temporary database by name.
+
+**Why Step 4 halted.** The pre-import review covered `register.mjs`, `importSnapshot`, `collectAuditSources` and the source-binding checks.
+
+Conditions the implementation enforces:
+- **Fresh collection first:** the scan runs without `--cache`, and collection happens before any database connection.
+- **Binding and lifecycle checks run before writing:** contract, deployment transaction and tender identity; raw, finalized, canonical and state-bound actions; transition and terminal-state assertions; locked verifier keys; and the revocation order. None of these can be skipped by a flag.
+- **Atomic import:** a single serializable transaction.
+- **No overwrite of recorded tenders:** a recorded tender is refused; immutable fields are compared and conflicts are refused.
+- **M06-B2 excluded:** the exclusion list is checked before collection.
+- **No duplicate actions or events:** unique keys and lookups mean a repeat import changes nothing.
+
+The condition it does **not** enforce: **that the event digests, actions and final state match the accepted Step 3 evidence before persistence.**
+- The `--apply` path never consults the Step 3 report or the claims file (`provenance.claims` is not read by any registration or import code).
+- Event keys are derived from the event type, network, contract and source transaction, not from the payload. The import refuses a changed digest only when the key already exists, and the four M06-B3 keys are not in the index. So a divergent collection would be inserted, not refused.
+- Registration also runs with `requireTerminal` off, and nothing checks the expected phase, winner or amount before import.
+
+Per the instruction "If the implementation cannot enforce these conditions, stop and report rather than weakening the checks", the registration command was **not executed**. No provider preflight was run, because none was needed once the halt was decided.
+
+**After the halt:**
+- The active database is unchanged: all 235 row hashes and the 12 table fingerprints.
+- 18 / 18 evidence files are byte-identical.
+- The Step 3 report is unchanged.
+- No transaction, wallet use or registration took place.
+- The only new file is the git-ignored recovery dump.
+
+**Proposed correction (not implemented):** an expected-evidence pin in `register.mjs`, for example `--expect <accepted report> --expect-sha256 <hex>`. After collection and before opening the database, it would:
+- verify the pinned report's SHA-256;
+- require the freshly collected snapshot tender to deep-equal the report's tender (all 8 actions, the state, the rules, and the 4 events with their keys and digests);
+- refuse with exit 2 and a field-level difference otherwise.
+
+The correction needs fixture-based tests (match, a changed digest, an extra action, a wrong report hash) and separate authorization.
+
+### 21.12 Step 4 backup accepted; Step 4A evidence pinning for registration (2026-12-10)
+
+**Decision:** the architect accepted the Step 4 recovery backup and its isolated restore verification, and confirmed that halting before registration was correct (§21.11). The halt record, including the discarded first restore comparison and its corrected repeat, is preserved there. The architect approved Step 4A (this correction) and declined both accepting the residual risk and running the unpinned command.
+
+**Why Step 4 halted:** `index:register --apply` verified the chain but never compared the fresh collection with the accepted Step 3 evidence. Event keys do not depend on payload content, so a divergent collection would have been inserted rather than refused (§21.11).
+
+**What changed (uncommitted):**
+- `packages/blockchain/coordinator/src/registration-pin.ts` (new): argument rules, report reading, report binding, the deterministic comparison and deep freezing.
+- `packages/blockchain/coordinator/src/registration-run.ts` (new): the registration flow moved out of `register.mjs`, with its collector, files and database injected so every refusal path can be tested.
+- `packages/blockchain/coordinator/scripts/register.mjs`: now a thin wrapper that supplies the real collector, files and database. The M03 adapter is imported only after a collection fails, the same lazy-loading rule as `d7daea9`, so the command loads without the generated contract.
+- `packages/blockchain/coordinator/src/index.ts`: exports the two new modules.
+- `packages/blockchain/coordinator/src/registration-pin.test.ts` (new): 39 tests.
+- `packages/blockchain/coordinator/test-fixtures/m06b3-step3-registration-report.json` (new): a byte copy of the accepted Step 3 report (SHA-256 `23b7d5e6…65b9`, asserted by a test). It contains only public snapshot data.
+
+No contract, circuit, dependency, schema, audit-payload or frontend change was made.
+
+**Command-line behaviour (`index:register`):**
+- `--expect <report> --expect-sha256 <sha256>` must be given together, each at most once. Both are **mandatory with `--apply`**. A dry run may omit both or pin with both.
+- `--expect-sha256` must be 64 lowercase hexadecimal characters.
+- The report is read **once**, its SHA-256 checked, and those same bytes decoded as strict UTF-8 JSON and parsed. The result must be a valid public index snapshot (`validateSnapshot`, which rebuilds every payload). It must also be a supported registration snapshot: fresh source mode, exactly one tender, no anchors, no verification run, Cardano not observed.
+- The report must belong to the approved source being registered. Checked fields: network, contract, deployment transaction, scenario, tender identity, label, anchoring address, a LIVE synthetic approved source, and a terminal phase (AWARDED or NO_AWARD). Contract, tender identity and network are also bound inside the evidence, so a report changed in those fields fails snapshot validation first.
+- All of this happens **before any network request**.
+- **Unchanged:** the approved-source checks (exclusion list including M06-B2, approved LIVE source only, recorded sources refused, deployment/scenario/label conflicts) still run first. The recorded-tender guard still runs before import.
+
+**Terminal-chain check:** when pinned, the collection runs with `requireTerminal: true`, the existing `collectAuditSources` option. The event chain must then be CREATED, one BID per accepted bid, CLOSED and the terminal event, all bound to the approved source. Whether the award is still the latest action at the collection boundary is established by existing mechanisms:
+- the collector asks the indexer for the contract's latest action, scans blocks from the deployment block up to that action's block, and asserts the scan reached it. Blocks after that action, up to the node's finalized head, are **not** scanned;
+- every action must be in a finalized, canonical block (at or below the node's finalized head);
+- the collector rejects any action after a terminal state;
+- `validateSnapshot` requires the tender's latest action to be the source of the closing event (a test confirms that a post-award action is refused at this point);
+- the pinned comparison requires the latest action to equal the award (`20d8348c…73cc`, block 478318).
+
+**Comparison schema:**
+- After collection, the snapshot is serialized once and parsed back, frozen and validated. That frozen object is compared, written to `tmp/m06/registrations/` (exclusive create: an existing file is never overwritten) and passed to `importSnapshot`. A test confirms the imported object is that exact frozen snapshot.
+- Compared: the **entire** snapshot (every key, including unknown ones), except the two volatile fields below. Missing, additional or reordered elements are all differences. That covers:
+  - schema, source mode, Midnight network, and the Cardano block (network, magic, anchoring address, tip height 0);
+  - `anchors` (empty) and `verification` (null);
+  - for the tender: scenario, label, contract, deployment transaction and height, tender identity, rules digest, rules (buyer, budget, deadlines, minimums), registry (count and entries), phase, next index, slots (supplier, commitment, revealed, amount), outcome (winner, index, amount), and latest action transaction and height;
+  - all 8 actions, field by field, in order: transaction, action and transaction positions, block height and hash, kind, entry point, operation, sequence, state SHA-256, status, raw-verified, state-bound;
+  - all 4 events' full source evidence: source transaction and block, deployment, revocation (committee, threshold, counter), the operation list with each verifier key's SHA-256, bid, slots, outcome, evaluation, rules and registry.
+- In addition, each event's idempotency key and evidence digest are rebuilt with the audit-v1 implementation and compared.
+- **Excluded (volatile) fields, and only these:**
+  - `recordedAt` (the collection time);
+  - `midnight.finalizedHeight` (the observed finalized head). It must be equal to or newer than the report's; an older head is refused.
+  - Request and scan statistics are not part of the snapshot.
+- Classification and provenance come from the validated configuration (the approved LIVE source with synthetic provenance), and the import always uses `evidenceClass: LIVE`, `observationKind: LIVE`.
+
+**Fail-closed behaviour:**
+- Any difference refuses the import with exit 2 and lists the differing field paths, with no values; error messages are cut to their first line.
+- The rejected collection is written as `<contract>-<time>.rejected.json` for investigation. The pinned report is never regenerated or replaced.
+- There is no fallback to unpinned registration, and the database is not opened.
+- An unreadable `--expect` file is refused with its file-system error code (for example `ENOENT` or `EACCES`) rather than the full message, which can contain local paths. A failure to write a report ends the command with a nonzero exit before any import.
+- An unavailable provider still exits 3 and writes nothing.
+
+**Tests (`registration-pin.test.ts`, 39 cases).** All refusal cases assert that `openDatabase` and `importSnapshot` were never called.
+
+Fixture and comparison:
+- The fixture's SHA-256 and its 4 accepted digests.
+- Exactly the declared volatile fields are excluded.
+- An exact match.
+- A changed digest with the key unchanged, and a changed key.
+- Additional, missing and reordered actions.
+- Missing and unexpected fields, with values never echoed.
+- A newer head and a new collection time are accepted; an older head is refused.
+
+Pin arguments:
+- Missing either argument, duplicated arguments, and a bad hash format.
+
+Flow:
+- An exact match imports the very frozen snapshot that was compared and written, with `requireTerminal: true`.
+- Accepted: a newer finalized head, and a new collection time.
+- Refused: an older head, a changed digest, a changed key, an additional action (in an otherwise valid chain), a post-award action, and a collector refusal for an action after the terminal state or an incomplete terminal chain.
+- Refused: a missing action, an incorrect order, changed rules, a changed winning amount and supplier, and an unexpected final phase.
+
+Before collection:
+- LIVE `--apply` without a pin, and either argument alone.
+- A wrong hash, a missing report, and malformed or unsupported reports (not JSON, `{}`, `[]`, invalid UTF-8, cached source mode).
+- A report for another deployment, scenario, label, contract, tender identity or network.
+- A wrong contract, deployment or scenario on the command line.
+- M06-B2, and a recorded source.
+
+Existing behaviour:
+- The unpinned dry run is unchanged.
+- A pinned dry run.
+- The recorded-tender guard.
+- Provider unavailable (exit 3).
+
+Atomic import (an isolated `ts_test_*` schema, dropped afterwards):
+- The matching snapshot inserts 1 tender (LIVE, the approved label, phase 4), 8 actions and 4 events with the accepted digests, advances the cursor to 478318, and creates 0 anchors and 0 verification records.
+- A repeat import creates nothing.
+
+Command line, as a child process with the generated contract blocked, network blocked and an unreachable `DATABASE_URL`:
+- `--apply` without a pin, a wrong hash and M06-B2 each exit 2 before collection.
+- The real pinned report is accepted, after which collection is impossible and the command exits 2 without importing.
+
+Against the HEAD `register.mjs`, the same command line cannot even load without the generated contract (`ERR_MODULE_NOT_FOUND`). Where that contract exists, it would proceed to an unpinned collection and import.
+
+**Validation (final code):**
+- `pnpm typecheck` 0 and `pnpm lint` 0. The first run failed on one test typing error and two unused-variable lint errors; both were fixed and rerun.
+- `pnpm test` 0: coordinator 80 / 80 (7 files), cardano 67, shared 23, api 17, web 201 passed and 3 skipped.
+- `pnpm build` 0, `pnpm db:check` 0, `pnpm test:integration` 0.
+- Offline `audit-sources-tests.mjs` 10 / 10.
+- `git diff --check` clean.
+- E2E was not rerun: no frontend change. The default-window stale-index 320 px `/auditor` overflow disclosure (§21.5, §21.9) is unchanged, and no freshness threshold was changed.
+- No live-network scan was run.
+
+**Non-mutation:**
+- The active database is unchanged: all 235 row hashes and 12 table fingerprints, with 0 leftover test schemas.
+- Recovery dump unchanged (SHA-256 `a3de5e40…b7d4`). The accepted report is unchanged (`23b7d5e6…65b9`); both were made read-only on disk for this step.
+- 18 / 18 evidence files byte-identical.
+- No wallet use and no transaction.
+
+**Remaining limitations:**
+- The boundary for "the award is the latest action" relies on the indexer's latest contract action at query time and the node's finalized head (every collected action must be at or below it). There is no separate exhaustive scan from the award through the finalized head, so an action the indexer had not yet reported would not be seen by this check.
+- Pinned registration requires a terminal tender; pinning a non-terminal live tender is not supported.
+- The pin proves that the fresh collection equals the architect-accepted evidence. It does not make that evidence correct; correctness rests on the verified collector, as before.
+
+**Proposed registration command (Step 4, not executed; needs separate authorization):**
+
+    pnpm index:register --contract b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612 --deploy-tx de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73 --scenario m06b3 --apply --expect tmp/m06/registrations/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612-2026-12-10T13-55-49-581Z.json --expect-sha256 23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9
+
+### 21.13 Step 4A accepted; Step 4B pre-commit review and local validation (2026-12-10)
+
+**Decision:** the architect accepted Step 4A at the implementation level and approved Step 4B only: review, commit, push to `feature/m06-live-integration` and CI verification. Live registration remains unauthorized.
+
+**Pre-commit review.** The incremental diff against `d7daea9` was reviewed, covering the Step 3, Step 4 backup and Step 4A changes. Confirmed:
+- `--apply` without both pin arguments is refused before any file or network access.
+- The report bytes are hashed before decoding.
+- Both arguments are validated: present together, each at most once, the path not a flag, the hash 64 lowercase hex characters.
+- The report is bound to the approved source.
+- Collection is always fresh; the cache is used only with an explicit `--cache`.
+- A pinned run passes `requireTerminal: true`.
+- Missing, additional and reordered actions and events are differences.
+- Only `recordedAt` and `midnight.finalizedHeight` are excluded, and an older head is refused.
+- The pinned latest action (the award) must equal the collected latest action.
+- The single frozen snapshot is the one compared, written and imported.
+- Every refusal returns before `openDatabase`.
+- There is no unpinned fallback.
+- Reports are created exclusively and cannot overwrite accepted evidence.
+- Recorded-source protections and the M06-B2 exclusion are unchanged.
+
+**One correction from the review:** a report the command could not read was refused, but the cause was dropped. It now includes the file-system error code, never the full message, and a test covers it. The remaining `catch` in `register.mjs` only classifies a collection failure; the original error is still reported. The terminal-boundary wording in §21.12 was made exact: there is no scan beyond the indexer's latest action.
+
+**Fixture security review** (`test-fixtures/m06b3-step3-registration-report.json`, SHA-256 `23b7d5e6…65b9`, identical to the accepted report):
+- 101 key paths, all from the allowlisted public-index snapshot schema.
+- Hex values are transaction, block, state and verifier-key hashes, plus the public on-chain buyer and supplier identities and bid commitment.
+- The two registry values decode to the synthetic labels `TS-DEMO-SUPPLIER-A` and `synthetic-demo-attestation-a`.
+- The anchoring address is the public Preprod test address already in the tracked configuration.
+- A pattern scan found no local paths, URLs, credentials, keys, secrets, nonces, opening material or environment variables.
+
+**Local validation (final code):**
+- `pnpm typecheck` 0, `pnpm lint` 0.
+- `pnpm test` 0:
+  - coordinator 80 / 80 (7 files, including the 39 registration tests);
+  - cardano 67 / 67, shared 23 / 23, api 17 / 17;
+  - web 201 passed, 3 skipped (2 skipped files).
+- `pnpm build` 0, `pnpm db:check` 0, `pnpm test:integration` 0.
+- Offline `audit-sources-tests.mjs` 10 / 10.
+- `git diff --check` clean.
+- **E2E, default freshness:** 59 passed and 1 failed. The failure is the disclosed one (§21.5, §21.9): `[narrow] foundation.spec.ts › all portal navigation…`, the horizontal-overflow assertion at 320 px with the stale local index. It is not fixed, and no threshold was changed.
+- **Startup without the generated contract:** covered by the CLI tests, which block the generated contract, the network and the database. In CI the contract is genuinely absent.
+
+**Preservation:**
+- 235 row hashes and 12 table fingerprints unchanged; 0 `ts_test_*` schemas left.
+- 18 / 18 evidence files byte-identical.
+- Dump `a3de5e40…b7d4` and accepted report `23b7d5e6…65b9` unchanged; both git-ignored and not staged.
+- Grants disabled.
