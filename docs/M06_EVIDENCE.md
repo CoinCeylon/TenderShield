@@ -1429,3 +1429,645 @@ Against the HEAD `register.mjs`, the same command line cannot even load without 
 - 18 / 18 evidence files byte-identical.
 - Dump `a3de5e40…b7d4` and accepted report `23b7d5e6…65b9` unchanged; both git-ignored and not staged.
 - Grants disabled.
+
+**Step 4B commit and CI:**
+- Commit `65f81de1252c59e67a97827d242887966ebe56a1` (`feat: pin LIVE registration imports to accepted evidence`): one commit containing the 11 reviewed files. A single commit was used because the Step 3, Step 4 and Step 4A documentation edits overlap in the same status lines.
+- Pushed only to `origin/feature/m06-live-integration` (`d7daea9..65f81de`). Develop `f85278e` and main `2066563` are unchanged.
+- [CI run 48597376235](https://github.com/CoinCeylon/TenderShield/actions/runs/48597376235) on exactly `65f81de`: **success**. Every step passed: install, env, db:up, migrate, typecheck, lint, test, build, db:check, integration, Playwright install and e2e.
+- In CI, `src/registration-pin.test.ts` ran all **39 tests**, with the generated contract genuinely absent, and e2e passed **60 / 60**. The CI database is freshly imported, so the stale-index overflow does not occur there; it remains a required pre-release correction.
+- The registration (Step 4C) has **not** been run.
+
+### 21.14 Step 4B accepted; Step 4C pinned registration of M06-B3 (2026-12-10)
+
+**Decision:** the architect accepted Step 4B and conditionally approved Step 4C only: the pinned registration of the M06-B3 synthetic tender into the active local index.
+
+**Baseline (all confirmed before the run):**
+- Repository `CoinCeylon/TenderShield`, branch `feature/m06-live-integration`.
+- Local and remote HEAD `65f81de1252c59e67a97827d242887966ebe56a1`. CI run 48597376235 succeeded on that commit, with `registration-pin.test.ts` (39 tests) executed.
+- Develop `f85278e` and main `2066563` unchanged.
+- Only the two CI documentation notes were uncommitted. Grants disabled.
+
+**Database and recovery preflight:**
+- **Target:** the Compose project `tendershield` (`infrastructure/`), database `tendershield` on 127.0.0.1:5433. `DATABASE_URL` points to the same host, port and database.
+- **State:** 4 tenders, 60 actions, 33 events, 34 anchors, cursor 437001. All 235 row hashes and 12 table fingerprints equal the baseline.
+- **No concurrent work:** 0 worker locks, no other database sessions, and no sync, verify, import, anchoring, API or preview process running.
+- **Backup:** `a3de5e40…b7d4`. **Accepted report:** `23b7d5e6…65b9`. Both are read-only on disk.
+- **Evidence:** 18 / 18 files byte-identical.
+
+**Provider preflight (17:25:34Z):** 6 read-only requests through the repository's paced client.
+- Chain "Midnight Preview", finalized head 483815.
+- The deployment transaction succeeded at block 476774, with the same block hash as the accepted report.
+- The indexer's latest M06-B3 contract action is the award `20d8348c…73cc` at block 478318.
+- No HTTP 403 and no rate limiting.
+
+**Command (exit 0; 17:25:49–17:36:14Z):**
+
+    pnpm index:register --contract b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612 --deploy-tx de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73 --scenario m06b3 --apply --expect tmp/m06/registrations/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612-2026-12-10T13-55-49-581Z.json --expect-sha256 23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9
+
+**Collection and comparison:**
+- Fresh scan of blocks 476774–478318: 1,545 fetched, 0 cache hits, 0 cache writes. Finalized head 483819. Terminal chain required (`terminalChainRequired: true`).
+- Pin result: `deterministicEvidence: identical`.
+- Import result: tenders created 1, actions created 8, events created 4, anchors 0, verification run none.
+- The run wrote `tmp/m06/registrations/…-2026-12-10T17-36-14-713Z.json` (SHA-256 `de7bc4a8…4cc6`). Recomparing it with the accepted report gives 0 differences; only the collection time (17:36:14.713Z) and the finalized head (483819) differ.
+
+**Database, before and after:**
+
+| Table | Before | After | Change |
+| --- | ---: | ---: | --- |
+| Tender | 4 | 5 | +1 (M06-B3) |
+| ContractAction | 60 | 68 | +8 |
+| AuditEvent | 33 | 37 | +4 |
+| CardanoAnchor | 34 | 34 | none |
+| VerificationRun | 2 | 2 | none |
+| EventVerification | 66 | 66 | none |
+| AnchorCoordination | 33 | 33 | none |
+| IndexerCursor | 1 (437001) | 1 (478318, award block `55551bbe…`) | updated |
+| AppMetadata, WorkerLock, `_prisma_migrations` | 0, 0, 2 | 0, 0, 2 | none |
+
+**Row-level check:**
+- All 235 rows were hashed individually before and after. 234 are byte-identical, the one removed row is the old cursor, and the 14 added rows are exactly 1 tender, 8 actions, 4 events and the new cursor. That gives 248 rows.
+- The table fingerprints of AnchorCoordination, CardanoAnchor, EventVerification, VerificationRun, AppMetadata, WorkerLock and `_prisma_migrations` are unchanged. Those of Tender, ContractAction, AuditEvent and IndexerCursor changed only by these rows.
+- There are no duplicates (the primary and unique keys hold), no M06-B2 row, and no leftover test schema.
+
+**New records against the accepted report (read-only checks, 11 / 11 pass):**
+- **Tender:** LIVE, label "M06-B3 live synthetic demonstration (2026-12-10)", observation LIVE, fresh. Deployment, tender identity, rules digest, rules, registry and slots are equal. Phase 4 (AWARDED), next index 1, latest action the award at 478318. Outcome: winner `41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917`, index 0, 1,650,000,000 cents (LKR 16,500,000.00).
+- **Actions:** all 8 actions are field-for-field equal in order (deploy, revoke, publish, submit, advance, reveal, evaluate, award).
+- **Events:** the stored evidence and payloads are deep-equal to the report, and rebuilding from the stored evidence gives the stored digests.
+- **First-run artifact:** the first run of this check reported 3 failures. These were a checking artifact: the script compared JSON columns with `JSON.stringify`, and PostgreSQL `jsonb` stores object keys in a different order. Order-independent comparison showed every value equal, and the script was corrected and rerun.
+
+**The 4 new audit events:**
+
+| # | Event | Midnight source | Block | Idempotency key | Evidence digest | Anchor / verification |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TENDER_CREATED | `ca1f3ecc…558d` | 476867 | `b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0` | `b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682` | none / none |
+| 2 | BID_COMMITTED | `4169aa1e…e8d5` | 476913 | `2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7` | `f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2` | none / none |
+| 3 | TENDER_CLOSED | `da2b5da1…f5d7` | 478276 | `1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28` | `75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325` | none / none |
+| 4 | TENDER_AWARDED | `20d8348c…73cc` | 478318 | `d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40` | `da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e` | none / none |
+
+None of these keys has a `CardanoAnchor`, `EventVerification` or `AnchorCoordination` row, and the local anchor journal (33 records) has no record for them. Cardano was not queried, so this is the local state, not an independent observation that no anchor exists on Preprod. **The events are not Cardano-verified.**
+
+**Application checks** (default build, grants disabled; API on :4000, preview on :5173; both stopped afterwards):
+
+API (all 200):
+- `/api/tenders` lists 5 tenders; the new one is `LIVE` with its synthetic label.
+- `/api/tenders/<M06-B3>` returns AWARDED with the expected outcome.
+- `/events` returns the 4 events with the accepted digests.
+- `/verification` gives each new event the verdict `UNAVAILABLE`, "no completed verification run recorded for this event", with no anchors. Freshness is `STALE` (last run 2026-12-08 11:53Z).
+- `/api/audit/summary`: 5 tenders (4 recorded, 1 live), 37 events, last-run counts VERIFIED 33 and others 0, 34 anchors, 0 unexpected.
+- A pattern scan of all responses for nonce, opening, secret, witness, private, experience or warranty values, mnemonic, seed, password and salt found nothing.
+
+Portal:
+- **Overview:** "Verified at last run: 33 of 37", Stale.
+- **Auditor overview:** 5 tenders (4 recorded, 1 live), 37 events, 68 actions, 34 anchors. The verdict table is labelled "Last run (stale)", and EX-01 and EX-02 are shown.
+- **Tender list:** the new row reads "Awarded · 1 bid · Bid #0 · LKR 16,500,000.00 · Live · Live observation 10 Dec 2026, 17:36 UTC".
+- **Detail page:**
+  - "Live", "Verification: Stale"; the lifecycle reaches Awarded at block 478318; rules and deadlines unchanged.
+  - The registry shows the synthetic `TS-DEMO-SUPPLIER-A` with ceilings 10 / 5. No experience or warranty values are shown.
+  - The outcome is "On-chain contract outcome Authoritative", and the browser reference evaluation agrees.
+  - The evidence tab shows each event as "Last run (stale): Unavailable" and "No anchor recorded in the last completed run".
+  - The in-browser digest recomputation reports a match for all 4.
+- **`/demo`:** recorded-only (the four M02 scenarios).
+- **`/demonstration`:** "Submission is disabled in this build".
+- A recorded tender (primary) still displays as before. No console errors.
+
+Screenshots are in `tmp/m06/screenshots/`: `step4c-auditor-tender-list.jpg` and `step4c-m06b3-audit-evidence.jpg` (git-ignored; public data only).
+
+**Wording findings** (not fixed; frontend changes were not authorized). They are proposed as corrections before release; none claims verification:
+1. The tender list's verification cell for the new tender reads "No events", although it has 4 events with no verdicts yet. "Not yet verified" would be accurate.
+2. The tender table is headed "Recorded tenders" but now includes the live tender.
+3. The lifecycle stepper labels each completed phase "Recorded". For a LIVE tender this can be confused with the recorded-demonstration evidence class.
+4. Each new event's verification line carries the 2026-12-08 last-run timestamp, and "No anchor recorded in the last completed run" refers to a run that predates the event. Both are literally correct but could be clearer.
+5. The `imported` log line reuses the summary's `actions` and `events` field names for the import counts, so the operation list is not shown in that line (cosmetic; the counts are correct).
+
+**Post-checks:**
+- `pnpm db:check` 0.
+- `pnpm test:integration` 0 (an isolated schema plus read-only API checks; it rebuilt `apps/web/dist`, which is still the default build with grants disabled).
+- After the application checks the database is unchanged from the import verification (248 row hashes).
+- 18 / 18 evidence files byte-identical; backup and accepted report unchanged.
+- No wallet file modified, no Midnight or Cardano transaction, no anchor or journal change.
+- `git status`: only documentation modified.
+
+**Remaining limitations:**
+- The terminal boundary is as described in §21.12.
+- The 320 px stale-index `/auditor` overflow is a required pre-release correction.
+- The wording findings above.
+- EX-01, EX-02, the unexplained Preview HTTP 403, the fee discrepancy and the cache-dependent tests not run remain open.
+- The 4 events are not Cardano-verified.
+
+**Proposed Step 5 (anchor plan and preflight; not executed; needs authorization).** Step 5 makes no submission and no Cardano or Midnight transaction. It signs one transaction locally, which is discarded.
+
+1. **Baseline:**
+   - HEAD `65f81de` (or the documented successor);
+   - the database equal to the 248 post-Step 4C row hashes;
+   - the anchor journal at 33 records with none for the 4 M06-B3 keys;
+   - no `wallets/m01-cardano-preprod/audit.lock`;
+   - no concurrent operator process.
+2. **Plan** (read-only toward both chains; writes only `tmp/m06/anchor-plan-m06b3.json`):
+
+       pnpm build:packages && node packages/contracts/midnight/src/procurement/audit-anchor.mjs plan --scenario m06b3
+
+   `audit-anchor.mjs` always uses the verified block cache `tmp/m03/indexer-blocks`. It holds no M06-B3 blocks, so this is a paced scan of about 1,545 blocks (about 8–10 minutes). The scan writes cache entries only for finalized, canonical blocks.
+   - **Acceptance:** exactly 4 events (CREATED, BID, CLOSED, AWARDED), whose keys and digests equal the indexed `AuditEvent` rows and the table above.
+   - **Any difference:** stop and report.
+3. **Preflight** (read-only toward Koios plus local signing; nothing is journalled or submitted):
+
+       node packages/contracts/midnight/src/procurement/audit-anchor.mjs preflight --scenario m06b3
+
+   It repeats the collection from the now-warm cache. It verifies the Preprod identity (magic 1) and that the wallet address equals the published anchoring address, reads the balance, then builds, signs and inspects one transaction for TENDER_CREATED.
+   - **Acceptance:** network id 0; metadata label 65536 carrying the expected digest; only lovelace outputs back to the anchoring address; fee within [`minFeeA·size + minFeeB`, 2 ADA]; TTL about 900 slots.
+   - **Expected values:** fee about 181,100 lovelace (M03 range 181,077–181,165 at 584–586 bytes).
+   - **Hard stops:** a single fee above 250,000 lovelace, or 4 × fee above 1,000,000 lovelace; an address or network mismatch; insufficient balance; any existing journal record or indexed anchor for the 4 keys.
+   - The signed preview transaction is not stored, and it expires at its TTL.
+4. **Failure handling:**
+   - HTTP 403, persistent 429 or `SourceUnavailable` (exit 3): stop; do not bypass or switch endpoints.
+   - Any mismatch or validation failure: stop and report.
+   - No retry loops, no `run`, no `track`.
+5. **Step 6 (later, separate approval):** `run --scenario m06b3 --limit 4`, 4 sequential Preprod transactions, then `track` to depth 10.
+   - **Fees:** expected about 0.72 tADA; hard caps 250,000 lovelace per transaction and 1,000,000 in total.
+   - **Failure handling** (§11 of the plan): journal before submission, stop on any uncertainty, `track` only after an uncertain outcome, never resubmit without review.
+6. **Recommendation before Step 6:** `run` re-collects and anchors whatever digests it derives at run time. Unlike `index:register`, it is not pinned to the reviewed plan. Determinism makes a difference unlikely, but the Step 4 policy suggests adding an equivalent pin, such as `--expect-plan <file> --expect-sha256 <hex>` checked against the reviewed plan before any submission. That would be a separate code change needing its own authorization.
+
+### 21.15 Step 4C accepted; Step 5 anchor plan and local preflight (2026-12-10)
+
+**Decision:** the architect accepted Step 4C. It approved Step 5 only: anchor planning, independent checks that no anchor exists, and one locally signed preflight transaction that is never submitted. The architect also agreed that `run` must be pinned to the reviewed plan before any Cardano submission. That pin is Step 5A, which needs separate authorization. **No Cardano or Midnight transaction was submitted in Step 5.**
+
+**Baseline (17:55Z):**
+- Repository `CoinCeylon/TenderShield`, branch `feature/m06-live-integration`. Local and remote HEAD `65f81de1252c59e67a97827d242887966ebe56a1`; develop `f85278e` and main `2066563` unchanged.
+- Only the five documentation files were modified. Grants disabled (no `VITE_` variable; the build has `YC={}`). No sync, verify, register, anchoring, API or preview process running.
+- **Database:** 5 / 68 / 37 / 34, cursor 478318; 2 verification runs, 66 event verifications, 33 coordination records, 0 worker locks, no other sessions. All 248 post-registration row hashes and 12 fingerprints equal the §21.14 state.
+- **Journal:** 33 records in `wallets/m01-cardano-preprod/audit/`, none for the 4 M06-B3 keys. No `audit.lock`. The SHA-256 of all 244 files in the wallet directory was recorded.
+- **Evidence:** 18 / 18 files byte-identical; backup `a3de5e40…` and accepted report `23b7d5e6…` unchanged.
+
+**Provider readiness (read-only):**
+- **Midnight Preview (17:56:17Z):** node and indexer available; finalized head 484121. Deployment `de3cfc8b…` succeeded at block 476774, block hash `e396909d…6371`. The latest M06-B3 contract action is the award `20d8348c…` at block 478318, so the contract is terminal (AWARDED).
+- **Cardano Preprod (17:56:23Z):** the public Koios API `preprod.koios.rest/api/v1`, without credentials.
+  - `genesis` reports Testnet with network magic 1.
+  - `tip` reports height 5,513,518, slot 141,242,118, hash `836fcc13…3623`.
+  - Protocol parameters: `minFeeA` 44, `minFeeB` 155,381, `maxTxSize` 16,384, `coinsPerUtxoSize` 4,310.
+  - `address_txs`, `tx_metadata`, `utxo_info` and `tx_info` all answered. No 403 or 429.
+
+**Independent check that no anchor exists:**
+- **Method:** the existing, supported discovery path: `KoiosDestination.anchorHistory(<published anchoring address>)` followed by `indexAnchors`. The coordinator runs the same check before every submission, and the auditor uses the same path.
+- **Result at 17:56:23Z:**
+  - 34 label-65536 transactions involve the anchoring address: 33 TenderShield `audit.v1` anchors (33 distinct keys, no duplicates) and 1 M01 feasibility anchor. None is malformed.
+  - None carries any of the 4 M06-B3 keys.
+  - A text search of all 34 metadata maps found none of the 4 digests, none of the 4 Midnight source transactions, and not the M06-B3 contract.
+- **Repeated at 18:14:53Z** (tip 5,513,552), immediately before the preflight: same result.
+- **Scope and limitations:**
+  - The search covers transactions involving the anchoring address, the only address whose anchors the coordinator and auditor accept. An anchor posted by an unrelated wallet would not be found, and would not be accepted either.
+  - Koios is a single public provider, not a local node.
+  - Its default 1,000-row page bounds `address_txs`; the address has 34 transactions.
+  - Absence is observed at the reported tips only.
+
+**Plan (exit 0; 17:56:33–18:13:19Z):**
+
+    pnpm build:packages && node packages/contracts/midnight/src/procurement/audit-anchor.mjs plan --scenario m06b3
+
+- **Build:** succeeded.
+- **Collection:** a fresh, paced scan of blocks 476774–478318 (1,545 fetched, 0 cache hits, no rejected cache entries). The 8 actions were verified against the configuration binding (`verified`, actions 8). Midnight finalized head 484125.
+- **Cache:** the scan added 1,545 verified finalized blocks to the git-ignored cache `tmp/m03/indexer-blocks` (602 → 2,147 files). The cache is not one of the 18 evidence files, and the M03 plan `tmp/m03/plan.json` was not touched.
+- **No effect on the index, journal or wallet:** `plan` constructs no Cardano destination, signer, store or lock. Afterwards the 248 row hashes, the 33 journal records and the 244 wallet-directory files were unchanged.
+- **Plan file:** `tmp/m06/anchor-plan-m06b3.json` (git-ignored; no earlier file existed). SHA-256 `968a482fcb48871bcc7f21a66a81f998a99b7c40c12361aad54feed4de0cbeef`, 6,693 bytes. The SHA-256 of `JSON.stringify(events)`, which excludes the volatile height, is `f94133139093bc6f5904b18902cb905d6f3f56927439d3babcb1f8ad64f8ff07`.
+- **Rewrite during preflight:** every `audit-anchor.mjs` mode writes the plan file, so the later `preflight` run rewrote it (now `b548fd56…`). The only change is `midnightFinalizedHeight` 484125 → 484309. This was proved by rebuilding the original bytes from the current file with the height restored, which reproduces SHA-256 `968a482f…beef` exactly. That byte-exact reviewed plan is kept read-only as `tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json` (git-ignored).
+
+**Planned events** (contract `b16b5e16…7612`, tender `6b52a3fa…80dd`, evidence class LIVE, scenario `m06b3`, source network `midnight-preview`; metadata label 65536 on Cardano Preprod, magic 1; anchoring address `addr_test1qqzlthf4…n0fjp`, equal to the manifest's address and to `public.json`):
+
+| # | Event | Midnight source transaction | Block | Source block hash | Key | Digest |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | TENDER_CREATED | `ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d` | 476867 | `3282bc47a4e44751aa4380ae447cb7802a2c8dfb165fce0536a8cbd7521436cb` | `b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0` | `b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682` |
+| 2 | BID_COMMITTED | `4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5` | 476913 | `73eac88836ae2765c256c08c48d2739a00a76a517015c9ab1896767e924920b6` | `2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7` | `f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2` |
+| 3 | TENDER_CLOSED | `da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7` | 478276 | `76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b` | `1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28` | `75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325` |
+| 4 | TENDER_AWARDED | `20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc` | 478318 | `55551bbe78fbd20528ad6119cb108a22593caa5ebe4feb6774a3b1f976a6e7d5` | `d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40` | `da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e` |
+
+Each event's Cardano metadata is `{app: TenderShield, schema: TenderShield.audit.v1, event, network: midnight-preview, contract, tx, digest}`.
+
+**Comparison** (read-only script, 14 / 14 checks pass):
+- **Scope:** exactly 4 events, in the required order. Only scenario `m06b3` and class LIVE; no M06-B2 contract and no recorded-demonstration event.
+- **Binding:** contract, deployment (transaction and block 476774) and tender identity match the manifest and the accepted report. Source network is `midnight-preview`.
+- **Against the accepted Step 3 report:** every key, digest and source transaction equals the report rebuilt with `buildPayload`. Every payload is deep-equal, and every source (operation, transaction, block height, block hash) equals the report's evidence.
+- **Against the indexed rows:** 4 `AuditEvent` rows in the same sequence, with equal keys, digests, source transactions and deep-equal payloads.
+- **Script error (corrected):** the first run of the check failed 2 binding checks because the script read `tender` from the report, where the field is `tenderId`. The data was correct. After fixing the field name, all checks pass.
+
+**Plan fields needing special handling for pinning:**
+- `midnightFinalizedHeight` is the only volatile field. It changes on every run and must be excluded from the comparison, and must not be older than the pinned value.
+- The plan file is rewritten by every mode, with a non-exclusive write, so it must not be the pinned artefact.
+- The plan records no Cardano destination (network, magic, label, anchoring address), no plan schema or version, and no generation time. The Cardano binding is enforced only at run time: by `verifyNetwork`, and by asserting that the wallet address equals the manifest's published address.
+- Transaction-level values are not in the plan and must be validated at execution: UTxO input, tip, TTL, protocol parameters, fee, size and transaction hash.
+
+**Local preflight (exit 0; 18:15:00–18:22:59Z):**
+
+    node packages/contracts/midnight/src/procurement/audit-anchor.mjs preflight --scenario m06b3
+
+- **Observer:** the run loaded a read-only observer from the session scratch area with `NODE_OPTIONS=--import=…`.
+  - It decodes the signed transaction in memory with Mesh's `deserializeTx`, independently of the builder, and records a sanitized summary only: no transaction bytes, witnesses or keys.
+  - It replaces `MeshWallet.submitTx` and `KoiosProvider.submitTx` with functions that throw, so this process could not submit.
+  - It changes no return value. One signing was observed and no blocked submission was attempted.
+- **Collection:** from the verified cache (1,545 hits, 0 fetched, 0 written); finalized head 484309.
+- **Preflight output:** `preprod`, magic 1; the address equals the anchoring address; 2 UTxOs, balance **9,993,847,518 lovelace (≈ 9,993.85 tADA)**; first event TENDER_CREATED. Transaction hash `c7e05f7b7d090e648bf06d2f3855ed13956d700ec2e9a56fc89449e12cdfc0d0`, size 585 bytes, **fee 181,121 lovelace**, TTL slot 141,244,642, tip 5,513,573. Note: "built and signed locally; NOT submitted". The coordinator's own `validate` passed as part of `preview`.
+- **Independent checks** (18 / 18 pass):
+  - It corresponds to plan event 1: the label-65536 metadata deep-equals the planned TENDER_CREATED metadata (digest `b06a69ec…`, source `ca1f3ecc…`), and label 65536 is the only metadata label.
+  - All addresses are `addr_test`. Exactly one output, to the anchoring address, with lovelace only (no assets, datum or script reference).
+  - One input, `5779fb30…9043#0`. Koios `utxo_info` reports it unspent, at the anchoring address, lovelace-only, value 9,991,847,518. Input = output 9,991,666,397 + fee 181,121.
+  - No mint, withdrawal, certificate, collateral, collateral return, required signer, script-integrity hash, reference input, governance procedure, donation or treasury value. One vkey witness; no scripts, redeemers, datums or bootstrap witnesses.
+  - Fee 181,121 ≥ protocol minimum 44 × 585 + 155,381 = 181,121, and ≤ the approved cap of 250,000.
+  - Koios `tx_info` does not know the preflight hash (not on chain).
+- **Disposal:** the signed transaction was never written to disk, journalled or queued; it existed only in process memory. A scan of the preflight log and the observer output found no transaction-sized hex. Its TTL (slot 141,244,642) bounds any inclusion even in theory.
+- **Projected fees:** one transaction per event, using event-dependent sizes of 585 / 584 / 584 / 585 bytes (the same metadata lengths as the M03 anchors, whose fees were 181,121 and 181,077): 181,121 + 181,077 + 181,077 + 181,121 = **724,396 lovelace**. That is within the approved 1,000,000 total; the worst case of 4 × 181,121 = 724,484 is also within it. Only the first transaction was actually built. The existing 2 ADA ceiling in `coordinator.ts` is **not** the authorized limit; the approved caps are 250,000 per anchor and 1,000,000 in total.
+
+**Preservation (after plan and preflight):**
+- 248 row hashes, 12 fingerprints and all counts unchanged.
+- 33 journal records byte-identical; no new record or lock; all 244 wallet-directory files byte-identical, including the credential file.
+- 18 / 18 evidence files byte-identical; backup and accepted report unchanged.
+- The plan files and block cache are git-ignored. `git status` shows only the five documentation files.
+- No Cardano or Midnight transaction was submitted.
+
+**Proposed Step 5A: pin `run` to the reviewed plan** (design only; not implemented). This is the smallest change. It keeps the recorded-only M03 workflow unchanged, and every check runs before the worker lock, journal record, signing or submission. Pin argument handling and refusals use exit code 2.
+
+1. **Arguments** (`audit-anchor.mjs`). `--expect-plan <path>` and `--expect-sha256 <hex64>` must be given together.
+   - They are mandatory for `run` when any selected source is LIVE, and optional for `preflight`. They are refused for `plan` and `track`.
+   - `--events` together with a pin is refused, so the scope is exactly the pinned event list.
+   - A recorded-only `run` without a pin keeps today's behaviour.
+2. **Pinned plan validation** (new `packages/blockchain/cardano/src/audit/plan-pin.ts`, exported from `index.ts`):
+   - Hash the bytes and check the SHA-256 *before* decoding, then decode strictly (fatal UTF-8, `JSON.parse`).
+   - The schema check requires exactly the keys `midnightFinalizedHeight` and `events`, and the eight known fields in each event.
+   - The plan must be self-consistent: `digestOf(payload) == digest`, `idempotencyKey(event, network, contract, tx) == key`, and `payload.source.tx == midnightTx`.
+   - The binding must match the selected live sources: scenario, LIVE class, contract, deployment and tender identity. Events must be TENDER_CREATED, BID_COMMITTED and TENDER_CLOSED, then either TENDER_AWARDED or TENDER_NO_AWARD, in source order, with no other scenario.
+3. **Fresh comparison:** the plan derived from the fresh, verified collection must deep-equal the pinned events (order, keys, digests, source transactions, block heights and hashes, full payloads). Only `midnightFinalizedHeight` is excluded, and the fresh value must be at least the pinned one. Differences produce a path-only report and refusal, as in `registration-pin.ts`.
+4. **Stop rewriting the plan:** `run`, `preflight` and `track` no longer write the plan file. `plan` writes with exclusive create (`wx`), refusing to overwrite, or to a timestamped name. This removes the overwrite seen in Step 5.
+5. **Cardano binding:** keep `verifyNetwork` (Preprod, magic 1) and the assertion that the wallet address equals the manifest address, which equals `public.json`. The same address list feeds the pre-check.
+6. **Run-level chain pre-check:** once the lock is held and before the first `step`, call `anchorHistory(address)` once and index it. Refuse if any pinned key has more than one anchor, or an anchor whose metadata digest or source transaction differs from the plan. Also refuse if any audit anchor names the M06-B3 contract with a key outside the plan. A single matching anchor is allowed and is adopted by the existing `submitNew` logic without submission. The per-step `anchorHistory` check in `submitNew` stays.
+7. **Fee caps:**
+   - Add coordinator option `maxFeeLovelace`; it defaults to the existing `MAX_FEE_LOVELACE`, so M03 is unchanged. `validate` uses it, and pinned runs pass 250,000.
+   - Add coordinator option `feeGuard(fee, record)`. It is called in `submitNew` after `validate` and before the attempt is journalled as SIGNED, so a refusal leaves no signed attempt, journal mutation or submission.
+   - The runner's guard computes committed fees over the pinned keys. Each key counts its inclusion fee if included; otherwise the highest fee among its signed or submitted attempts. Replacements spend the same inputs, so at most one attempt per key can ever be included. Expired attempts count only through that per-key maximum.
+   - The guard refuses when committed fees plus the new fee exceed 1,000,000.
+8. **Retries and existing state:**
+   - Pin validation depends only on evidence, never on journal state, so a legitimate rerun after a partial run validates the same way.
+   - CONFIRMED and INCLUDED keys are tracked, not resubmitted, and their fees count towards the total.
+   - SIGNED and SUBMITTED records are reconciled first, as today.
+   - FAILED, duplicate, inputs-spent-elsewhere or uncertain outcomes stop the run (unchanged).
+   - `--limit` still counts only new submissions. A journal record for a pinned key whose digest differs is still refused by `step`.
+9. **Optional hardening of the decoder** (`koios.ts` `inspectSigned`, `coordinator.ts` `validate`): return and assert the absence of mint, withdrawals, certificates, collateral, required signers, reference inputs, script-integrity hash, governance fields and non-vkey witnesses. Today this is implied by value balance and lovelace-only outputs, and in Step 5 it was shown by the observer.
+10. **Preserved behaviour:** idempotency keys, journal-before-submit, the single worker lock, same-input replacement of expired attempts, signed-reference recovery, reconciliation before any resubmission, and no blind retry after an uncertain submission.
+
+**Files** (Step 5A):
+- `packages/blockchain/cardano/src/audit/plan-pin.ts` (new), `index.ts`, `coordinator.ts` (`maxFeeLovelace`, `feeGuard`, optional decoder assertions), `koios.ts` (optional);
+- `packages/contracts/midnight/src/procurement/audit-anchor.mjs`;
+- tests: `packages/blockchain/cardano/src/audit/plan-pin.test.ts` (new) and `audit.test.ts`, plus a CLI refusal test with network access blocked;
+- documentation.
+
+No schema, contract or dependency change.
+
+**Regression tests** (Step 5A):
+- **Hashing and decoding:** a wrong SHA-256 is refused before decoding (shown with invalid JSON); invalid UTF-8 or JSON with the right hash is refused.
+- **Plan shape:** unknown, missing or extra fields are refused, as are a missing, extra or reordered event, a recorded-class or M06-B2 event, and a self-inconsistent digest or key.
+- **Mutations:** a mutated key, digest, source transaction, block hash or payload field is refused. A fresh finalized height older than the pin is refused; a newer one passes.
+- **Arguments:** a LIVE `run` without a pin is refused, as are pin arguments given singly and `--events` with a pin. A recorded-only `run` is unchanged.
+- **Plan file:** `run` and `preflight` no longer write the plan file; `plan` refuses to overwrite.
+- **Fees:** a fee above 250,000 is refused before any SIGNED journal write (fake signer). The cumulative cap is refused before signing is journalled; included and confirmed fees count; an expired attempt and its replacement count once.
+- **Chain pre-check:** two anchors for one key, a conflicting digest, or an unexpected key for the contract each cause a refusal. A single matching anchor is adopted with no submission.
+- **Existing behaviour:** existing coordinator tests (idempotency, uncertain submission, rollback, expiry replacement) still pass unchanged; the default 2 ADA ceiling stays for recorded workflows.
+- **CLI:** a child process refuses without network access, as in the registration-pin tests.
+
+**Limitations after Step 5:**
+- The four M06-B3 events are unanchored and **not Cardano-verified**.
+- Anchor absence was observed through one public provider for the anchoring address only.
+- Projected fees for events 2–4 are calculated, not built.
+- Until Step 5A, `audit-anchor.mjs run` is not pinned to the reviewed plan and must not be used for M06-B3.
+- EX-01, EX-02, the unexplained Preview HTTP 403, the 16.530 / 16.535 tDUST fee discrepancy and the cache-dependent tests not run remain open.
+- **Mandatory pre-release frontend corrections** (not changed in Step 5):
+  - the 320 px stale-index `/auditor` overflow;
+  - "No events" shown for events without verdicts;
+  - the "Recorded tenders" heading including LIVE tenders;
+  - the ambiguous "Recorded" lifecycle labels;
+  - last-run timestamps shown on events that run never covered.
+
+### 21.16 Step 5 accepted; Step 5A anchor-plan pin and LIVE transaction safety (2026-12-11)
+
+**Decision:** the architect accepted Step 5 and approved Step 5A only: anchor-plan pinning, LIVE transaction-shape enforcement, fee limits, plan-file preservation, offline tests and documentation. No transaction was built with the real wallet, signed or submitted. Nothing is committed.
+
+**Baseline (00:20Z):**
+- HEAD and remote `65f81de…`; develop `f85278e` and main `2066563` unchanged; only the five documentation files were modified; grants disabled (`YC={}`).
+- 248 row hashes and 12 fingerprints equal the post-registration state. 33 journal records; no lock; 244 wallet-directory files; 18 / 18 evidence files.
+- Backup `a3de5e40…`, accepted report `23b7d5e6…`, reviewed plan `tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json` (`968a482f…beef`, read-only).
+
+**Changed files:**
+- `packages/blockchain/cardano/src/audit/plan-pin.ts` (new): argument parsing, pin rules, reviewed-plan reading, binding and comparison.
+- `packages/blockchain/cardano/src/audit/coordinator.ts`: `LivePolicy`, LIVE limits, `liveShapeProblems`, `liveFeeExposure`, `livePrecheck`, one shared `prepare` path for `submitNew` and `preview`, `allowNewSubmissions`, and stricter LIVE adoption.
+- `packages/blockchain/cardano/src/audit/koios.ts`:
+  - `inspectSigned` now also returns an independent structural decode (`shape`);
+  - `KoiosDestination.utxo`;
+  - a `beforeSign` hook in `MeshSigner.build`;
+  - `paymentKeyHashOf`.
+- `packages/blockchain/cardano/src/audit/index.ts`: exports.
+- `packages/contracts/midnight/src/procurement/audit-anchor.mjs`: strict arguments, pin flow, configuration-bound LIVE policy, pre-check inside the lock, no plan rewrites, and exit codes.
+- **Tests:** `packages/blockchain/cardano/src/audit/plan-pin.test.ts` (new, 13), `live.test.ts` (new, 48), `packages/blockchain/coordinator/src/anchor-plan-fixture.test.ts` (new, 1).
+- **Fixture:** `packages/blockchain/cardano/test-fixtures/m06b3-anchor-plan-reviewed.json` (new; byte copy of the reviewed plan, `968a482f…`).
+  - Security review: public chain evidence only (4 events with payloads, keys, digests and source references) and the finalized height.
+  - No secrets, private witnesses, amounts beyond the public outcome, machine paths or operational metadata.
+- No dependency, schema, contract, frontend or CI change. `pnpm-lock.yaml` unchanged.
+
+**1. Plan pin and comparison rules** (`plan-pin.ts`, `audit-anchor.mjs`):
+- **Arguments:** parsing is strict. Unknown, duplicated or valueless options and stray arguments are refused, as are malformed `--limit`, `--scenario` or `--events`.
+  - `--expect-plan` and `--expect-sha256` must be given together, and the hash must be 64 lowercase hex.
+  - A LIVE `run` without both is refused.
+  - A pin is refused in `plan` and `track` mode, for recorded-only selections and for mixed selections.
+  - `--events` is refused whenever a LIVE source is selected.
+  - Recorded-only arguments (`--events`, `--limit`, `--rebroadcast`, no pin) behave as before.
+- **Order, all before any network request:**
+  1. Arguments; the approved source configuration (`loadAuditSources`, `selectSources`; M06-B2 is unselectable); pin rules.
+  2. The reviewed plan is read once, hashed (SHA-256 of the exact bytes) and only then decoded with a fatal UTF-8 decoder and `JSON.parse` of those same bytes.
+- **Schema:** top-level fields exactly `midnightFinalizedHeight` (positive integer) and `events` (1–64). Each event has exactly `scenario`, `evidenceClass`, `event`, `contract`, `midnightTx`, `key`, `digest` and `payload`.
+- **Self-consistency:** every payload must be canonical JSON, with schema `TenderShield.audit.v1` and network `midnight-preview`. Its event, contract and source transaction must equal the event fields. `digest` is recomputed with `digestOf(payload)` and `key` with `idempotencyKey(event, network, contract, tx)`; stored values are never trusted. Keys must be unique.
+- **Binding to the approved LIVE sources:** the plan's scenarios equal the selection. Every event must be LIVE, with the approved contract and tender identity. The first event's deployment transaction must equal the approved one. No excluded contract may appear. Source block heights must not decrease. Each scenario must be one terminal lifecycle: CREATED, BID_COMMITTED*, CLOSED, then AWARDED or NO_AWARD.
+- **Fresh comparison:** the run collects fresh, verified evidence through the existing collector, with the terminal chain required and the existing cache-integrity checks. It rebuilds the plan with the same writer (`planDocument` / `serializePlan`) and requires:
+  - the same binding;
+  - every deterministic field equal, at every path (path-only differences, at most 40);
+  - only `midnightFinalizedHeight` may differ, and only if it is not older.
+
+  Any difference writes the fresh plan to a new `…-<time>.rejected.json` (exclusive create) and refuses with exit 2, before any Cardano object is constructed.
+- **Fixture proof:** the reviewed plan is byte-identical to the plan rebuilt from the accepted Step 3 report fixture (cross-check test). The comparison is an additional authorization constraint: Step 6 must still collect and verify fresh evidence, and a match with the database or a cached report is never sufficient.
+
+**2. Destination binding** (configuration, not plan bytes). The reviewed plan does not contain the Cardano destination and was not modified. The run enforces:
+- **Preprod, magic 1:** `verifyNetwork` (Koios `genesis`) before anything else on the Cardano side.
+- **Endpoint:** the Koios endpoint is a code constant, with no environment or argument override.
+- **Anchoring address:** taken from the tracked `m06-live-sources.json`. It must be a test-network address. It must equal the wallet's change address, which `MeshSigner` already requires to equal `public.json`. It is re-checked in `livePrecheck` and before every build.
+- **Payment key hash:** derived from that address and required for the single witness.
+- **Label 65536:** required as a literal in the structural check. Every other label is refused.
+- **Fee limits:** the code constants `LIVE_MAX_FEE_LOVELACE = 250,000` and `LIVE_TOTAL_FEE_LOVELACE = 1,000,000`. The coordinator refuses a policy above them, and no command-line option changes them.
+
+**3. Transaction shape (mandatory for LIVE).** `inspectSigned` decodes the raw CBOR independently of the builder:
+- the transaction's four elements; the integer keys of the body map and of the witness-set map; the validity flag;
+- the auxiliary data: its form (map, array or tag 259), labels, scripts and hash binding (blake2b-256 against the body's auxiliary-data hash);
+- the body hash against the transaction id;
+- output datums and script references;
+- each key witness's key hash (blake2b-224), with its Ed25519 signature verified over the body hash using Node's crypto.
+
+It uses only the existing `@meshsdk/core-cst` exports (`CborReader`, `blake2b`, `resolvePaymentKeyHash`).
+
+`liveShapeProblems` requires:
+- **Body fields:** exactly {0 inputs, 1 outputs, 2 fee, 3 TTL, 7 auxiliary-data hash}. Every other field is refused by name: certificates, withdrawals, protocol update, validity start, mint, script data hash, collateral, collateral return, total collateral, required signers, network id, reference inputs, voting, proposals, treasury, donation, or an unknown number.
+- **Witnesses:** only key witnesses; no script, redeemer, datum or bootstrap witnesses.
+- **Validity and binding:** the transaction marked valid; the body hash matching; the auxiliary data bound by its hash, with no scripts.
+- **Metadata:** labels exactly `65536`, with metadata deep-equal to the expected event metadata. Network id 0.
+- **Inputs and outputs:** exactly one input and one change output, paying the anchoring address with lovelace only and no datum or script reference.
+- **Signed transaction:** exactly one key witness, whose key hash is the anchoring wallet's payment key and whose signature is valid.
+- **Unsigned transaction:** no witnesses.
+
+**Checks before and after signing:**
+- **Before signing:** the coordinator passes `beforeSign` to the signer. `MeshSigner` calls it with the unsigned transaction before `signTx`, and it runs the structural check and both fee limits. A LIVE build without this pre-signing check is refused.
+- **After signing:**
+  - the existing `validate`, with the LIVE per-anchor fee cap;
+  - the signed structural check;
+  - TTL after the observed tip and at most 3,600 slots ahead;
+  - each input resolved through Koios `utxo_info`: known, at the anchoring address, lovelace-only and unspent, with Σ inputs = outputs + fee = the builder's input value;
+  - both fee limits again;
+  - a re-decode of the same bytes, whose hash must match.
+
+**Exactly one copy of the signed bytes:** they are read from the builder once. Those validated bytes are the ones journalled and submitted, and nothing is rebuilt after the checks.
+
+**4. Fee accounting** (`liveFeeExposure`; enforced in the submission path):
+- **Before building:** an undetermined exposure is refused.
+- **Before signing:** the per-anchor and total limits are checked with the unsigned fee, which signing cannot change because the body hash is asserted.
+- **After validation, before the SIGNED journal write:** the actual fee is checked again.
+
+The exposure counts the reviewed plan's keys only, from the durable journal plus chain observations:
+- **Own attempts of one key** must all spend identical inputs. Same-input replacement is enforced, so at most one can be included (ledger-level mutual exclusion). The key costs the highest attempt fee:
+  - signed, uncertain, submitted and expired attempts all count; none is free;
+  - a same-input replacement counts once, at the highest fee.
+- **An included own attempt** counts as max(highest attempt fee, chain fee).
+- **An anchor that is not our attempt** (adopted in the journal, or found on chain by `livePrecheck`) is added on top, once, even if it is both adopted and observed.
+- **Refused as undetermined:** a FAILED record; attempts with different or empty inputs (mutual exclusion not established); an unreadable fee.
+- **Restart and resume:** the exposure is recomputed from the durable `FileStore` journal and the chain on every run, so the allowance never resets. Partial completion is counted, and uncertain attempts keep counting until reconciled.
+- **Recorded workflow:** keeps the 2 ADA ceiling and no cumulative limit, as before.
+
+**5. Existing-anchor discovery** (`livePrecheck`, inside the worker lock before the first step; read-only). It checks:
+- Preprod identity;
+- that the wallet address equals the approved address;
+- that the plan's keys equal the policy's keys and every plan contract is approved;
+- that every journal record for an approved contract is a planned key with the plan's digest, source transaction and event.
+
+It then reads the anchoring address's label-65536 history through the existing `anchorHistory` and refuses:
+- malformed metadata (ambiguous);
+- an audit anchor of an approved contract with an unplanned key;
+- more than one anchor for a key;
+- a listed anchor whose metadata differs from the plan;
+- an anchor that cannot be resolved;
+- an anchor whose resolved metadata differs;
+- an anchor whose block is not canonical.
+
+A single matching, resolved, canonical anchor is recorded and later adopted by the existing `submitNew` logic without a new transaction. In LIVE mode, adoption also requires the listed and resolved metadata to equal the plan exactly. Existing anchors can satisfy the plan but never widen it: an event outside the plan is refused in `step` before any journal record.
+
+A provider outage throws `ProviderUnavailable` (exit 3). It is never treated as absence, and nothing is submitted. Without a successful pre-check, a LIVE `submitNew` refuses before reading chain history.
+
+**6. Plan-file preservation:**
+- `run`, `preflight` and `track` write no plan file.
+- `plan` writes a new `tmp/m03/plan-<time>.json` (recorded) or `tmp/m06/anchor-plan-<scenarios>-<time>.json` (LIVE) with exclusive create.
+- Rejected fresh plans use the same naming with `.rejected`.
+- Nothing reads `tmp/m03/plan.json`, which is now left as historical. The reviewed plan is never replaced automatically.
+- The Step 5 overwrite disclosure (§21.15) remains historical.
+
+**7. Recovery and idempotency (unchanged):** idempotency keys; journal-before-submit; the single worker lock (`acquireWorkerLock`); the single-sequential-worker guard; reconciliation before any resubmission; identical-bytes rebroadcast only; same-input replacement after expiry; inputs-spent-elsewhere and rollback detection; no blind retry after an uncertain submission. In LIVE mode, `track` never builds a new attempt (`allowNewSubmissions: false`), and a safety refusal inside the lock stops the run (exit 2) and releases the lock.
+
+**Tests:** all offline. Mocks and fixtures only; nothing submitted; no network in the CLI tests.
+- **`plan-pin.test.ts` (13):**
+  - **Plan validation:** the exact reviewed plan is accepted, and the plan writer reproduces its bytes. The hash is checked before decoding. Invalid UTF-8, truncated, non-object and unsupported plans are refused, as are an extra or missing field, empty events, an invalid height, an extra event field, an unknown event, uppercase hex and non-canonical numbers; a changed payload, digest, key or source transaction; a changed network or schema; an event mismatch; and repeated keys.
+  - **Binding:** a wrong scenario, recorded class, contract, tender or deployment is refused, as are a missing award, reordered events, an excluded M06-B2 contract and recorded sources.
+  - **Comparison:** path-only differences are reported for payload, digest, key, source block hash and height, source transaction, and missing, extra or reordered events. An older height is refused; a newer height with identical evidence passes.
+  - **Arguments:** the pin rules; duplicated, unknown, valueless and malformed options; recorded-only use unchanged.
+  - **CLI:**
+    - a static guard that the CLI writes plans only in `plan` mode, exclusively and under unique names;
+    - child-process refusals with exit 2 before collection, for no pin, a wrong hash, a missing plan, `--events`, duplicate pin arguments, M06-B2 and a pin in track mode;
+    - the real reviewed plan is accepted, then the run stops at verified collection with no plan written and no Cardano stage reached.
+- **`live.test.ts` (48):**
+  - **Scope and pre-check:** the four events are anchored with journal-before-submit. Building before the pre-check is refused. An event outside the plan gets no record. Plan-key and contract mismatches are refused, as are a non-Preprod destination, a different wallet and limits above the approved values.
+  - **Existing anchors:** one matching canonical anchor is adopted with no submission. Conflicting, duplicate, unexpected-key, malformed, unresolved and non-canonical anchors are refused. An outage stays distinct from absence. Journal keys outside the plan, or differing from it, are refused. LIVE `track` never builds.
+  - **Shape (21 fake-signer cases):** changed metadata, an extra label, an unexpected recipient, a native asset, mint, withdrawal, certificate, collateral, a reference input, a required signer, governance fields, an unknown field, script and redeemer witnesses, auxiliary scripts, an auxiliary hash mismatch, an unexpected signer, an extra witness, an invalid signature, two inputs, and no decoded shape.
+  - **Before signing and inputs:** a refusal before signing means nothing is signed, and a signer that skips the check is refused. Foreign, spent, asset-carrying, unknown and unbalanced inputs are refused, as is an excessive TTL. The validated bytes are the ones journalled and submitted, even when the builder object changes afterwards.
+  - **Fees:** exactly 250,000 is accepted; 250,001 is refused before signing. A signed fee above the limit is refused. Exactly 1,000,000 across four anchors is accepted; over 1,000,000 is refused, with an adopted external anchor counted once. Accounting survives a restart (durable `FileStore`; an uncertain attempt counted; reconciled, not resubmitted). Uncertain and same-input replacement accounting are covered, as are undetermined exposures and a pre-check refusal on a FAILED record.
+  - **Real decoder on offline transactions:** built with Mesh and a throwaway key generated in memory per test run; none is persisted or submitted. A valid anchor passes unsigned and signed. Builder-made extra label, recipient, withdrawal, certificate, collateral, reference input, required signer and validity start are refused. A native asset in the change output is refused. Raw-injected mint, voting, proposals, treasury, donation, unknown field, native-script witness and redeemers are refused; every body change also breaks the wallet signature. A witness from another key and changed metadata are refused.
+- **`anchor-plan-fixture.test.ts` (1):** the reviewed plan rebuilt from the accepted Step 3 report is byte-identical (`968a482f…`).
+- **Proof of ordering:** plan validation failures happen before any Cardano object exists (CLI tests). Shape, input and fee failures happen before the SIGNED journal write and before submission (unit tests assert no `put:SIGNED` and no `submit`, and for pre-sign failures no signing).
+
+**Validation (2026-12-11):**
+- `pnpm typecheck` 0. `pnpm lint` 0 (root ESLint covers the TypeScript and the CLI).
+- `pnpm test` 0:
+  - shared 23, API 17, web 201 passed with 3 skipped;
+  - cardano **128** (67 existing + 61 new);
+  - coordinator **81** (80 existing, including the 39 registration-pin tests, + 1).
+- `pnpm build` 0 (default build, `YC={}`); `pnpm db:check` 0; `pnpm test:integration` 0. `git diff --check` clean.
+- **Offline source tests:** `audit-sources-tests.mjs` passed 10 / 10 with network blocked. `audit-source-tests.mjs` was run with network blocked: every check before its single designed live read-only fetch ran without failure, and that fetch was refused by the block as intended. The script is unchanged and still needs one live read (existing disclosure).
+- E2E was not run. Frontend and CI are unchanged; the stale-index `/auditor` 320 px e2e failure disclosure stands.
+
+**Preservation after implementation and tests:**
+- 248 row hashes, 12 fingerprints and counts (5 / 68 / 37 / 34, cursor 478318, 2 / 66 / 33, 0 locks) unchanged.
+- 33 journal records byte-identical, with no temporary or attempt files and no lock. 244 wallet-directory files byte-identical.
+- 18 / 18 evidence files; reviewed plan `968a482f…`, backup `a3de5e40…` and report `23b7d5e6…` unchanged; `tmp/m06` unchanged.
+- The real wallet was never opened. No transaction was signed with it, and no Cardano or Midnight transaction was submitted.
+
+**Remaining limitations:**
+- **Discovery scope:** anchors are discovered through one public provider, for the anchoring address only, within its default 1,000-row page.
+- **Journal integrity:** fee accounting trusts the durable journal. A deleted journal record is detected only if its anchor is on chain.
+- **Cache use:** Step 6 collection uses the verified block cache for the 1,545 already-verified finalized blocks, plus fresh indexer and node queries (latest action, finalized head, canonical hashes). A completely cache-free rescan is not an option of the CLI.
+- **Static guard:** the plan-file test checks the CLI source, because the CLI is not dependency-injected.
+- **Track:** LIVE `track` is not pinned (it never builds).
+- **Still open:** EX-01, EX-02, the Preview HTTP 403, the 16.530 / 16.535 tDUST discrepancy, the cache-dependent tests not run and the five mandatory frontend corrections.
+
+**Proposed commit message (Step 5B, not executed):**
+
+    feat: pin LIVE anchoring to the reviewed plan and enforce transaction safety
+
+**Proposed Step 6 command** (after Step 5A acceptance, the Step 5B commit with green CI and a Step 6 authorization; 4 Preprod transactions within 250,000 lovelace each and 1,000,000 in total):
+
+    pnpm build:packages && node packages/contracts/midnight/src/procurement/audit-anchor.mjs run --scenario m06b3 --limit 4 --expect-plan tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json --expect-sha256 968a482fcb48871bcc7f21a66a81f998a99b7c40c12361aad54feed4de0cbeef
+
+followed by `node packages/contracts/midnight/src/procurement/audit-anchor.mjs track --scenario m06b3` until depth 10. In LIVE mode, `track` never builds a new attempt.
+
+### 21.17 Step 5A accepted; Step 5B final review, corrections, commit and CI (2026-12-11)
+
+**Decision:** the architect accepted Step 5A at implementation level and conditionally approved Step 5B only: final architectural review, narrow safety corrections, offline regression tests, documentation, one commit, a push to `feature/m06-live-integration` and CI verification. Step 6 remains unauthorized. No real blockchain transaction was constructed, signed or submitted, and the operator wallet was never opened.
+
+**Baseline:**
+- HEAD and remote `65f81de1252c…`; develop `f85278e` and main `2066563` unchanged.
+- Only the Step 4C, 5 and 5A files were modified; grants disabled (`YC={}`); no indexing, anchoring or verification process running.
+- The review covered the incremental diff against `65f81de`.
+
+**1. Cache reuse (architect decision: a cache-free rescan is not required).** LIVE collection (`collectTenders` in `audit-source.mjs`, called through `collectAuditSources` with `requireTerminal: true`) reads only one kind of value from the git-ignored cache `tmp/m03/indexer-blocks`: whole indexer blocks (block hash, transactions and their contract actions), used to discover which transactions touched the contract.
+
+A cached block is used only if all of these hold, and otherwise it is discarded and refetched:
+- schema `TenderShield.indexer-block-cache.v1`;
+- its height equals the file's height;
+- the SHA-256 of the stored block JSON matches;
+- the block's height and hash equal the entry's;
+- its height is at or below the **fresh** node finalized height;
+- its hash equals the **fresh** node canonical hash for that height (`chain_getBlockHash`).
+
+Cache entries are whole blocks bound to their height and canonical hash, not to an address filter, so a cached block is valid for any contract.
+
+**Obtained fresh on every run:**
+- the node finalized head (`chain_getFinalizedHead` + `chain_getHeader`);
+- the deployment transaction (`fetchTransaction`);
+- the latest contract action (`contractAction`), which the scan must reach exactly;
+- blocks not in the cache;
+- for **every** contract action, the indexer transaction (status, raw bytes, block height and hash, per-transaction contract actions and post-state), followed by raw decoding (`verifyRaw`), binding the scanned action to the live record (`bindLiveAction`) and the node canonical hash at the action's height.
+
+`verifyChain` then requires:
+- success status;
+- finalized, canonical blocks;
+- block identity equal to the scan;
+- the locked operations (verifier-key digests);
+- continuous state transitions.
+
+After that, `sourceBindingProblems` requires the approved network, contract, deployment and tender, and a terminal lifecycle. Finally the pin requires exact deterministic equality with the reviewed plan, allowing only a newer finalized height.
+
+**Trust boundary:** a locally edited cache file with a recomputed digest could hide a block's actions. Such an omission could not pass the fresh latest-action check, the state-continuity check and the exact four-event comparison unless the edit removed nothing relevant. This collection is therefore **not** described as cache-free.
+
+**2. Anchor discovery completeness (correction).** `anchorHistory` previously read `address_txs` once. The Koios API documentation (OpenAPI spec, Pagination section) states that responses are limited to 1,000 rows per request and carry a `Content-Range` header such as `0-999/*`. A saturated page could therefore have been read as "no anchor". `assertCompleteList` (`koios.ts`) now fails closed with `ProviderUnavailable`: no verdict, exit 3, nothing submitted. It refuses when:
+- the response is not a list;
+- it has 1,000 or more rows;
+- the `Content-Range` is malformed, not the first page, or inconsistent with the rows returned;
+- the `Content-Range` reports a larger total.
+
+Further checks:
+- Listed hashes must be distinct 64-hex values.
+- The spec does not say whether `tx_metadata` returns a row for a transaction without metadata, so any listed transaction missing from `tx_metadata` is looked up with `tx_info` (`_metadata: true`). A transaction that neither returns, or an unexpected or repeated row, is a refusal.
+- Provider 403, 429 and 5xx remain `ProviderUnavailable`.
+- No pagination or provider redesign. The Cardano Koios client never implemented Retry-After, and that is unchanged; the Midnight adapter's Retry-After handling is unchanged.
+- The single-provider limitation remains.
+
+**3. Submission and recovery paths.** Every call to `destination.submit` is one of three, and these are the only routes:
+
+| Path | Where | LIVE protections |
+| --- | --- | --- |
+| New transaction (PENDING) | `submitNew` → `prepare` → `submit(cborHex)` | Pin and fresh comparison before any Cardano object exists. Plan scope checked in `step` before any record. `livePrecheck` required. Wallet must be the approved address. Existing-anchor adoption only with exact metadata. Single sequential worker. Pre-sign shape and fee checks; post-sign shape, TTL, inputs, balance and fee checks. The bytes are read once and are the ones journalled and submitted. |
+| Same-input replacement (EXPIRED) | same path, with `spend` = the expired attempt's inputs | All of the above, plus identical inputs (ledger-level mutual exclusion). |
+| Identical-byte rebroadcast (SIGNED / SUBMITTED, unexpired, `--rebroadcast`) | `reconcile` | **Corrected:** LIVE track returns `rebroadcast-not-permitted` and never submits. A LIVE run requires `livePrecheck` and re-validates the recovered bytes (below) before submitting them. |
+
+Paths that never submit: observation and reconciliation (`reconcile` inclusion lookup, rollback detection, expiry with `isUnspent`, which only decides EXPIRED versus FAILED); `track` depth confirmation; LIVE `track` (`allowNewSubmissions: false`, now also refused with `--rebroadcast` at argument level); `preview` / `preflight` (sign only, never journal or submit; a LIVE preflight now also requires the pin).
+
+Recorded-only execution keeps the M03 behaviour: no pin, the 2 ADA ceiling, and `--rebroadcast` and expired-attempt replacement as before.
+
+**Recovered-attempt binding (correction).** `recoveredProblems` runs in `livePrecheck` for every attempt of every planned key, and again before any LIVE rebroadcast. The journalled signed bytes must:
+- decode;
+- match the journalled transaction id, fee, TTL and inputs;
+- carry a fee within 250,000;
+- pass the strict signed shape for the record's approved metadata, the anchoring address and the payment key (one valid witness).
+
+`livePrecheck` also requires every planned record's metadata to equal the plan's. Spentness is not required during reconciliation: an included attempt's input is legitimately spent, and this is tested.
+
+**4. Fee accounting review** (unchanged algorithm; see §21.16):
+- **Limits:** 250,000 lovelace per LIVE transaction; 1,000,000 for the reviewed plan.
+- **When checked:** before building, before signing (unsigned fee) and after final validation, before the SIGNED journal write and submission.
+- **Protocol minimum:** `minFeeA × size + minFeeB` is validated independently in `validate`.
+- **Own attempts:** a confirmed own attempt counts once, at max(highest own attempt fee, chain fee). Unresolved, signed, submitted and expired attempts count, and none is free. Same-input replacements count once, at the highest fee.
+- **External anchors:** an adopted or observed external anchor adds its chain (`tx_info`) fee on top of any own attempt, because mutual exclusion between them is not established.
+- **Refused as undetermined:** FAILED records, different inputs, unreadable fees.
+- **Restart:** totals are recomputed from the durable journal and chain each run.
+- **Consistency:** recovered bytes, fee and id must now agree with each other (above).
+- **Limitation:** arbitrary journal deletion or rollback remains outside the local durable-journal trust model.
+
+**5. Decoder and signer review:**
+- The production `MeshSigner.build` calls `beforeSign(unsigned)` after `complete()` and before `wallet.signTx`, and asserts that signing did not change the body hash.
+- A new test runs the **production** `MeshSigner` (a throwaway wallet generated per run in a private temporary directory and deleted afterwards; an offline fake Mesh provider), the production `inspectSigned` decoder and `liveShapeProblems` through the LIVE coordinator `preview`. It proves:
+  - a pre-signing refusal means `signTx` is never called;
+  - the hook sees the unsigned bytes first;
+  - a real Mesh-built anchor passes every LIVE check with a fee within the limit;
+  - a wallet that is not the approved address is refused.
+- The decoder requirements of §21.16 are unchanged and covered by real-decoder tests.
+
+**6. Destination binding:**
+- The network (Koios `genesis`: Preprod, magic 1) and the Koios endpoint are code constants.
+- The anchoring address comes only from the tracked `m06-live-sources.json` (validated loader). It must equal the wallet's change address, which must equal the wallet's `public.json`, and it is checked in `livePrecheck` and before every build.
+- No command-line option sets the address, network, label or fee limits.
+- Changing the wallet directory contents to another wallet changes its address and is refused.
+
+**7. Fixture security:**
+- `packages/blockchain/cardano/test-fixtures/m06b3-anchor-plan-reviewed.json` (6,693 bytes) is byte-identical to the reviewed plan (`968a482f…beef`).
+- Contents: the finalized height and four public events (identifiers, rules, a bid commitment hash, the revealed-set digest and the public award outcome).
+- It contains no keys, credentials, recovery phrases, vault contents, opening secrets, URLs, signed bytes or machine paths.
+- The registration fixture `m06b3-step3-registration-report.json` is unchanged (`23b7d5e6…`).
+
+**Tests added in Step 5B** (all offline):
+- 13 LIVE recovery tests: identical-byte rebroadcast after re-validation; rebroadcast without the pre-check refused; LIVE track never rebroadcasts; 8 tampered recovered attempts refused at pre-check and before rebroadcast; read-only reconciliation with a spent input; journal metadata mismatch.
+- 4 discovery-completeness tests with stubbed `fetch`: complete history; saturated or truncated history; `tx_metadata` gaps resolved through `tx_info` or refused; provider failures.
+- 1 production-signer test.
+- Plan-pin argument and CLI cases: LIVE preflight without a pin; LIVE track with `--rebroadcast`. The child-process tests now have an explicit 60 s timeout, because nine CLI processes exceeded vitest's 5 s default under full parallel load.
+
+**Validation (2026-12-11, final implementation):**
+- **Passed:** `pnpm typecheck` 0; `pnpm lint` 0; `pnpm build` 0 (default, `YC={}`); `pnpm db:check` 0; `pnpm test:integration` 0; `git diff --check` clean.
+- **`pnpm test` 0:**
+  - shared 23, API 17;
+  - web 201 passed and 3 skipped (existing skips);
+  - cardano **146** (67 before M06-C5A + 79 new: plan-pin 13, LIVE 66);
+  - coordinator **81** (80 existing, including the 39 registration-pin tests, + 1 cross-check).
+- **Offline source tests:** `audit-sources-tests.mjs` passed 10 / 10 with network blocked. `audit-source-tests.mjs` was **not** completely executed: it stops at its single designed live read-only fetch, which was blocked (exit 1). Its offline sections before that point ran without failure, and its network-dependent sections were not executed.
+- **E2E** (`pnpm test:e2e`, default freshness threshold): 59 passed, **1 failed**. The failure is the disclosed pre-existing stale-index `/auditor` 320 px overflow (`foundation.spec.ts:24`, narrow project), not hidden and not changed.
+- **Static source-level check:** the plan-file write rule.
+
+**Preservation (after validation):**
+- 248 row hashes and 12 fingerprints unchanged; 5 tenders, 68 actions, 37 events, 34 anchors, cursor 478318, 2 / 66 / 33, 0 locks.
+- 33 journal records byte-identical, no lock or attempt files; 244 wallet-directory files byte-identical; 18 / 18 evidence files.
+- Reviewed plan `968a482f…`, backup `a3de5e40…` and report `23b7d5e6…` unchanged; `tmp/m06` unchanged.
+- No Midnight or Cardano transaction submitted.
+
+**Remaining limitations:**
+- Single public provider for discovery, at the anchoring address only. Histories of 1,000 or more rows now fail closed instead of paginating.
+- The local durable-journal trust model.
+- Verified-cache reuse (above).
+- The static plan-file check.
+- Still open: EX-01, EX-02, the unexplained Preview HTTP 403, the 16.530 / 16.535 tDUST fee discrepancy, the unrun cache-dependent tests, and the five mandatory frontend corrections (including the stale-index 320 px overflow).
+
+**Commit:** one commit on `feature/m06-live-integration`, "feat: pin LIVE anchoring to the reviewed plan and enforce transaction safety". It contains the Step 4C, 5, 5A and 5B documentation, the source, tests and the public fixture. Its hash and CI run are in the Step 5B completion report and in `git log`. **Step 6 requires that CI run to be green and a separate authorization.**
+
+**Exact Step 6 command (not run; reviewed plan path and hash unchanged):**
+
+    pnpm build:packages && node packages/contracts/midnight/src/procurement/audit-anchor.mjs run --scenario m06b3 --limit 4 --expect-plan tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json --expect-sha256 968a482fcb48871bcc7f21a66a81f998a99b7c40c12361aad54feed4de0cbeef
+
+**Confirmation tracking (part of Step 6, not run):**
+
+    node packages/contracts/midnight/src/procurement/audit-anchor.mjs track --scenario m06b3
+
+- Repeat until all four records are CONFIRMED at depth 10.
+- LIVE `track` observes and reconciles only: it never builds, signs or rebroadcasts, and `--rebroadcast` is refused.
+- Stop and report on any `submission-uncertain`, `failed-needs-review`, `duplicate-detected`, `inputs-spent-elsewhere`, `rollback-detected` or refusal.
+- Exit codes: 2 for a safety refusal, 3 when the provider or history is unavailable.

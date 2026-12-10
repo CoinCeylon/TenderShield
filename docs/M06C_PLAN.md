@@ -1,6 +1,6 @@
 # M06-C plan — end-to-end dual-chain integration of the M06-B3 tender
 
-Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Step 1 (C1–C3) and Step 2 (commit, push, CI) were accepted on 2026-12-10 (§8.1); the Step 3 registration dry run was accepted ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10); Step 4 made and validated the recovery backup and halted before registration (accepted, §21.11); Step 4A added the registration evidence pin (§21.12), and the pinned registration has not been run. Steps 5–8 are not authorized and have not been executed.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it. The only network access was read-only.
+Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Step 1 (C1–C3) and Step 2 (commit, push, CI) were accepted on 2026-12-10 (§8.1); the Step 3 registration dry run was accepted ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10); Step 4 made and validated the recovery backup and halted before registration (accepted, §21.11); Step 4A added the registration evidence pin (§21.12) and Step 4B committed it (`65f81de`); Step 4C registered the M06-B3 tender with the pinned command and was accepted (§21.14); Step 5 produced the reviewed anchor plan and one locally signed, unsubmitted preflight transaction (§21.15). Step 5 and Step 5A (anchor-plan pin and LIVE transaction safety) were accepted, and Step 5B reviewed, corrected, committed and pushed them (§21.16–§21.17). Steps 6–8 are not authorized, and no Cardano anchor has been submitted.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it (the only index change since is the Step 4C registration). The only network access was read-only.
 
 ## 1. Goal
 
@@ -198,7 +198,8 @@ Provider access returned on 2026-12-10: a single paced, read-only collection of 
 | 3 | `index:register` dry run; review | — (read-only) |
 | 4 | `pg_dump` recovery point, then `index:register --apply --expect … --expect-sha256 …` (pinned to the accepted Step 3 report; Step 4A) | Approval to mutate the index |
 | 5 | Anchor `plan`, then `preflight` (no submit); review keys, digests and fee | — (read-only and local signing) |
-| 6 | Anchor `run --scenario m06b3 --limit 4`, then `track` to k = 10 | **Approval for 4 Preprod transactions** within the §6 budget |
+| 5A | Anchor-plan pin: `run` requires `--expect-plan` / `--expect-sha256` for live sources, compares the fresh plan with the reviewed plan, and enforces 250,000 lovelace per anchor and 1,000,000 in total before signing (M06_EVIDENCE.md §21.15); tests; commit, push, CI | Approval to modify code, then to commit and push |
+| 6 | Anchor `run --scenario m06b3 --limit 4 --expect-plan … --expect-sha256 …` (pinned; Step 5A), then `track` to k = 10 | **Approval for 4 Preprod transactions** within the §6 budget |
 | 7 | `evidence:snapshot` / `verify:refresh` (fresh), auditor run, lifecycle verifier, portal e2e and screenshots | — (read-only) |
 | 8 | Evidence and status documentation; PR into develop | Approval for the PR |
 
