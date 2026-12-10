@@ -11,6 +11,7 @@ import { approvalStatement, DEMO_OPERATIONS, GRANTS_DISABLED, grantProblems, gra
 import { CIRCUIT_NAMES } from '../lib/midnight/artifacts'
 import { checkLocalProver, loadMidnight } from '../lib/midnight/loader'
 import type { DemoPrepared, DemoRecord } from '../lib/midnight/demonstration'
+import { PRIVACY_NOTE, SEALED_BID_SUMMARY } from '../lib/midnight/privacy'
 import type { VerificationReport } from '../lib/midnight/publication'
 import type { BalancedSummary } from '../lib/midnight/runner'
 import { formatDust } from '../lib/midnight/units'
@@ -199,7 +200,8 @@ function Demonstration({ buildEnabled }: { buildEnabled: boolean }) {
           <dt>Buyer identity</dt><dd><Hash value={record.buyerIdentity} label="buyer" /></dd>
           <dt>Supplier identity</dt><dd><Hash value={record.supplierIdentity} label="supplier" /></dd>
           <dt>Rules</dt><dd>Budget LKR 20,000,000.00; minimum experience 3 years, warranty 2 years; one approved supplier (synthetic, ceilings 10 / 5)</dd>
-          <dt>Sealed bid</dt><dd>LKR 16,500,000.00, experience 4, warranty 2 (private until reveal). Expected award: this bid, the only eligible one.</dd>
+          <dt>Sealed bid</dt><dd>{SEALED_BID_SUMMARY}</dd>
+          <dt>Privacy</dt><dd>{PRIVACY_NOTE}</dd>
           <dt>Windows</dt><dd>{record.config ? <>submission closes {when(record.config.submissionEnd)}, reveal closes {when(record.config.revealEnd)}</> : `submission closes ${record.schedule.submissionMinutes} min after deployment is prepared (T0), reveal ${record.schedule.revealMinutes} min later; not started`}</dd>
           <dt>Contract</dt><dd>{record.contract ? <Hash value={record.contract} label="contract" full /> : record.expectedAddress ? <>prepared address <Hash value={record.expectedAddress} label="address" /> (not bound)</> : '—'}</dd>
         </dl>}
@@ -267,7 +269,10 @@ function PreparedPanel({ prepared, decision, busy, onSubmit }: { prepared: DemoP
     <strong>{LABEL[prepared.operation]} — prepared locally, not submitted</strong>
     <p>Zero-knowledge proofs: {prepared.zkProofs || 'none (no circuit)'} · {prepared.bytes.toLocaleString()} bytes · local stage {prepared.provingMs} ms · valid until {prepared.ttl.toLocaleString()}</p>
     <p>Estimated fee (unbalanced, lower bound): {formatDust(prepared.feeEstimate)}; with 3-block margin {formatDust(prepared.feeEstimateMargin)}. Refused above {formatDust(prepared.feeLimit)}. Required DUST balance: {formatDust(prepared.minDustBalance)}.</p>
+    <p className="xsmall muted" style={{ margin: 0 }}>Public on-chain once submitted:</p>
     <ul style={{ margin: 0, paddingLeft: 18 }}>{prepared.publicValues.map(([k, v]) => <li key={k}>{k}: <code>{v}</code></li>)}</ul>
+    {prepared.privateValues.length > 0 && <><p className="xsmall muted" style={{ margin: 0 }}>Private, shown only to you from your vault (not disclosed on-chain by this transaction):</p>
+    <ul style={{ margin: 0, paddingLeft: 18 }} aria-label="Private values">{prepared.privateValues.map(([k, v]) => <li key={k}>{k}: <code>{v}</code></li>)}</ul></>}
     <div><button type="button" className="btn primary small" disabled={busy || !decision?.ok} onClick={onSubmit}>Balance with wallet and review</button></div>
   </div>
 }
@@ -287,6 +292,7 @@ function ConfirmPanel({ summary, prepared, record, onAnswer }: { summary: Balanc
         {record?.config && <><dt>Contract windows</dt><dd>submission closes {when(record.config.submissionEnd)}; reveal closes {when(record.config.revealEnd)}</dd></>}
         {prepared?.publicValues.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd><code>{v}</code></dd></Fragment>)}
       </dl>
+      {prepared && prepared.privateValues.length > 0 && <div className="small"><p style={{ margin: 0 }}>Private, shown only to you from your vault (not disclosed on-chain by this transaction):</p><ul style={{ margin: 0, paddingLeft: 18 }} aria-label="Private values">{prepared.privateValues.map(([k, v]) => <li key={k}>{k}: <code>{v}</code></li>)}</ul></div>}
       <p className="xsmall muted">Not available from the connector: whether the wallet prompts again on submit, and the wallet's own fee preview. After submission the step stays "submitted" until this page observes it finalized.</p>
       <div className="form-actions"><button type="button" className="btn primary" onClick={() => onAnswer(true)}>Confirm and submit</button><button type="button" className="btn" onClick={() => onAnswer(false)}>Cancel (nothing is submitted)</button></div>
     </div>

@@ -1,6 +1,6 @@
 # M06 engineering handoff — integration and security
 
-> **Update 2026-12-10:** M06-B2 and M06-B3 are accepted; M06-B3 is the first complete live synthetic lifecycle through Lace ([M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20). The remaining M06 integration work (index registration and Cardano anchoring of that tender) is planned in [M06C_PLAN.md](M06C_PLAN.md) and needs separate authorization.
+> **Update 2026-12-10:** M06-B2 and M06-B3 are accepted; M06-B3 is the first complete live synthetic lifecycle through Lace ([M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20). The remaining M06 integration work (index registration and Cardano anchoring of that tender) is planned in [M06C_PLAN.md](M06C_PLAN.md). Step 1 (live-source configuration, verification integration, privacy wording) was accepted on 2026-12-10 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21) and Step 2 (commit, push, CI) is authorized; Steps 3–8 need separate authorization.
 >
 > **Update 2026-12-09:** M06-A is implemented and reviewed (uncommitted, awaiting owner acceptance). The owner completed the wallet steps below (Lace validated, 5,000 tNIGHT funded, DUST registered). Results, the exact M06-B transaction plan and the funding requirement are in [M06_EVIDENCE.md](M06_EVIDENCE.md). The text below is the original pre-M06 handoff, kept as history.
 

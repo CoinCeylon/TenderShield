@@ -1,0 +1,30 @@
+{
+  "schema": "TenderShield.live-sources.v1",
+  "network": "midnight-preview",
+  "note": "Approved live synthetic demonstration tenders (M06), audited by the same M03/M04 pipeline as the recorded M02 sources in m02-preview-sources.json. Configuration only: every entry is accepted only after verified collection from Midnight Preview and binding to the contract, deployment and tender identity below. Public data only.",
+  "anchoringAddress": "addr_test1qqzlthf4lw3vj8ayp7ve5u4vz7njpe58gh4k4cvynv4jgp5akax8r3dsrad265ccxy6242u0u0fhukvk8ucs7z0vauqq7n0fjp",
+  "tenders": [
+    {
+      "scenario": "m06b3",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "deployTx": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+      "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+      "evidenceClass": "LIVE",
+      "label": "M06-B3 live synthetic demonstration (2026-12-10)",
+      "provenance": {
+        "kind": "m06-browser-lace",
+        "milestone": "M06-B3",
+        "synthetic": true,
+        "acceptedAt": "2026-12-10",
+        "claims": "packages/contracts/midnight/evidence/m06b3-lifecycle.json"
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "contract": "e1e21db07e0dac7a392bbd3f6f6ff4faceddd2ade698b1639eec897f1f58cd47",
+      "deployTx": "5f2094ce32b1a6ddf0705d2433bc0e8f00e9100c45914ff6663ed57598c3825e",
+      "reason": "M06-B2 deployment: never revoked or published; tender expired; retained as engineering evidence only, never audited or indexed"
+    }
+  ]
+}

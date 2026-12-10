@@ -5,9 +5,13 @@
 // hardened M03 source adapter (verified block cache, raw decoding, state binding, transition checks)
 // and import it idempotently. Never rewrites indexed facts; a reorganised block is reported and
 // nothing is changed. Exit 3 when the Midnight source is unavailable (nothing changed).
-import { collectTenders, latestAction, nodeView, SourceUnavailable } from '../../../contracts/midnight/src/procurement/audit-source.mjs'
+// M06-C1: a changed tender is re-collected only if it is a configured audit source (recorded or approved
+// live) whose evidence class equals the indexed one; anything else is refused (exit 1, nothing imported).
+// Imports are grouped per evidence class so a live tender is never imported under the recorded class.
+import { latestAction, nodeView, SourceUnavailable } from '../../../contracts/midnight/src/procurement/audit-source.mjs'
+import { collectAuditSources, SourceBindingError } from '../../../contracts/midnight/src/procurement/audit-sources.mjs'
 import { CanonicalMismatch, SNAPSHOT_SCHEMA, importSnapshot, recheckCanonical } from '../dist/index.js'
-import { log, manifest, openDatabase, root, toSnapshotTender } from './lib.mjs'
+import { log, openDatabase, root, sources, toSnapshotTender } from './lib.mjs'
 
 const db = await openDatabase()
 try {
@@ -34,16 +38,24 @@ try {
     await db.tender.updateMany({ where: { contract: { in: unchanged } }, data: { midnightFinalizedHeight: node.finalizedHeight, observationKind: 'LIVE', sourceMode: 'incremental', observedAt: at } })
     let imported = null
     if (changed.length) {
-      const sources = changed.map(t => manifest.tenders.find(m => m.contract === t.contract) ?? { scenario: t.scenario, contract: t.contract, deployTx: t.deployTx })
-      const collected = await collectTenders(sources, { log, cacheDir: `${root}tmp/m03/indexer-blocks` })
-      const snapshot = { schema: SNAPSHOT_SCHEMA, recordedAt: at.toISOString(), sourceMode: 'incremental', midnight: { network: 'midnight-preview', finalizedHeight: collected.node.finalizedHeight }, cardano: { network: 'preprod', magic: '1', anchoringAddress: manifest.anchoringAddress, tipHeight: 0 }, tenders: collected.tenders.map(toSnapshotTender), anchors: [], verification: null }
-      imported = await importSnapshot(db, snapshot, { evidenceClass: changed[0].evidenceClass, observationKind: 'LIVE' })
+      const configured = changed.map(t => sources.sources.find(m => m.contract === t.contract && m.deployTx === t.deployTx && m.evidenceClass === t.evidenceClass))
+      const unconfigured = changed.filter((t, i) => !configured[i]).map(t => t.contract)
+      if (unconfigured.length) { log({ stage: 'refused', reason: 'indexed tender is not a configured audit source with the same deployment and evidence class', contracts: unconfigured, changed: false }); process.exit(1) }
+      const collected = await collectAuditSources(configured, { log, cacheDir: `${root}tmp/m03/indexer-blocks` })
+      imported = []
+      for (const evidenceClass of ['RECORDED_DEMONSTRATION', 'LIVE']) {
+        const group = collected.tenders.filter(t => t.evidenceClass === evidenceClass)
+        if (!group.length) continue
+        const snapshot = { schema: SNAPSHOT_SCHEMA, recordedAt: at.toISOString(), sourceMode: 'incremental', midnight: { network: 'midnight-preview', finalizedHeight: collected.node.finalizedHeight }, cardano: { network: 'preprod', magic: '1', anchoringAddress: sources.anchoringAddress, tipHeight: 0 }, tenders: group.map(toSnapshotTender), anchors: [], verification: null }
+        imported.push({ evidenceClass, ...(await importSnapshot(db, snapshot, { evidenceClass, observationKind: 'LIVE' })) })
+      }
     }
     const cursor = await db.indexerCursor.findFirst()
     log({ stage: 'sync', finalizedHeight: node.finalizedHeight, tenders: indexed.length, unchangedTenders: unchanged.length, changedTenders: changed.map(t => t.scenario), canonicalChecked: recheck.checked, imported, cursor: cursor && { height: cursor.height } })
   }
 } catch (error) {
   if (error instanceof SourceUnavailable) { log({ stage: 'unavailable', provider: 'midnight', reason: error.message.slice(0, 200) }); process.exitCode = 3 }
+  else if (error instanceof SourceBindingError) { log({ stage: 'refused', reason: `source binding: ${error.message.slice(0, 300)}`, changed: false }); process.exitCode = 1 }
   else if (error instanceof CanonicalMismatch) { log({ stage: 'canonical-mismatch', detail: error.message }); process.exitCode = 1 }
   else throw error
 } finally { await db.$disconnect() }

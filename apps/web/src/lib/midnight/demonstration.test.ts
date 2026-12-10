@@ -114,7 +114,7 @@ async function constructedCall(sim: Sim, record: DemoRecord, report: Verificatio
   const c = await constructCall({ circuit: op, address: record.contract!, state: report.snapshot!.state, parameters: sim.params, witness, timeSeconds: t, ttl })
   const latest = await sim.chain.latest(record.contract!)
   const margin = D / 8n
-  const prepared: DemoPrepared = { operation: op as DemoOperation, prepared: { stage: 'wallet-prepared', kind: op, address: record.contract!, serialized: '00', identifiers: [`id-${op}`] }, ttl, params: sim.params, feeEstimate: D / 10n, feeEstimateMargin: margin, feeLimit: feeLimitFor(margin), minDustBalance: feeLimitFor(margin), stateTx: latest!.txHash, stateHex: stateHexOf(report.snapshot!.state), zkProofs: 1, provingMs: 0, bytes: 0, publicValues: [] }
+  const prepared: DemoPrepared = { operation: op as DemoOperation, prepared: { stage: 'wallet-prepared', kind: op, address: record.contract!, serialized: '00', identifiers: [`id-${op}`] }, ttl, params: sim.params, feeEstimate: D / 10n, feeEstimateMargin: margin, feeLimit: feeLimitFor(margin), minDustBalance: feeLimitFor(margin), stateTx: latest!.txHash, stateHex: stateHexOf(report.snapshot!.state), zkProofs: 1, provingMs: 0, bytes: 0, publicValues: [], privateValues: [] }
   return { prepared, postState: c.postState! }
 }
 

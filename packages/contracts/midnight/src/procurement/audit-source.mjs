@@ -24,7 +24,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  * treated as transient (the provider does not say why it refuses); after `attempts` tries the call
  * fails as SourceUnavailable. Any other non-2xx status is a hard error and is not retried.
  */
-export async function requestJson(url, body, { attempts = 6, baseDelayMs = 2000, fetchImpl = fetch, sleepImpl = sleep } = {}) {
+export async function requestJson(url, body, { attempts = 6, baseDelayMs = 2000, maxRetryAfterMs = 120000, fetchImpl = fetch, sleepImpl = sleep, now = Date.now } = {}) {
   for (let attempt = 1; ; attempt++) {
     let response, transient;
     try { response = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) }); }
@@ -32,8 +32,19 @@ export async function requestJson(url, body, { attempts = 6, baseDelayMs = 2000,
     if (response && (response.status === 403 || response.status === 429 || response.status >= 500)) transient = `HTTP ${response.status}`;
     if (!transient) { assert.ok(response.ok, `HTTP ${response.status}`); return response.json(); }
     if (attempt >= attempts) throw new SourceUnavailable(`${transient} after ${attempts} attempts`);
-    await sleepImpl(baseDelayMs * 2 ** (attempt - 1)); // 2, 4, 8, 16, 32 s: at most ~62 s per request
+    // Honour Retry-After (seconds or HTTP date) when present; never retry sooner than the backoff, and
+    // stop instead of waiting when the provider asks for longer than maxRetryAfterMs.
+    const retryAfter = retryAfterMs(response?.headers?.get?.('retry-after'), now());
+    if (retryAfter !== null && retryAfter > maxRetryAfterMs) throw new SourceUnavailable(`${transient}; provider asked to retry after ${Math.ceil(retryAfter / 1000)} s`);
+    await sleepImpl(Math.max(baseDelayMs * 2 ** (attempt - 1), retryAfter ?? 0)); // 2, 4, 8, 16, 32 s: at most ~62 s per request without Retry-After
   }
+}
+/** Parses a Retry-After header value (delta seconds or HTTP date) into milliseconds; null when absent or invalid. */
+export function retryAfterMs(value, nowMs = Date.now()) {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  if (/^\d+$/.test(value.trim())) return Number(value.trim()) * 1000;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? null : Math.max(0, at - nowMs);
 }
 // Global request pacing for public providers (default 300 ms between request starts, ~3 req/s),
 // so a fresh full scan does not burst the indexer. Override with TS_SOURCE_MIN_INTERVAL_MS.

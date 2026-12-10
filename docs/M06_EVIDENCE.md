@@ -880,5 +880,202 @@ The temporary verification scripts were reviewed and replaced by a tracked, sani
 M06-B3 is a verified, complete synthetic lifecycle on Midnight Preview, accepted by the architect on 2026-12-10. The overall M06 milestone remains open.
 
 - **Closeout done** (documentation, verification evidence, default build restored): STATUS.md, HANDOFF.md and this file are updated, and nothing is committed.
-- **Next:** M06-C (index registration, Cardano anchors, live-source verification and the privacy-wording fix), planned in [M06C_PLAN.md](M06C_PLAN.md) and **not authorized**.
+- **Next:** M06-C (index registration, Cardano anchors, live-source verification and the privacy-wording fix), planned in [M06C_PLAN.md](M06C_PLAN.md). Step 1 (C1–C3) is implemented (§21); the later steps are **not authorized**.
 - The M06-B2 contract (§19) is unchanged. No further transaction will be sent to either contract.
+
+## 21. M06-C Step 1 — live sources, verification integration and privacy wording (implemented and accepted 2026-12-10)
+
+The architect approved M06-C Step 1 (C1–C3 in [M06C_PLAN.md](M06C_PLAN.md) §8) on 2026-12-10. This step involved:
+- no transactions on either chain;
+- no public-index registration or mutation (the main index still holds 4 tenders, 60 actions, 33 events, 34 anchors and 2 verification runs, the latest from 2026-12-08);
+- no contract, circuit or database-schema change;
+- no new infrastructure;
+- no commit.
+
+### 21.1 C1 — approved live sources and one shared loader
+
+- **New configuration, `packages/blockchain/cardano/evidence/m06-live-sources.json`** (schema `TenderShield.live-sources.v1`). It lists:
+  - one `LIVE` synthetic tender, M06-B3: scenario `m06b3`, contract, deployment, tender identity, label and provenance (`m06-browser-lace`, milestone M06-B3, accepted 2026-12-10, claims file `packages/contracts/midnight/evidence/m06b3-lifecycle.json`);
+  - an `excluded` entry for the abandoned M06-B2 contract and its deployment.
+- **The recorded manifest `m02-preview-sources.json` is unchanged.**
+- **Validation (`validateAuditSources`, `packages/blockchain/cardano/src/audit/sources.ts`)** rejects:
+  - unknown or missing fields, wrong schemas, and any network other than `midnight-preview`;
+  - an anchoring address different from the recorded one;
+  - malformed hex and scenario names;
+  - live entries not marked synthetic or without a repository-relative claims path;
+  - duplicate or conflicting contracts, deployments or scenarios across both files;
+  - contracts or deployments on the exclusion list.
+- **One collector (`packages/contracts/midnight/src/procurement/audit-sources.mjs`)** serves the anchor CLI, `audit-verify.mjs`, and the coordinator's `snapshot`, `verify`, `sync` and `register` scripts. No second anchoring pipeline exists.
+  - It runs the unchanged M03 verified collection in groups: one shared scan for the recorded tenders and one scan per live tender from its own deployment.
+  - It then binds every collected tender to its entry (`sourceBindingProblems`): contract, first action equal to the configured deployment, on-chain tender identity, and the event-chain checks of §21.2.
+  - A binding failure is a `SourceBindingError` and is reported as FAILED or refused, never as a provider outage.
+  - **A source label is never treated as proof**: every live tender still needs the full verified collection (artifact keys, transaction contents, block finality).
+- **Backward-compatible defaults:**
+  - `audit-anchor.mjs` with no `--scenario` plans or anchors only the four recorded tenders, as in M03. A live tender is included only when named, and its plan is written to `tmp/m06/anchor-plan-<scenarios>.json`, so the M03 plan file is never overwritten.
+  - Idempotency keys, chaining, the confirmation-depth rules and fail-closed behaviour are unchanged.
+  - `snapshot.mjs --record` refuses to write any non-recorded tender into `recorded-snapshot.v1.json`.
+- **`register.mjs`:**
+  - accepts only an approved `LIVE` entry whose deployment, scenario and label agree with the configuration;
+  - refuses recorded, excluded and unknown contracts.
+- **`sync.mjs`:**
+  - imports per evidence class, which fixes the earlier use of the first changed tender's class for all of them;
+  - refuses tenders that match no configured source.
+
+### 21.2 C2 — verification over recorded and live sources
+
+- **Coverage:** `audit-verify.mjs` and the coordinator's `verify` cover all approved sources by default; `--recorded-only` restores the M03/M04 scope.
+- **Event-chain checks (`eventChainProblems`):**
+  - network and contract binding;
+  - a single tender identity equal to the configured one;
+  - each event's source operation;
+  - canonical block order and unique source transactions;
+  - order CREATED, then BID 0..n−1 at consecutive indices, then CLOSED and a terminal event, with bids no more than `nextIndex`;
+  - terminal completeness when required (verification) or a valid prefix (anchoring before the tender ends);
+  - unique idempotency keys and deterministic digests (the payload is built twice and compared).
+- **Anchor states:** each event is reported as `verified`, `missing` (no anchor exists), `pending` (an anchor exists but is not yet included, canonical or deep enough), `invalid` (MISMATCH), `conflicting` (DUPLICATE) or `unavailable`.
+  - They are stored in the verification run's existing `summary` JSON. Verdict values and the schema are unchanged.
+  - The M01 feasibility anchor stays separate.
+- **The four M06-B3 events are not verified:** they will report `missing` (PENDING_ANCHOR) until canonical Preprod anchors exist. Adding a live source does not change the verdict for the 33 recorded events.
+- **Future targets, not current results:** 5 tenders, 68 actions, 37 events and 38 anchors once Steps 2–8 run.
+
+### 21.3 C3 — privacy wording (no circuit change)
+
+The disclosure facts come from `procurement.compact`:
+- `submit` publishes the supplier identity and the commitment;
+- `reveal` discloses only the amount (`disclose(a)`);
+- experience and warranty are asserted against the published minimums and the supplier's approved ceilings but never disclosed.
+
+| Location | Before | After |
+| --- | --- | --- |
+| Submit review (`demonstration.ts`) | "Amount, experience, warranty: stay private until reveal" | Public: supplier identity and sealed commitment. Private, shown only to the operator: the amount (private until a successful reveal), and experience / warranty (private on-chain, never disclosed, checked by a zero-knowledge proof at reveal). |
+| Reveal review (`demonstration.ts`) | "Revealed experience / warranty: 4 / 2 years" listed among public values | Public: supplier identity and the amount (public once the reveal is accepted). Private list: experience / warranty never disclosed; the reveal's proof shows they meet the minimums and approved ceilings. |
+| Scenario summary (`demonstration.tsx`) | "LKR 16,500,000.00, experience 4, warranty 2 (private until reveal)" | Amount private until a successful reveal; experience and warranty private on-chain, checked by a ZK proof, never disclosed. A **Privacy** row states all four facts, including that values shown locally to the operator are not disclosed on-chain. |
+
+- **Where the wording lives:** in a dependency-free module, `apps/web/src/lib/midnight/privacy.ts`.
+- **A regression the e2e suite caught:** my first version imported the wording from `demonstration.ts`. That pulled the Midnight library into the start-up bundle, and 3 of 3 desktop navigation e2e runs failed on a slower first render. Moving the wording into `privacy.ts` fixed it, and a unit test now guards the boundary.
+- **Related UI checked and consistent:** the guided demo (`demo.tsx`), the vault and the reveal preparation.
+
+### 21.4 Provider access (HTTP 403)
+
+- **The cause of the earlier 403 is unconfirmed.** It followed my 16-way scans on 2026-12-10 and was served by `awselb/2.0`; rate limiting is not established.
+- **No live access is needed** for any test in this step. All new tests use fixtures, injected collectors or mocked `fetch`.
+- **`requestJson` changes:**
+  - retries HTTP 403, 429 and 5xx with bounded backoff (2–32 s, 6 attempts) and then fails closed as `SourceUnavailable`;
+  - honours `Retry-After` (seconds or HTTP date);
+  - stops with no further request when asked to wait more than 120 s.
+- **The lifecycle verifier** is paced (300 ms, 3 scan workers), applies the same Retry-After rule, refuses to overwrite an existing result file, and labels new results "new run (not the recorded 2026-12-10 result)".
+- **The recorded 21 / 21 result (`m06b3-verification.json`, 2026-12-10 08:24:50Z) is unchanged** and distinct from any later run.
+
+### 21.5 Test results (2026-12-10, Node 22.23.5, fixture-based unless stated)
+
+| Check | Result |
+| --- | --- |
+| `pnpm typecheck` | pass |
+| `pnpm lint` | pass |
+| `pnpm test` | pass: shared 23, api 17, cardano 67 (31 new in `audit/sources.test.ts`), coordinator 39 (5 new in `src/live-sources.test.ts`, isolated `ts_test_*` schema), web 201 + 3 skipped (5 new in `privacy-wording.test.ts`; the skipped tests are the opt-in live Preview and proving tests) |
+| `pnpm test:integration` | pass (temporary schema, dropped afterwards) |
+| `pnpm test:e2e` | 60 / 60 after the C3 bundle fix. The first full run had 1 failure, reproduced 3 / 3 on desktop and caused by this change (§21.3). Includes "live demonstration: submission disabled by default" and "guided demonstration … stays labelled as recorded". |
+| `pnpm db:check` | pass |
+| `pnpm test:e2e`, Step 2 re-run (13:0x Z) | 59 / 60. The 320 px navigation test fails 10 / 10: `/auditor` overflows by 46 px. **Pre-existing, time-dependent, not caused by this change.** It passes 60 / 60 with the same build when the test API's stale window is widened (`PUBLIC_INDEX_STALE_AFTER_SECONDS=2592000`). |
+| `audit-sources-tests.mjs` | 10 / 10 (network blocked inside the test) |
+| `local-tests.mjs` / `ledger-tests.mjs` / `publication-tests.mjs` | 86 passed / 49 checks, 41 proofs / 19 passed |
+| `audit-source-tests.mjs` (M03 gate) | **partly run** (see below) |
+| Default web build | grants disabled (`VITE_TENDERSHIELD_SUBMISSION_GRANTS` unset; `.env` has no `VITE_` variable) |
+
+**What the new tests cover:**
+- recorded-only compatibility, combined sources, and M06-B2 exclusion;
+- 14 configuration rejections, including duplicates, conflicts, wrong network and address;
+- wrong contract, deployment, tender identity and event-contract binding;
+- incomplete, reordered and invalid chains;
+- deterministic digests: the 33 recorded events match the recorded anchors byte for byte;
+- missing, pending, invalid and conflicting anchors, with the M01 anchor kept separate;
+- a live anchor reported as unexpected when the live source is omitted;
+- provider unavailability, persistent 403, `Retry-After` (seconds, HTTP date, excessive), and no retry on HTTP 400;
+- privacy wording and the bundle boundary.
+
+**`audit-source-tests.mjs` coverage (Step 2 review).** This step changed only `requestJson` (the `Retry-After` handling) and added `retryAfterMs` in `audit-source.mjs`. The suite's offline sections (verified block cache and source availability) were copied verbatim into an uncommitted scratch harness, with network access blocked, and run against the modified module: **6 / 6 passed**. They cover:
+- cache writes and reuse;
+- truncated, malformed, digest-mismatched and identity-mismatched entries;
+- stale and non-canonical entries;
+- the cache requiring node finality;
+- HTTP 403, 429 and 502 retried with bounded backoff, then `SourceUnavailable`;
+- transport failure then recovery;
+- HTTP 400 failing immediately.
+
+**Not run (not passed):** every section that needs `tmp/m03/source-cache.json`.
+- **Why the file is missing:** it is absent, and building it means a full recorded-range Preview collection, which this step does not allow. It cannot be rebuilt from the recorded snapshot, which leaves out the raw-transaction facts and the state bytes the checks need.
+- **What those sections are:**
+  - 33-event derivation from 60 verified actions;
+  - golden-vector reproduction from chain data;
+  - unique keys and outcomes;
+  - 19 source-evidence mutation rejections;
+  - same-block ordering;
+  - live state binding;
+  - one raw-transaction decode (a live fetch);
+  - the fixture-secret privacy scan.
+- **Why the risk is low:** they exercise `verifyChain`, `deriveEvents`, `verifyRaw`, `bindLiveAction` and `collectTenders`, none of which this change modifies (`git diff b4367bf` shows only the `requestJson` hunk). The same code paths ran end to end in the §21.7 live collection.
+
+**The pre-existing e2e defect:**
+- **Cause:** the local index's last LIVE verification run (2026-12-08 11:53Z) is older than the 24-hour stale window. So every verdict badge in the auditor's verdict table gets the "Last run (stale):" prefix, and at 320 px the table is wider than the viewport.
+- **Not touched by this change:** `auditor.tsx`, `status.ts`, the CSS, the components and the API are unchanged against `b4367bf`.
+- **Status:** a fix (wrapping or stacking the verdict badges) is a separate, unauthorized UI change, so it is recorded here and not fixed.
+
+**Fixture caveat:** the coordinator and collector tests use the recorded primary tender's public evidence rebound to the M06-B3 contract and identity. They exercise the live code paths, not the real M06-B3 events.
+
+### 21.6 Preservation and safety checks
+
+- **Recorded evidence:** the 18 recorded evidence files are SHA-256 identical to the start of this step. They include:
+  - the M02 sources and artifact manifests;
+  - the audit and procurement golden vectors;
+  - the M03 execution evidence;
+  - `recorded-snapshot.v1.json`;
+  - both `m06b3-*.json` files.
+
+  `git diff` shows no change under either `evidence/` directory.
+- **Public index:** unchanged (counts above), and no `ts_test_*` schema is left behind.
+- **Secrets scan** of every changed and new file: no keys, mnemonics, wallet secrets, credentialed URLs, local paths or email addresses. No bid opening (identity secret or nonce) appears in any file. No `VITE_` variable was added.
+
+### 21.7 Network access and the live derivation (read-only, 2026-12-10)
+
+**Preview probe:**
+- One sequential status probe at 09:00:54Z returned HTTP 200 from both the Preview indexer and the RPC.
+- So the 403 condition was not present then; its cause remains unconfirmed.
+
+**Live derivation:** one paced, read-only collection of the M06-B3 source alone, run through the new shared collector (`collectAuditSources`, `requireTerminal: true`).
+- It used the default pacing and 3 scan workers, and fetched 1,545 blocks (476774–478318) in 471 s.
+- Finalized height: 478777. No 403 or 429 was received, no cache file was written, and no transaction was sent.
+
+**Result:**
+- 8 verified actions (deploy, maintenance update, publish, submit, advance, reveal, evaluate, award);
+- phase 4 (awarded); tender identity `6b52…80dd`;
+- no binding or chain problems;
+- digests identical when rebuilt.
+
+**Exactly 4 audit events derived**, each from the transaction recorded for that step in `m06b3-lifecycle.json`:
+
+| Event | Midnight transaction (claims step) | Idempotency key | Digest |
+| --- | --- | --- | --- |
+| TENDER_CREATED | `ca1f3ecc…558d` (publish) | `b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0` | `b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682` |
+| BID_COMMITTED | `4169aa1e…e8d5` (submit) | `2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7` | `f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2` |
+| TENDER_CLOSED | `da2b5da1…f5d7` (evaluate) | `1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28` | `75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325` |
+| TENDER_AWARDED | `20d8348c…73cc` (award) | `d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40` | `da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e` |
+
+**These events are derived, not verified.** No Cardano anchor exists for them, so verification reports them as `missing` (PENDING_ANCHOR).
+
+**Not run:**
+- the full anchor dry run (§3.1 of the plan, which needs the recorded group scan as well);
+- `verify` against Preprod;
+- any write.
+
+**Validation basis:** the unit, integration and e2e results in §21.5 are fixture-based. This subsection is the only live-network validation in Step 1.
+
+### 21.8 Status
+
+- **Step 1 (C1–C3) was accepted by the architect on 2026-12-10.** Step 2 (commit, push and CI verification) is authorized. The commit and CI results are reported to the architect, not recorded in the commit that contains them.
+- **Still not done:**
+  - Steps 2–8 (anchor dry run, Preprod anchoring, registration, live verification);
+  - any commit or push.
+- **Remaining risks:**
+  - The 403 cause is unknown, and provider access may be refused again.
+  - The fixture-based coordinator tests do not use the real M06-B3 evidence.
+  - The tDUST fee discrepancy (§20.1) remains unexplained.

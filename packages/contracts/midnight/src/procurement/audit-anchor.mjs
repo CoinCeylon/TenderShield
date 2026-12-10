@@ -4,10 +4,16 @@
 //   run        submit anchors sequentially (journal-before-submit); stops on any uncertainty
 //   track      reconcile/track all journaled anchors toward depth k=10 (no new submissions)
 // Options: --scenario a,b  --events E1,E2  --limit N (max new submissions)  --rebroadcast
+// Sources (M06-C1): recorded M02 sources plus approved live sources from m06-live-sources.json, loaded and
+// validated by audit-sources.mjs. Without --scenario only the recorded sources are selected (unchanged M03
+// behaviour); a live source is anchored only when named explicitly. Every selected tender is bound to its
+// configuration and its event chain must be a valid prefix before anything is planned or submitted.
+// The plan for recorded-only selections stays tmp/m03/plan.json; any selection with a live source writes
+// tmp/m06/anchor-plan-<scenarios>.json so the M03 plan is never overwritten.
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { collectTenders } from './audit-source.mjs';
+import { collectAuditSources, loadAuditSources, selectSources } from './audit-sources.mjs';
 import { buildPayload, AuditCoordinator, FileStore, KoiosDestination, MeshSigner, acquireWorkerLock } from '../../../../blockchain/cardano/dist/audit/index.js';
 
 const root = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -20,16 +26,18 @@ const scenarios = opt('scenario')?.split(','), events = opt('events')?.split(','
 const delay = ms => new Promise(r => setTimeout(r, ms));
 const log = x => console.log(JSON.stringify(x));
 
-const manifest = JSON.parse(await readFile(`${root}packages/blockchain/cardano/evidence/m02-preview-sources.json`, 'utf8'));
-const tenders = manifest.tenders.filter(t => !scenarios || scenarios.includes(t.scenario));
+const manifest = loadAuditSources();
+const tenders = scenarios ? selectSources(manifest.sources, scenarios) : manifest.sources.filter(s => s.evidenceClass === 'RECORDED_DEMONSTRATION');
 assert.ok(tenders.length, 'no matching scenario');
-const collected = await collectTenders(tenders, { log, cacheDir: `${root}tmp/m03/indexer-blocks` });
-const plan = collected.tenders.flatMap(t => t.events.map(e => ({ scenario: t.scenario, built: buildPayload(e) })))
+const collected = await collectAuditSources(tenders, { log, cacheDir: `${root}tmp/m03/indexer-blocks`, requireTerminal: false });
+const plan = collected.tenders.flatMap(t => t.events.map(e => ({ scenario: t.scenario, evidenceClass: t.evidenceClass, built: buildPayload(e) })))
   .filter(p => !events || events.includes(p.built.event));
-await mkdir(`${root}tmp/m03`, { recursive: true });
-await writeFile(`${root}tmp/m03/plan.json`, JSON.stringify({ midnightFinalizedHeight: collected.node.finalizedHeight, events: plan.map(p => ({ scenario: p.scenario, event: p.built.event, contract: p.built.contract, midnightTx: p.built.tx, key: p.built.key, digest: p.built.digest, payload: p.built.payload })) }, null, 2));
-log({ stage: 'plan', events: plan.length, midnightFinalizedHeight: collected.node.finalizedHeight });
-if (mode === 'plan') { for (const p of plan) log({ scenario: p.scenario, event: p.built.event, midnightTx: p.built.tx, digest: p.built.digest, key: p.built.key }); process.exit(0); }
+const live = tenders.some(t => t.evidenceClass === 'LIVE');
+const planPath = live ? `${root}tmp/m06/anchor-plan-${tenders.map(t => t.scenario).join('-')}.json` : `${root}tmp/m03/plan.json`;
+await mkdir(planPath.slice(0, planPath.lastIndexOf('/')), { recursive: true });
+await writeFile(planPath, JSON.stringify({ midnightFinalizedHeight: collected.node.finalizedHeight, events: plan.map(p => ({ scenario: p.scenario, evidenceClass: p.evidenceClass, event: p.built.event, contract: p.built.contract, midnightTx: p.built.tx, key: p.built.key, digest: p.built.digest, payload: p.built.payload })) }, null, 2));
+log({ stage: 'plan', events: plan.length, midnightFinalizedHeight: collected.node.finalizedHeight, written: planPath.replace(root, '') });
+if (mode === 'plan') { for (const p of plan) log({ scenario: p.scenario, evidenceClass: p.evidenceClass, event: p.built.event, midnightTx: p.built.tx, digest: p.built.digest, key: p.built.key }); process.exit(0); }
 
 const destination = new KoiosDestination();
 const signer = new MeshSigner(walletDirectory, destination);

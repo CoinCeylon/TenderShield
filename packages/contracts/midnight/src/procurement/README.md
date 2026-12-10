@@ -63,3 +63,31 @@ It uses `@midnightntwrk/ledger-v9` and the generated contract module directly. I
 - Requests are paced like `audit-source.mjs`: one start every 300 ms, 3 parallel scan workers, and backoff on errors. The full scan of about 1,545 blocks therefore takes roughly 8–10 minutes. Do not raise the concurrency: on 2026-12-10 faster parallel scans caused HTTP 403 responses from the public Preview load balancer.
 
 The recorded result of 2026-12-10 is `packages/contracts/midnight/evidence/m06b3-verification.json`.
+
+## M06-C audit sources: recorded and approved live tenders
+
+These tools all read the same validated list of audit sources, loaded by `audit-sources.mjs`: `audit-anchor.mjs`, `audit-verify.mjs`, and the coordinator's `snapshot`, `verify`, `sync` and `register` scripts. The list has two parts:
+- **Recorded:** `packages/blockchain/cardano/evidence/m02-preview-sources.json`, the four M02 tenders of 2026-12-07, class `RECORDED_DEMONSTRATION`. The file is unchanged.
+- **Approved live:** `packages/blockchain/cardano/evidence/m06-live-sources.json`, synthetic tenders run live through the browser and Lace, class `LIVE`. Each entry pins the scenario, contract, deployment, tender identity, label and provenance. An explicit `excluded` list names the abandoned M06-B2 contract.
+
+The validation (`validateAuditSources` in `@tendershield/cardano-feasibility/audit/sources`) rejects:
+- unknown or missing fields;
+- wrong schemas or networks;
+- a different anchoring address;
+- duplicate or conflicting contracts, deployments or scenarios;
+- excluded contracts;
+- live entries that are not marked synthetic.
+
+**A source entry is configuration only.** Each collected tender must still pass the unchanged M03 verified collection, and is then bound to its entry: contract, first action equal to the deployment, and on-chain tender identity. Its event chain must be correctly ordered (CREATED, then BID 0..n−1, CLOSED, terminal) and deterministic. A binding failure is reported as a failure, never as a provider outage.
+
+**Collection is grouped:** one shared scan for the recorded tenders (as in M03) and one scan per live tender starting at its own deployment, so the idle block range between them is never scanned.
+
+**Defaults that keep the original behaviour:**
+- `audit-anchor.mjs` without `--scenario` selects only the recorded sources, which is the M03 behaviour. A live source is planned or anchored only when named, and its plan goes to `tmp/m06/anchor-plan-<scenarios>.json`, never `tmp/m03/plan.json`.
+- `audit-verify.mjs`, `snapshot.mjs` and `verify.mjs` cover all approved sources; `--recorded-only` restores the M03/M04 scope. `snapshot.mjs --record` refuses to write any live tender into the recorded snapshot evidence.
+- Verification reports anchor states per event: `missing` (no anchor), `pending` (not yet included, canonical or deep enough), `invalid` (MISMATCH), `conflicting` (DUPLICATE), `unavailable` and `verified`. The M01 feasibility anchor stays separate.
+- `register.mjs` accepts only an approved live source whose deployment and scenario match its entry, plus `--label` if given. Recorded and excluded contracts are refused.
+
+**Provider refusals:** HTTP 403, 429 and 5xx responses are retried with bounded exponential backoff (2–32 s, 6 attempts) and then fail closed as `SourceUnavailable`. `Retry-After` is honoured up to 120 s; a longer request stops immediately.
+
+**Offline tests:** `node packages/contracts/midnight/src/procurement/audit-sources-tests.mjs` (fixture-based; network access is blocked inside the test).

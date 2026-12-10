@@ -1,6 +1,6 @@
 # M06-C plan — end-to-end dual-chain integration of the M06-B3 tender
 
-Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Not authorized; nothing in this plan has been executed.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it. The only network access was read-only.
+Prepared 2026-12-10 after the architect accepted M06-B3 ([M06_EVIDENCE.md](M06_EVIDENCE.md) §20). **Step 1 (C1–C3) was implemented and accepted on 2026-12-10 (§8.1); Step 2 (commit, push, CI) is authorized; Steps 3–8 are not authorized and have not been executed.** No Midnight or Cardano transaction was submitted and no index record was changed while preparing it. The only network access was read-only.
 
 ## 1. Goal
 
@@ -117,6 +117,26 @@ Each payload, digest and idempotency key is deterministic from public chain data
 | C3 | Fix the three demonstration-page privacy strings found in the closeout review (§20.5 of the evidence): experience and warranty are never made public. | Accuracy of privacy claims. | Trivial (text only) |
 
 No change to the contract, the Midnight transaction code, the grant, the vault, the API contracts or the database schema is expected. If one turns out to be needed, stop and ask.
+
+### 8.1 Step 1 status (2026-12-10): C1–C3 implemented and accepted
+
+C1–C3 were implemented under the architect's Step 1 approval and tested with fixtures only (details and results: [M06_EVIDENCE.md](M06_EVIDENCE.md) §21). Differences from the table above:
+- **C1:**
+  - The validated loader lives in the existing cardano `audit` module (`sources.ts`), and a thin collector wrapper in `packages/contracts/midnight/src/procurement/audit-sources.mjs`. No new package or service was added.
+  - Live sources also pin the tender identity and carry an explicit exclusion list (M06-B2).
+  - Collection is grouped: one scan for the recorded tenders and one per live tender.
+  - `register.mjs` and `sync.mjs` are bound to the configuration too: registration accepts only an approved live source, and sync imports per evidence class.
+  - The anchor CLI keeps its M03 default (recorded only) and writes live plans to `tmp/m06/`.
+- **C2:**
+  - The chain checks now include ordering, binding and digest determinism.
+  - Anchor states (missing, pending, invalid, conflicting) are persisted in the verification-run summary JSON. No schema change; verdict values are unchanged.
+  - `snapshot.mjs --record` refuses live tenders.
+- **C3:** private values moved into a separate private list in the review panels, and the page now carries an explicit privacy note.
+- **Also changed:**
+  - `requestJson` honours `Retry-After` and stops when the provider asks for more than 120 s.
+  - The lifecycle verifier never overwrites a recorded result.
+
+Provider access returned on 2026-12-10: a single paced, read-only collection of M06-B3 succeeded (09:09Z). It derived exactly the 4 expected events with no binding or chain problems ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.7). The full §3.1 anchor dry run is still outstanding and belongs to Step 2.
 
 ## 9. End-to-end independent verification (acceptance criteria)
 

@@ -24,6 +24,7 @@ import {
 } from './procurement'
 import type { ExpectedContract, PublicationEvidence, VerificationReport } from './publication'
 import { SPECK_PER_DUST } from './units'
+import { bidDisclosure } from './privacy'
 
 const NETWORK = 'midnight-preview' as const
 const HEX64 = /^[0-9a-f]{64}$/
@@ -219,19 +220,21 @@ export interface DemoPrepared {
   bytes: number
   /** Public values this transaction reveals or changes, for the owner confirmation. */
   publicValues: [string, string][]
+  /** Private inputs shown only to the operator from the local vault; this transaction does not disclose them on-chain. */
+  privateValues: [string, string][]
 }
 
 /** Fee limit: twice the margin estimate plus 1 tDUST for the unknown balancing overhead. */
 export const feeLimitFor = (feeEstimateMargin: bigint) => feeEstimateMargin * 2n + SPECK_PER_DUST
 export const minBalanceFor = (operation: DemoOperation, feeLimit: bigint) => operation === 'deploy' ? (feeLimit > MIN_START_DUST ? feeLimit : MIN_START_DUST) : feeLimit
 
-async function finish(operation: DemoOperation, constructed: ConstructedTransaction, prover: lr.ProvingProvider, params: lr.LedgerParameters, ttl: Date, secrets: Uint8Array[], stateTx: string | null, stateHex: string | null, publicValues: [string, string][]): Promise<DemoPrepared> {
+async function finish(operation: DemoOperation, constructed: ConstructedTransaction, prover: lr.ProvingProvider, params: lr.LedgerParameters, ttl: Date, secrets: Uint8Array[], stateTx: string | null, stateHex: string | null, publicValues: [string, string][], privateValues: [string, string][] = []): Promise<DemoPrepared> {
   const proven = await proveTransaction(constructed, prover)
   const prepared = prepareForWallet(proven, secrets)
   const feeEstimate = proven.proven.fees(params)
   const feeEstimateMargin = proven.proven.feesWithMargin(params, 3)
   const feeLimit = feeLimitFor(feeEstimateMargin)
-  return { operation, prepared, ttl, params, feeEstimate, feeEstimateMargin, feeLimit, minDustBalance: minBalanceFor(operation, feeLimit), stateTx, stateHex, zkProofs: constructed.keyLocations.length, provingMs: proven.provingMs, bytes: proven.bytes, publicValues }
+  return { operation, prepared, ttl, params, feeEstimate, feeEstimateMargin, feeLimit, minDustBalance: minBalanceFor(operation, feeLimit), stateTx, stateHex, zkProofs: constructed.keyLocations.length, provingMs: proven.provingMs, bytes: proven.bytes, publicValues, privateValues }
 }
 
 async function loadMaintenanceKey(vault: BrowserBidVault, record: DemoRecord): Promise<lr.SigningKey | null> {
@@ -340,6 +343,7 @@ export async function prepareCall(args: { vault: BrowserBidVault; record: DemoRe
     const witness: WitnessInput = {}
     let updated = record
     const values: [string, string][] = [['Contract', record.contract]]
+    let privateValues: [string, string][] = []
     if (operation === 'publish' || operation === 'award') {
       witness.identitySecret = await identitySecret(args.vault, 'buyer-identity', record.buyerIdentity)
       secrets.push(witness.identitySecret)
@@ -352,14 +356,14 @@ export async function prepareCall(args: { vault: BrowserBidVault; record: DemoRe
       if (!bid) throw new Error('The bid opening is not in the vault.')
       Object.assign(witness, { identitySecret: bid.identitySecret, amount: bid.amount, experience: bid.experience, warranty: bid.warranty, nonce: bid.nonce })
       secrets.push(bid.identitySecret, bid.nonce)
-      if (operation === 'submit') values.push(['Supplier identity (public)', record.supplierIdentity], ['Sealed commitment', commitment], ['Amount, experience, warranty', 'stay private until reveal'])
-      else values.push(['Supplier identity (public)', record.supplierIdentity], ['Revealed amount (becomes public)', `${bid.amount} cents (LKR)`], ['Revealed experience / warranty', `${bid.experience} / ${bid.warranty} years`])
+      const disclosure = bidDisclosure(operation, { supplierIdentity: record.supplierIdentity, commitment, amount: bid.amount, experience: bid.experience, warranty: bid.warranty })
+      values.push(...disclosure.publicValues); privateValues = disclosure.privateValues
     }
     const change = PHASE_CHANGE[operation]
     if (change) values.push(['Phase change', change])
     const constructed = await constructCall({ circuit: operation, address: record.contract, state, parameters, witness, timeSeconds: Math.floor(now.getTime() / 1000), ttl })
     if (operation === 'evaluate' && constructed.expectedLedger) values.push(['Winner computed locally (advisory)', constructed.expectedLedger.winnerPresent ? `${toHex(constructed.expectedLedger.winner)} at ${constructed.expectedLedger.winningAmount} cents` : 'none'])
-    return { record: updated, prepared: await finish(operation, constructed, args.prover, parameters, ttl, secrets, latest.txHash, base, values) }
+    return { record: updated, prepared: await finish(operation, constructed, args.prover, parameters, ttl, secrets, latest.txHash, base, values, privateValues) }
   } finally { for (const s of secrets) s.fill(0) }
 }
 
