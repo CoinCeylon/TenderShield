@@ -1079,3 +1079,37 @@ The disclosure facts come from `procurement.compact`:
   - The 403 cause is unknown, and provider access may be refused again.
   - The fixture-based coordinator tests do not use the real M06-B3 evidence.
   - The tDUST fee discrepancy (§20.1) remains unexplained.
+
+### 21.9 Step 2: commit, CI failure and recovery (2026-12-10)
+
+**Commits on `feature/m06-live-integration`:**
+- `9a153cc`: docs, M06-B3 closeout. Its five shared documents are byte-identical to the accepted closeout state.
+- `e559d69`: M06-C Step 1.
+
+**CI run 48553355565 on `e559d69` failed at `pnpm test:integration`.** Typecheck, lint, unit tests, build and `db:check` passed; e2e was skipped.
+- **Root cause:**
+  - `e559d69` made the coordinator's shared helper `scripts/lib.mjs` import `audit-sources.mjs`, which statically imported the M03 collector `audit-source.mjs`.
+  - That collector imports the locally generated Compact contract (`packages/contracts/midnight/generated/`), which is git-ignored and absent in CI.
+  - So `scripts/import.mjs`, used by the integration test, failed with `ERR_MODULE_NOT_FOUND`.
+  - Local runs passed only because the generated contract exists locally.
+- **Correction:** `audit-sources.mjs` imports the collector on the first real collection (`collectAuditSources`), not at module load.
+  - Loading and validating the source configuration no longer needs the generated contract.
+  - Real collection still loads the collector and fails explicitly (`ERR_MODULE_NOT_FOUND`, never reported as a binding failure or a provider outage) when the contract is missing.
+  - Binding, provenance, canonicality and evidence checks are unchanged. No CI check was changed.
+- **Regression test:** `packages/blockchain/coordinator/src/module-loading.test.ts`, run by `pnpm test` in CI. It runs child Node processes with a resolve hook that makes the generated contract unresolvable, so the result does not depend on whether the contract exists locally. It checks two things:
+  - `lib.mjs` loads and validates the 5 sources;
+  - real collection fails explicitly.
+
+  Against `e559d69` both cases fail; with the correction both pass.
+
+**Required pre-release correction (before final M06 acceptance; not fixed in this step):**
+- **Defect:** when the local index's last LIVE verification run is older than the 24-hour stale window, the auditor's verdict-table badges carry a "Last run (stale):" prefix, and `/auditor` overflows the 320 px viewport by 46 px.
+- **Effect:** the e2e navigation test fails at 320 px against such an index.
+- **Constraints:** the freshness threshold is not to be changed in application code or CI to hide it. The adjusted window (`PUBLIC_INDEX_STALE_AFTER_SECONDS=2592000`) was used only in local diagnostic e2e runs, which are labelled as such.
+
+**Disclosures that remain open:**
+- the cache-dependent `audit-source-tests.mjs` sections (not executed, §21.5);
+- the unexplained Preview HTTP 403 (§21.4, §21.7);
+- the fee discrepancy (§20.1);
+- EX-01 and EX-02 (unchanged);
+- the four derived M06-B3 audit events, which are **not Cardano-verified** (§21.7).

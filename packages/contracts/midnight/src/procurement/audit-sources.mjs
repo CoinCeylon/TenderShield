@@ -5,9 +5,10 @@
 // Collection is grouped: the recorded tenders share one block scan (as in M03/M04) and each live
 // tender gets its own scan from its own deployment, so no idle range between the groups is scanned.
 // Groups run sequentially, so the adapter's global request pacing still applies.
+// The M03 adapter (which needs the locally generated Compact contract) is loaded only when collecting, so
+// loading and validating the source configuration (e.g. from the coordinator's lib.mjs) has no such dependency.
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { collectTenders } from './audit-source.mjs';
 import { validateAuditSources, sourceBindingProblems } from '../../../../blockchain/cardano/dist/audit/index.js';
 
 const root = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -43,8 +44,9 @@ export function sourceGroups(sources) {
  * `requireTerminal` makes an incomplete event chain a binding failure (verification); anchoring only
  * needs a valid prefix. Throws SourceUnavailable (from the adapter) or SourceBindingError.
  */
-export async function collectAuditSources(sources, { log = () => {}, cacheDir, requireTerminal = false, collect = collectTenders } = {}) {
+export async function collectAuditSources(sources, { log = () => {}, cacheDir, requireTerminal = false, collect } = {}) {
   if (!sources.length) throw new Error('no audit sources selected');
+  collect ??= (await import('./audit-source.mjs')).collectTenders;
   const runs = [];
   for (const group of sourceGroups(sources)) runs.push(await collect(group.map(s => ({ scenario: s.scenario, contract: s.contract, deployTx: s.deployTx })), { log, cacheDir }));
   const byContract = new Map(runs.flatMap(r => r.tenders).map(t => [t.contract, t]));
