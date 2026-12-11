@@ -1,0 +1,104 @@
+{
+  "schema": "TenderShield.historical-evidence-manifest.v1",
+  "description": "Historical public evidence of the accepted M06 index (M06-C Step 8A-RB1). Historical, not new verification; capture-time freshness is not re-verification.",
+  "networks": {
+    "midnight": "Midnight Preview (authoritative)",
+    "cardano": "Cardano Preprod (digest anchors, label 65536)"
+  },
+  "historicalVerification": {
+    "id": "cached-13d9f7a0-278c-4a11-b764-9ffafa7bf540",
+    "completedAt": "2026-12-10T22:32:47.639Z",
+    "status": "COMPLETED",
+    "verified": "37 / 37"
+  },
+  "independentAuditorObservedAt": "2026-12-10T22:46:50.727Z",
+  "preservedUnavailableAttempt": {
+    "id": "cached-4656ebc7-992d-4595-b2b5-705681297453",
+    "startedAt": "2026-12-10T21:43:43.882 (UTC)",
+    "status": "UNAVAILABLE"
+  },
+  "relatedTrackedEvidence": [
+    {
+      "file": "packages/contracts/midnight/evidence/m06b3-lifecycle.json",
+      "sha256": "f42c71570f38c218d201320f84b18b8db0ca763394e1e1a2aa731d211070d4d3"
+    },
+    {
+      "file": "packages/contracts/midnight/evidence/m06b3-verification.json",
+      "sha256": "1add4c0636b66ee11668ae5593880b56ccf91a670129715ee89f1e10f289c681"
+    },
+    {
+      "file": "packages/blockchain/coordinator/test-fixtures/m06b3-step3-registration-report.json",
+      "sha256": "23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9"
+    },
+    {
+      "file": "packages/blockchain/cardano/test-fixtures/m06b3-anchor-plan-reviewed.json",
+      "sha256": "968a482fcb48871bcc7f21a66a81f998a99b7c40c12361aad54feed4de0cbeef"
+    }
+  ],
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 5895,
+      "sha256": "d12d5885f6c5bb9f1c61faca5d393f96b3fe4bba6c11d78dd8858a088a9a50c6",
+      "request": null,
+      "capturedAt": null,
+      "source": "documentation"
+    },
+    {
+      "file": "api-audit-summary.json",
+      "bytes": 2943,
+      "sha256": "68597fa24814940bc0b1bfc03111e868221e6e1fd2a5cab7f4b86c3bec0e6cc6",
+      "request": "GET /api/audit/summary",
+      "capturedAt": "2026-12-11T15:53:41.703Z",
+      "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API"
+    },
+    {
+      "file": "api-m06b3-events.json",
+      "bytes": 9454,
+      "sha256": "5a7b84c81970b52612a3549c16aab60b4b672b04ab5e7b489d17ddc8f5a55896",
+      "request": "GET /api/tenders/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612/events?limit=50",
+      "capturedAt": "2026-12-11T15:53:41.720Z",
+      "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API"
+    },
+    {
+      "file": "api-m06b3-tender.json",
+      "bytes": 7855,
+      "sha256": "4e3e48926d2cf69a7d59dbfde94f3688ba42b947d91cfe8c30f07208064516be",
+      "request": "GET /api/tenders/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "capturedAt": "2026-12-11T15:53:41.712Z",
+      "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API"
+    },
+    {
+      "file": "api-m06b3-verification.json",
+      "bytes": 9453,
+      "sha256": "ade8f5536faab81eb6d3f0fcb2dced726a965730d9654418d614f8c63cc092b2",
+      "request": "GET /api/tenders/b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612/verification?limit=50",
+      "capturedAt": "2026-12-11T15:53:41.729Z",
+      "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API"
+    },
+    {
+      "file": "api-tenders.json",
+      "bytes": 8725,
+      "sha256": "4d4b6d09b82841a5767cb60f881153932f6f887e42aa72af7f9a745bff4c10dd",
+      "request": "GET /api/tenders?limit=50",
+      "capturedAt": "2026-12-11T15:53:41.694Z",
+      "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API"
+    },
+    {
+      "file": "m03-auditor-report.json",
+      "bytes": 42926,
+      "sha256": "88f358e765a571fa6bc02709c31e1a56815133f5811e25696ab240713faee1d9",
+      "request": null,
+      "capturedAt": "2026-12-11T15:53:41.732Z",
+      "source": "independent M03 auditor report of the accepted Step 7 state (ignored local file, sha256 bcb8956b3a844bae3e003f9e2e03ce28f51abd8ff1b4efa35e22da8082355248), allowlisted fields"
+    },
+    {
+      "file": "verification-runs.json",
+      "bytes": 1710,
+      "sha256": "a4bb55e591b2bb3516a01efec91fa8e5babb616421da7eeb6463f9967f4eba19",
+      "request": null,
+      "capturedAt": "2026-12-11T15:53:41.730Z",
+      "source": "read-only SELECT on VerificationRun and EventVerification of the accepted local index (allowlisted fields)"
+    }
+  ]
+}

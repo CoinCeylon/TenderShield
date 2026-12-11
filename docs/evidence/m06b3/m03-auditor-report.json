@@ -1,0 +1,915 @@
+{
+  "capturedAt": "2026-12-11T15:53:41.732Z",
+  "source": "independent M03 auditor report of the accepted Step 7 state (ignored local file, sha256 bcb8956b3a844bae3e003f9e2e03ce28f51abd8ff1b4efa35e22da8082355248), allowlisted fields",
+  "note": "Historical: auditor observation 2026-12-10T22:46:50.727Z from the verified finalized-block cache.",
+  "report": {
+    "observedAt": "2026-12-10T22:46:50.727Z",
+    "scope": "Read-only cross-chain audit. Cardano anchors evidence digests; Midnight is authoritative; not Midnight proof verification (EX-01); depth is observed, not finality.",
+    "midnight": {
+      "network": "Midnight Preview",
+      "sourceMode": "verified-cache",
+      "finalizedHeight": 486907,
+      "actionsVerified": 68,
+      "scan": {
+        "fetched": 0,
+        "cacheHits": 2147,
+        "written": 0,
+        "groups": 2
+      }
+    },
+    "cardano": {
+      "network": "preprod",
+      "magic": "1",
+      "tipHeight": 5514275,
+      "anchoringAddress": "addr_test1qqzlthf4lw3vj8ayp7ve5u4vz7njpe58gh4k4cvynv4jgp5akax8r3dsrad265ccxy6242u0u0fhukvk8ucs7z0vauqq7n0fjp",
+      "requiredDepth": 10,
+      "m01FeasibilityAnchors": [
+        "4605cc49cc974f8b2b601ec0a672a90cc7766abfe4a196d5944f2c8835bc080a"
+      ],
+      "malformedLabel65536": [],
+      "unexpectedAuditAnchors": []
+    },
+    "outcomes": [
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "phase": 4,
+        "onChain": {
+          "winner": "003d983add406f5fafc51baff07db0011df70ed7eba852683c1162ab19ace135",
+          "index": "1",
+          "amountCents": "1650000000"
+        },
+        "referenceAgrees": true
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "phase": 4,
+        "onChain": {
+          "winner": "d76b1cffbacf3bc79e3b03dcb47a03fb2625886308af09846d9de6adc9224da1",
+          "index": "3",
+          "amountCents": "900000000"
+        },
+        "referenceAgrees": true
+      },
+      {
+        "scenario": "empty",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+        "phase": 5,
+        "onChain": "no winner",
+        "referenceAgrees": true
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+        "phase": 5,
+        "onChain": "no winner",
+        "referenceAgrees": true
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "phase": 4,
+        "onChain": {
+          "winner": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "index": "0",
+          "amountCents": "1650000000"
+        },
+        "referenceAgrees": true
+      }
+    ],
+    "chains": [
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "events": 7,
+        "problems": [],
+        "complete": true
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "events": 19,
+        "problems": [],
+        "complete": true
+      },
+      {
+        "scenario": "empty",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "events": 3,
+        "problems": [],
+        "complete": true
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "events": 4,
+        "problems": [],
+        "complete": true
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "events": 4,
+        "problems": [],
+        "complete": true
+      }
+    ],
+    "counts": {
+      "VERIFIED": 37
+    },
+    "anchorStates": {
+      "verified": [
+        "aa1e6592910985ba3cebd52396cdc0262809e86808b684c4ccb190dbd041d710",
+        "e24869e283c588368811ec3c16d1f31f920200aee50e7bebe06da13208bfb3c7",
+        "7b892566e09c079f950888cdb8f9b9319cb5e17e95697302747e7fecbba909c8",
+        "0d318939ae9ff28d99d5de492875b435f65fa9a555d101c64c09eccb0cc13ed1",
+        "04a563a78e9d8297d72b6ad4e97598c5019010365c24f541dca29d58400423fe",
+        "51bd17e42534c3acae9b10a27cbb4da3e3e6ec55c4b7b083f45c4b5096ec3857",
+        "4a371bdb6a5df31b30af0a600f8a87aa62e44d187e80223a8f311c59139a3aec",
+        "f97bc2ef1bc5151c7dcd9d2d46d9750978aa8c323890f80e2aa69d0befce8de3",
+        "9a6b012d510280e60ee72daaeb2702f4f73720c35012984bbb030261e4babc15",
+        "3d025725aaf58ebb7993a1ea94193ea862b5369c0e4298a9594fee5fd13a2014",
+        "e72225b8b50617c9b735043083fa072bd26a58504f720a080e6159d9575f22ce",
+        "df5f47239a95be58b32500365b28eb80069a9ec0ba8aa0fbe75a4222e4d1298f",
+        "c251fedef4f65cb6ad382e21e6e4f7c149e2effe63fbb7257319ea29930be071",
+        "f1578036b07c35d2ad2164b595b3c1699c332b9ee3e3b9a2735ed98f62a19bcd",
+        "32a4b5f344738089369e154c497321c809eb128686a30d174219f59ad774ddb6",
+        "130efdad3fae16cd4c41e3e6a5a5d7064ca25ee2671dbdcf22c1d82db3ec27a4",
+        "d2fdf2ea9ad0b5db89bb68dc19af47df4f97d29caa562263de4b2b4ee49530b1",
+        "dd4b4efa5e9dd2642b1421b806753e98cdf23c8ed381b50f2ee6ff763ce0cf77",
+        "6d35bac90390e5a179b0887802e5030b6bc84af95121da9513701d60b60934a5",
+        "f8e17ea456a95d82e38a0f663310329f688b01d29a678f97479d17c75c4a1018",
+        "8e6c7393790cae0b4b3a04b377e3adfb417c49a21b7d5df3927caca7c3d5a144",
+        "269189bb259fe63da7a7df3bc53852ab252d27115b841be3fc1bc69996bd3920",
+        "467617abdf5ecd7b3f5e563ace14e8d1eb6eb9acf98881c165bc6ad46d6cb62e",
+        "0c3904b3d50b8987cbdf76da47749c817914ce3c098eb5b8f0823ace706ad545",
+        "d2a0e26cc5b4d7774dcf1c74a805206ff4b522063ae7b4e49a2f3f90162d178f",
+        "66cc8c49789702dcb74632b627d2faa578d1057edc83029cf886fa80dae89e2b",
+        "9e5cd64da946a9b039f490e843d5484dffa8d47710ebc334882a589c18ac968f",
+        "7bed3d22ebb3368c13edb2926711f38506a48f85b75c1f5f3b8fc41219b08863",
+        "795307a5394f3a9f4036b503941d3180273c9e83b1d5fc2348949987542cba1f",
+        "f23f1f7fb3e7a17e15466c189604cc973eb0ba15de17fa395228b2ebf3127e42",
+        "b7af22b53d8737395cf12f679b45ce1238fa40da52026fe3ab710204c91b9253",
+        "b60b498b05b97322bca02913eb0c9d522946d1052fa680078ca8e75fe7d3785a",
+        "fffdf8e467d938c2fdabb55caf9ab595872cccc0d55229735906b3864731c6a1",
+        "b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0",
+        "2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7",
+        "1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28",
+        "d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40"
+      ],
+      "missing": [],
+      "pending": [],
+      "invalid": [],
+      "conflicting": [],
+      "unavailable": []
+    },
+    "events": [
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CREATED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "b0088c0c8369f38915f373eacbd08dcb9643e3187067e9d235f6fad8d7bf6c07",
+        "key": "aa1e6592910985ba3cebd52396cdc0262809e86808b684c4ccb190dbd041d710",
+        "expectedDigest": "2c27cefc6be1d7fd7d9e0143e9bc77c6d68bab269447c316f668c51c3b5861ca",
+        "cardano": {
+          "tx": "915216f1869bb0fdabc9954c1ed0ffe4a9c00e00fdcc5b0914943ee80a77ec13",
+          "blockHeight": 5504580,
+          "blockHash": "d652d252da6f78d93aea9a7eeaea3d3c6ec5618f62a29a8a8b7928995300e3c2",
+          "depth": 9695,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9695 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "ab75c899c300ab8d78d4dff945b4be74bbed82dfb4382de024f2f4b4b0ad64bd",
+        "key": "e24869e283c588368811ec3c16d1f31f920200aee50e7bebe06da13208bfb3c7",
+        "expectedDigest": "64b30c0f8e4df33a410f8fba889f7e07c0da9f7d4fc6ec4724763dcbb773c968",
+        "cardano": {
+          "tx": "7f0b4651c423354cd1c2bd1be4f9321cfe5607ab7bffbb6053497d6ac6c96747",
+          "blockHeight": 5504593,
+          "blockHash": "9e6823d1b15ee5689eaf9db995b0df8bf3792e2d5e1e8dc2ac0ab8cb850a57ab",
+          "depth": 9682,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9682 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "ceeed7b5d3146ff2510fdf9962df1fae8bac53ead91c2e707b390ec2790ba93d",
+        "key": "7b892566e09c079f950888cdb8f9b9319cb5e17e95697302747e7fecbba909c8",
+        "expectedDigest": "4d59b9f27897f0d56a03b4246594ce78f792e07179ced5c99e044bc9f3f1191d",
+        "cardano": {
+          "tx": "989f5c36f86a5e9925c4f0208fe7f89fc8b48cf6b277caf0e6dbc8026df8cd13",
+          "blockHeight": 5504597,
+          "blockHash": "f33b7bbea35fdad736eff552e402993acbf968b96e8e073899be6b4a9a5447c3",
+          "depth": 9678,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9678 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "3a54ec443024b372d66219c0467ab40eab10b2e9e64b0000f466ede744c601d9",
+        "key": "0d318939ae9ff28d99d5de492875b435f65fa9a555d101c64c09eccb0cc13ed1",
+        "expectedDigest": "a0f6c4b954963d5c012d826238e038371aa459b4f399523264d6a7730f218285",
+        "cardano": {
+          "tx": "394f3d64032cc2c6b13b1aaa9fb43d3210b200d8ee34693a08c7b287b53bc2ae",
+          "blockHeight": 5504602,
+          "blockHash": "78c1394ed36ef9070b6e1f0e7c0b6de8f97ac99eb557cc899caab292aa576f93",
+          "depth": 9673,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9673 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "903013722f831fd761377fe66fb493cded3de60a2b38cb583b243d5772ad2914",
+        "key": "04a563a78e9d8297d72b6ad4e97598c5019010365c24f541dca29d58400423fe",
+        "expectedDigest": "65e0049b8f9df1b846519a38e1b906d4b328b1e5f5313027cc37490be99c2f83",
+        "cardano": {
+          "tx": "d020cd19ddaa139166c9bf5818ea45f95d8b6b53e1502ce72bd02ef3486d9ef0",
+          "blockHeight": 5504604,
+          "blockHash": "3fd878080e195737e21c9748afbcb52c1ddab16e15d0a37df6a3f3a08d2d270c",
+          "depth": 9671,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9671 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CLOSED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "4bfce0062ab770fb130de31954af317e7b75e057d12ec4e4ebb352e17529d5dc",
+        "key": "51bd17e42534c3acae9b10a27cbb4da3e3e6ec55c4b7b083f45c4b5096ec3857",
+        "expectedDigest": "3076ea88490068e0e6296e5bdea77e197c35041601846cd4c5135b629b4338b0",
+        "cardano": {
+          "tx": "399326a36ed0df2f39090db7c7d3ab36b08a7f998906413b30b4f24fbdf4d88f",
+          "blockHeight": 5504606,
+          "blockHash": "285ec80e6e2ccc6dcea2aa7aad8ed76670f1e87f7b33599f3d59d4b0e8affdf3",
+          "depth": 9669,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9669 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "primary",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_AWARDED",
+        "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+        "midnightTx": "de12bd1d1a2918407faa968b7065e9f29184119a7e8b1132bb6bfb85417caa92",
+        "key": "4a371bdb6a5df31b30af0a600f8a87aa62e44d187e80223a8f311c59139a3aec",
+        "expectedDigest": "c8316975d15294c7a0c4e99c8c862acab40ba88d836dc36ca45fd48ee8708728",
+        "cardano": {
+          "tx": "cc91c1233260f67e452f89156b9dad87f609722d5d883154ce5d9d8938a467c6",
+          "blockHeight": 5504607,
+          "blockHash": "aeeae263baa6ef8cfcf5b329dcaabb999cdebee407d95b9152201aaab481e90e",
+          "depth": 9668,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9668 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CREATED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "185a850e737e42ef6f7c4d1d9dd629c3db2dd2297f32632a3620cb48afef54e8",
+        "key": "f97bc2ef1bc5151c7dcd9d2d46d9750978aa8c323890f80e2aa69d0befce8de3",
+        "expectedDigest": "20f111b08577348122f019a1dacd0acc4a844f508a106977c0159277c42ea1a3",
+        "cardano": {
+          "tx": "af8f440aed3b26dc06f376632eca634b78e6cfc86b13e5bfa09a9eacdf73a0d6",
+          "blockHeight": 5504620,
+          "blockHash": "1fb852d23d9dda66b63c5fcb16fe83d831564181f68a1ef797a015abdc7ac383",
+          "depth": 9655,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9655 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "62c5766f141958024c770f85774dce5d0189d1c2b365a5a389ad436d5c545e9c",
+        "key": "9a6b012d510280e60ee72daaeb2702f4f73720c35012984bbb030261e4babc15",
+        "expectedDigest": "92ad56d49fa410cff548fcf1c615df6f9b51312d1586b4dd5cd7b176a20a542c",
+        "cardano": {
+          "tx": "8f6c48a2c281418d41f38c1cdd96bcff8ac40a86dc32969aa138783e7c0c445f",
+          "blockHeight": 5504622,
+          "blockHash": "36da2b8ac36deda750481069215d8731433bd09c17dfab52e532f402083b0a3f",
+          "depth": 9653,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9653 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "3ea9b804409508f8a9cfcbd0bec1c117989e9658a5dfd3e938a949524355e6c6",
+        "key": "3d025725aaf58ebb7993a1ea94193ea862b5369c0e4298a9594fee5fd13a2014",
+        "expectedDigest": "83e52ac2e46b4a808183faad307a35f7db9f6ea0ff58a062df64660bb61ec38a",
+        "cardano": {
+          "tx": "42088e4f744b9ac05eb5f0bd499210c0a7b9688815902dbd771b8da0f2433e9f",
+          "blockHeight": 5504624,
+          "blockHash": "a1f67a6e6fc2bbfd0a1a5aaa10af2648468fd950e6bd0ede46050aa4eb83f93e",
+          "depth": 9651,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9651 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "cf39d090de060f253ba8c3c05f9ca97cde8727b17543618eab3d3f57499aae48",
+        "key": "e72225b8b50617c9b735043083fa072bd26a58504f720a080e6159d9575f22ce",
+        "expectedDigest": "0e5ee47dbe69ea037ccafb374923150bd9ed56cceb5ed1b05f38c5d215380f8e",
+        "cardano": {
+          "tx": "175721380c29b6b1535b02151fce921dc957cf349e33058cd77712c5d834ebb1",
+          "blockHeight": 5504625,
+          "blockHash": "13df2bd96f25d5d8eef7b55e21d513f1b94f1ae4a83eacebd3a56ec400522380",
+          "depth": 9650,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9650 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "71a49b0c2be2016ed97a502eb035f8fc8e5b53e5b3c93eb741abff748d76f462",
+        "key": "df5f47239a95be58b32500365b28eb80069a9ec0ba8aa0fbe75a4222e4d1298f",
+        "expectedDigest": "8438da40ba031c8683164fe89fb95e384a95a1da39d77fc25686fba96aceb07b",
+        "cardano": {
+          "tx": "96f12f9216a78543e82b9d4145df703cc50bd3a91c5d1449ff78175962a8dc28",
+          "blockHeight": 5504627,
+          "blockHash": "a6bdd8263d081aa65ae6b3502ded15b47e4b890852068cde9856e5fa8a241ca6",
+          "depth": 9648,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9648 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "34f25c1e23cfdacf467243d258e0b042c5d74a04bd23e3e058af379b82f98f96",
+        "key": "c251fedef4f65cb6ad382e21e6e4f7c149e2effe63fbb7257319ea29930be071",
+        "expectedDigest": "4a7595295739c1e53ad0c92220834efb9b112ca36dc6527adc6b5220dfb4b5c8",
+        "cardano": {
+          "tx": "d3d808910918f7284d43b8267d9ad645c955c8b239f8eda3c3e02aa38ace0e87",
+          "blockHeight": 5504630,
+          "blockHash": "942ee167503522dd8d88abf00b5358dfdc7f0b2bbf44b0da8e0ec305deee4bf7",
+          "depth": 9645,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9645 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "6594ce8e8bb35d5d6937af7bd252363b1c9078ba16765fca4be17c4f7465726c",
+        "key": "f1578036b07c35d2ad2164b595b3c1699c332b9ee3e3b9a2735ed98f62a19bcd",
+        "expectedDigest": "6a89f8082dba55030988962022916382aab2ebbe0a1f9da84dc411d26cd811a2",
+        "cardano": {
+          "tx": "a9bd08d2d143ffdb731d2b5db67522e9c9e3d1dd211759ffcaea68e9e6fb7b72",
+          "blockHeight": 5504632,
+          "blockHash": "44c6749474e5e2019ef9c496e4cacef7773351c7d893739373db29bc7d01a547",
+          "depth": 9643,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9643 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "b8beb4c4bd996474722bee742c68f4116bdcad72c9b64f3cc37121ad9f53aefa",
+        "key": "32a4b5f344738089369e154c497321c809eb128686a30d174219f59ad774ddb6",
+        "expectedDigest": "d15de67975291974fc84b93994becf13a080b741eb20c835462b0e831b090929",
+        "cardano": {
+          "tx": "113a10e648807105a27b0c35f3fd6308e50d75b6efb7f1ba766230e224a6973a",
+          "blockHeight": 5504633,
+          "blockHash": "92fa106d20152a68bdc79471ae9c62105375e9004964751d05e5a3c2eef34abd",
+          "depth": 9642,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9642 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "e810c2632338a617f649b9cfbaf46e64bfcc6363b6c857502d7a9445f8b73185",
+        "key": "130efdad3fae16cd4c41e3e6a5a5d7064ca25ee2671dbdcf22c1d82db3ec27a4",
+        "expectedDigest": "7130e4b0c0f4a0450104f5d3266622f0ec4655f8ca2e28cb4598ac0c6523094c",
+        "cardano": {
+          "tx": "1086a7d97d1940a9243e4d52290f06cb0a652c96d11dc27ac293ac0da8ef0592",
+          "blockHeight": 5504634,
+          "blockHash": "4bba334c6af2aedabae2562bd4e9ad823f8414cd46872f46c15c6ae8b9d2c286",
+          "depth": 9641,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9641 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "20a441e66b3c3299afbf9df3f3ca83dce034fe422066672da3a11bc7ac79c189",
+        "key": "d2fdf2ea9ad0b5db89bb68dc19af47df4f97d29caa562263de4b2b4ee49530b1",
+        "expectedDigest": "cf37e01b17abe50ebf216c9239bc0e64ccec7a8bdb209c9bf0863b4751525b69",
+        "cardano": {
+          "tx": "61adc85e59e7680585568adff686ac21f159cb98a990181773e14a6a3d59b994",
+          "blockHeight": 5504635,
+          "blockHash": "8db418b0eac5adf23c33992be49e32dbd99591c9f29f322dff49995174d71fb6",
+          "depth": 9640,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9640 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "8bd47a65e240a1103d1c9fe535e6efc29c243473ff8b3b77dec91fb77ee09907",
+        "key": "dd4b4efa5e9dd2642b1421b806753e98cdf23c8ed381b50f2ee6ff763ce0cf77",
+        "expectedDigest": "bf5a41ed8a4e749a3c23d4194bfbc90072b9d37f2a42fa02ee9bfa3d16d87cf3",
+        "cardano": {
+          "tx": "449d55c16315404bc972e05bfff71b0a678d7561bc1539cd2fde8d7341682793",
+          "blockHeight": 5504637,
+          "blockHash": "5038193f471d1316b69fe42dc123e26968952a8778d33592adbf0b1cc4caf312",
+          "depth": 9638,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9638 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "2397916807781c2b3ba2a9615812e2b4f3a9f1d09079567e121cd52171eb3bb0",
+        "key": "6d35bac90390e5a179b0887802e5030b6bc84af95121da9513701d60b60934a5",
+        "expectedDigest": "b5c82f6cb1fae8abd65d9724dfeeccdae83f9bb3b22fabe9ed4388f54cd47726",
+        "cardano": {
+          "tx": "8e504fe1de3753cdbb4758fcee7fae1aa1100584b5de88f935125b2e2e8b07ea",
+          "blockHeight": 5504641,
+          "blockHash": "296cc2f66f3ec6e59eb0a7f219d784b23d926661a2d98b2a187c18f2a8b2d3ca",
+          "depth": 9634,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9634 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "1796f34f6d6ad8cb25cbf6fc30b9485c760dfa186941c10ea775878b245f8dde",
+        "key": "f8e17ea456a95d82e38a0f663310329f688b01d29a678f97479d17c75c4a1018",
+        "expectedDigest": "c51eaa3c6e62e5425205cf620cc8ab2e85f7207d701dffbd26cbebbb4745faad",
+        "cardano": {
+          "tx": "7effe81ac1e6059c09c698ba9b3bb59d90971145c48541aa243a4ee5f740bff4",
+          "blockHeight": 5504643,
+          "blockHash": "7e6cd3bea8d8f14a80a7e9fb04071721405f63eff324fc2f5ec91a96ffab48c9",
+          "depth": 9632,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9632 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "dd011b6f916f7be89f1962f57fe3a80d54b98598ca11be0d24d9575ea64d7795",
+        "key": "8e6c7393790cae0b4b3a04b377e3adfb417c49a21b7d5df3927caca7c3d5a144",
+        "expectedDigest": "3bf81fc11861b02b9f1ec866ffd914efa41d2731b9be7e699befbb21849a8111",
+        "cardano": {
+          "tx": "7a243b994281f8749e7fdef7b88629c751769e46de4876cc6894392999724292",
+          "blockHeight": 5504645,
+          "blockHash": "88f7ed41207154b0791433c19dcdc4294baa75db739a22bcde69ce527a9904c4",
+          "depth": 9630,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9630 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "85e09bbd3e9ee1cde7c70366b5d435c99256662ed96dfe89b8fc4e951d71fe52",
+        "key": "269189bb259fe63da7a7df3bc53852ab252d27115b841be3fc1bc69996bd3920",
+        "expectedDigest": "1f8bbeeebb57f8b3685d9b7d163e3ea1aea2f2cd3ee636d1fd32329bcca5b4cb",
+        "cardano": {
+          "tx": "9032ba71323971a7c3b387fca9e2be2ff5c28444c26c1d85188c12870e923d30",
+          "blockHeight": 5504647,
+          "blockHash": "6e487b5910eeca967ccd5447e152008dec7a8c1fa00440c72f9e732b7cec33bf",
+          "depth": 9628,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9628 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "b71e2412ff723bfa4ed1f833782344c74d595a1a0af44b1eeacfa5f03ac9a8ae",
+        "key": "467617abdf5ecd7b3f5e563ace14e8d1eb6eb9acf98881c165bc6ad46d6cb62e",
+        "expectedDigest": "9082d29ac0c578b333514d803eb8d8bf8db3e93449b48b277c02f35847d50631",
+        "cardano": {
+          "tx": "335af617804199e32da7ae899e27ea68ec66f04645d1551cc23d5d9bb8281694",
+          "blockHeight": 5504650,
+          "blockHash": "f03221ae6496f416be932c2a7476292f1d57b5e8b8865fb6897f998242f74e3f",
+          "depth": 9625,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9625 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "571ee7e42bcdbcef00d43472475d193e6be4e6fdc87d15ccdba812a32ce944b6",
+        "key": "0c3904b3d50b8987cbdf76da47749c817914ce3c098eb5b8f0823ace706ad545",
+        "expectedDigest": "0f4b20dbf136df5f4e53423a97ce8e6646736d18606077848296361c1cad212a",
+        "cardano": {
+          "tx": "3cac5ebc9b6fdfdce073c265ca7127912337e5c71223bad60366d65a217591a9",
+          "blockHeight": 5504652,
+          "blockHash": "16e307f19741b4269f83dedc1be5d5dde81ed2a634b57421f99cfbe92c131c66",
+          "depth": 9623,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9623 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CLOSED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "23489d407c67f0a5f09764e7487cd8b36c1f40ab1078c7795c77d6dafa72f2e5",
+        "key": "d2a0e26cc5b4d7774dcf1c74a805206ff4b522063ae7b4e49a2f3f90162d178f",
+        "expectedDigest": "0844ca51eb34d78c7b3b6a73c34a69307ffbf28a0a359c18c540b5d5a7119e69",
+        "cardano": {
+          "tx": "dd793fa78860c7b92ce82facc588128ac6d160a66f37deecea4684b6a48bc8ee",
+          "blockHeight": 5504653,
+          "blockHash": "bacfc37e06b9a1f6cc2897ac46b64f442b2fdcd7ad9a059b4e0b9afedacd0457",
+          "depth": 9622,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9622 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "capacity",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_AWARDED",
+        "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+        "midnightTx": "0bcdc59cb788a9803b4bc6a3c5c3bce524203e024dc74d6a06e5ab18ceb6cb7d",
+        "key": "66cc8c49789702dcb74632b627d2faa578d1057edc83029cf886fa80dae89e2b",
+        "expectedDigest": "e85d4bbca4652a57477e298cf4e39fc0853d503097c0f421f9279251175b9777",
+        "cardano": {
+          "tx": "363eaecc6b19cd27cd2cb8312eabf09970610b3b2cf053f400f6eb6e3b8d8284",
+          "blockHeight": 5504655,
+          "blockHash": "df5297043793b8aba830a041f80affab7d454095cabb3fb125d087559ae4038e",
+          "depth": 9620,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9620 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "empty",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CREATED",
+        "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+        "midnightTx": "c178c561d031129c6db66e2fb38a705997dc95017b3b557b1d4cbef3d605eb1e",
+        "key": "9e5cd64da946a9b039f490e843d5484dffa8d47710ebc334882a589c18ac968f",
+        "expectedDigest": "41902939321bfd8034d5515adfe91b33b190a367baa11e1454dd5203ab5e1fb9",
+        "cardano": {
+          "tx": "aaf7847a6831877b9a9f1f8f40ff8574a9ed1669d5beff758b6ab56572865422",
+          "blockHeight": 5504657,
+          "blockHash": "011a39252048b0545767887498c33533f74eeb0d3a3df657bea73cd6a980e3e1",
+          "depth": 9618,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9618 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "empty",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CLOSED",
+        "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+        "midnightTx": "867b4bd40c41d128ccce8d5819b688e5d28ef68a5411160e382a595db6da1c27",
+        "key": "7bed3d22ebb3368c13edb2926711f38506a48f85b75c1f5f3b8fc41219b08863",
+        "expectedDigest": "b82eae26011e1b75fbb58fd4899af0158d29ee87629ff83ecc9015b07db5faa0",
+        "cardano": {
+          "tx": "9290e178b69ae1b7d31c6a568321634ab0e41a1736acb0b2a7a26d2291eb2960",
+          "blockHeight": 5504658,
+          "blockHash": "c6a9e19bca3af91a5e54bfd577b6e29cc2ebef19a0fbcf772e020a3db57e9a11",
+          "depth": 9617,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9617 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "empty",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_NO_AWARD",
+        "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+        "midnightTx": "2c6acab4d13a6823cb5c150aa0d3073af4997de3c5f20286d8d5fdaa25b951aa",
+        "key": "795307a5394f3a9f4036b503941d3180273c9e83b1d5fc2348949987542cba1f",
+        "expectedDigest": "72bd56ecf8d64cb158a8bf406e39d82406aeda19e69e4d9d572885b9fe5c751f",
+        "cardano": {
+          "tx": "5779fb3079513015555a5488733f08410342f6863c8daf0c9e99bac1e81b9043",
+          "blockHeight": 5504659,
+          "blockHash": "eff45fa64e5f2c965a4d3b828cf115ee375d247668b4b2a9f83fbc18d15ef2ab",
+          "depth": 9616,
+          "fee": "181165",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9616 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CREATED",
+        "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+        "midnightTx": "bdaaaa9a95f74e93930bca854038b766b241e7aed4c629e44076fb81c36410bb",
+        "key": "f23f1f7fb3e7a17e15466c189604cc973eb0ba15de17fa395228b2ebf3127e42",
+        "expectedDigest": "c38f78c46c780aaa11fe17dc0bf8aaeffd6bd0243f25c716e6c4d2203b08bb43",
+        "cardano": {
+          "tx": "eb4a039631f5c4f8b61ccca40ef50122f3dbb4f7034bcd700b618582334b1acb",
+          "blockHeight": 5504608,
+          "blockHash": "41e431d99741b29bbd638a68e7786eb3f8852856801f5acd307831840415a6fd",
+          "depth": 9667,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9667 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "BID_COMMITTED",
+        "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+        "midnightTx": "681be874617a98d80a18359785a3944916c290a7116cd20af5b946cf585a2336",
+        "key": "b7af22b53d8737395cf12f679b45ce1238fa40da52026fe3ab710204c91b9253",
+        "expectedDigest": "62859400dd921c10053ef74936f0f8568b57501a8834c25d1f11f16fa052e8ef",
+        "cardano": {
+          "tx": "d7904d483f69d362ee5bdcb1c3e0b640056ec75bb66cfbcd5dff2f041f457d62",
+          "blockHeight": 5504610,
+          "blockHash": "8c06fcf2f2f3b1b0e7e9a41f91230b8b1ebc20747a8f6bf5d09e394837d90884",
+          "depth": 9665,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9665 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_CLOSED",
+        "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+        "midnightTx": "fa55a328fb007828b1ea656856aebd960629a69aacb4710214d3a9ea7dcc82b6",
+        "key": "b60b498b05b97322bca02913eb0c9d522946d1052fa680078ca8e75fe7d3785a",
+        "expectedDigest": "88e4a72418605944ec3c91ecd4bbfb01e2b1e53ccc94a865e9a3fea660a0c552",
+        "cardano": {
+          "tx": "6a9688cedc3bb64a92d6b7fab4099aff4c60f4c8474bc0f98aa52031ccd54fae",
+          "blockHeight": 5504612,
+          "blockHash": "e218364a929556bf6cefdea2d175da3fdf47446cc9a4f84e36f4438bce192883",
+          "depth": 9663,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9663 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "withheld",
+        "evidenceClass": "RECORDED_DEMONSTRATION",
+        "event": "TENDER_NO_AWARD",
+        "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+        "midnightTx": "472c2027eb28728c945ec286cfbd0d04571c11853e2e67a4705f05efb908745d",
+        "key": "fffdf8e467d938c2fdabb55caf9ab595872cccc0d55229735906b3864731c6a1",
+        "expectedDigest": "59539a8a231505e30f6b27cd9b4852df47f8ce61594f67c7845f727977f61d81",
+        "cardano": {
+          "tx": "043cb8e49d3883f1c4ea8df993bfdce98161dbffe4681e8bddd6a4d84bbcdf9d",
+          "blockHeight": 5504615,
+          "blockHash": "e06f6474e7962fcea98c194e935ab2fc33f3bd9d1723763f004da3707358f6ae",
+          "depth": 9660,
+          "fee": "181165",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 9660 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "event": "TENDER_CREATED",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "midnightTx": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+        "key": "b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0",
+        "expectedDigest": "b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682",
+        "cardano": {
+          "tx": "7229c905069b501e82e53e7ad8ad1e3489b37646b97551904dfced712436b8c0",
+          "blockHeight": 5513923,
+          "blockHash": "892a63ad079725c87bd0ed2d8c290882a66a5f533ebcfa012922c5eff76f9748",
+          "depth": 352,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 352 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "event": "BID_COMMITTED",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "midnightTx": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+        "key": "2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7",
+        "expectedDigest": "f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2",
+        "cardano": {
+          "tx": "85237c955733b63646d6f0b9bfba870098109d4719ab834cd82bc9bd12245a1f",
+          "blockHeight": 5513926,
+          "blockHash": "d44c362fb76a0a8c3b059a60384f955ca19b9ecde631cb958a6fbc8e3ceb3245",
+          "depth": 349,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 349 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "event": "TENDER_CLOSED",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "midnightTx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+        "key": "1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28",
+        "expectedDigest": "75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325",
+        "cardano": {
+          "tx": "b54b12c0210f7a5e0ee97de503f79e488b4a253c16485a8bb8f1baa1de785115",
+          "blockHeight": 5513927,
+          "blockHash": "38c475abc95293709f4ce2b64a411f09f86efe400273bc39ac178e697d2bfb22",
+          "depth": 348,
+          "fee": "181077",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 348 >= 10 (not absolute finality)"
+      },
+      {
+        "scenario": "m06b3",
+        "evidenceClass": "LIVE",
+        "event": "TENDER_AWARDED",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "midnightTx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+        "key": "d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40",
+        "expectedDigest": "da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e",
+        "cardano": {
+          "tx": "ab605dba1bc07e21433e4ff433dd27594d4d1e9817159dcf0f0f823168cf3b02",
+          "blockHeight": 5513928,
+          "blockHash": "6b85cd05071675336a4abae10d6fb8ea246905b7613f22490c6dbd01fd589a59",
+          "depth": 347,
+          "fee": "181121",
+          "included": true,
+          "confirmedAtDepth": true
+        },
+        "verdict": "VERIFIED",
+        "detail": "digest and metadata match; observed depth 347 >= 10 (not absolute finality)"
+      }
+    ]
+  }
+}

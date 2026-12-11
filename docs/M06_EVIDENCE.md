@@ -2850,3 +2850,147 @@ No critical, high or medium correctness or security defect was found. No code wa
    - the RB-1 resolution;
    - the stated MVP limits: test networks only; no mainnet, payment or security certification; Midnight authoritative; Cardano anchors digests; no trustless bridge; EX-01 and EX-02.
 5. No deployment, paid resource or new transaction is part of 8C unless separately authorized.
+
+### 21.23 Step 8A accepted; Step 8A-RB1 reproducibility packaging (2026-12-11)
+
+**Decision:** the architect accepted Step 8A.
+- **PR status:** [PR #8](https://github.com/CoinCeylon/TenderShield/pull/8) stays unmerged; Step 8B is not authorized until RB-1 is resolved.
+- **Approved for RB-1:** Option 1 (documented wallet-free network reconstruction) and Option 2 (sanitized, explicitly historical public evidence captures).
+- **Rejected:** Option 3 (a new offline LIVE import).
+- **Not authorized:** live provider scans, `verify:refresh`, blockchain or wallet operations, active-database mutation, new dependencies or features, merge, and changes to `develop` or `main`.
+
+#### 21.23.1 Baseline and previous PR CI
+
+- **Git:** HEAD and remote `f526627b9f78002b36fb2c020c2119f4b50d17eb`; PR #8 open and unmerged; develop `f85278eb…`, main `2066563a…`; working tree clean; grants disabled.
+- **CI:** PR-specific CI run **48741376676** (pull_request, head `f526627`) completed **success**, including integration and E2E.
+- **Index:** the active index was byte-identical to the 295-row baseline.
+
+#### 21.23.2 What a clean checkout needs (from the implementation)
+
+- **Recorded scenarios (offline).** `pnpm index:setup` runs `db:migrate` and then `evidence:import`, which imports the tracked `recorded-snapshot.v1.json`. The private coordination journal is skipped automatically when absent.
+- **The generated contract.** The Midnight collector (`audit-source.mjs`) statically imports `packages/contracts/midnight/generated/procurement/contract/index.js` (ignored) and reads its verifier keys. `index:register`, `index:sync` and `verify:refresh` therefore need the Compact 0.36.1 procurement compile:
+  - `node scripts/m01-compile.mjs` (compiler download, macOS ARM64, checksum-pinned);
+  - `node scripts/m02-compile.mjs procurement`;
+  - `node scripts/m06-artifacts.mjs verify` (byte-for-byte check against the tracked manifest).
+
+  No scripted compiler install exists for other platforms (documented limitation).
+- **`index:sync` is not required.** It only re-checks indexed Midnight actions, refreshes observations and re-collects tenders with new actions. It imports neither Cardano anchors nor journal records, and cannot reconstruct the journal.
+- **How anchors reach a fresh index.** `verify:refresh` discovers the Cardano anchors through Koios address history and creates `CardanoAnchor` rows during verification (`src/verification.ts`). This is how the four M06-B3 anchors enter a fresh index.
+- **Coordination records.** They come only from the private journal. A clean reconstruction has none, and verification does not depend on them.
+- **Supported LIVE registration.** The supported path for M06-B3 is the pinned `index:register --apply` against the tracked report fixture `packages/blockchain/coordinator/test-fixtures/m06b3-step3-registration-report.json` (SHA-256 `23b7d5e6…65b9`, identical to the accepted report). `evidence:import --snapshot` would misclassify the tender as RECORDED (R2).
+- **Wallet-free.** No funded wallet, signing key, recovery phrase, supplier secret, bid-opening material, browser vault or journal is required. **The wallet-free reconstruction is supported**, subject to the compiler requirement above and provider availability.
+
+#### 21.23.3 Clean-checkout assessment (performed; no network reconstruction)
+
+**Setup:**
+- A fresh `git clone` of `feature/m06-live-integration` at `f526627` into a scratch directory, without `tmp/`, `wallets/`, `.env` or `generated/`. The new guide and evidence files were copied in.
+- A separate Compose project `tendershield-rb1` on port 55433 with its own random `.env`, and the API on port 4100.
+- `fetch` and `WebSocket` were replaced by a refusing stub for the registration and sync attempts. The active database, wallet directory and ignored local files were not used.
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile`, `pnpm env:init`, `docker compose -p tendershield-rb1 … up --wait`, `pnpm index:setup`, `pnpm build` | all exit 0. The journal was skipped ("no local M03 journal"). |
+| Resulting isolated index | 4 tenders (all RECORDED_DEMONSTRATION), 60 actions, 33 events, 34 anchors, 1 recorded run with 33 verifications, 0 coordination records |
+| API (`/api/tenders`, `/api/audit/summary`) | 4 tenders with freshness RECORDED; 33 VERIFIED, 33 events, 34 anchors |
+| Evidence package | `shasum -a 256 -c SHA256SUMS` OK (9 files); digest recomputation 4 / 4 match; all 5 captures validate against the shared schemas |
+| `node scripts/m06-artifacts.mjs verify` without a compile | exit 1: "Missing local compile output; run the M02 compile first" (expected; documents the compiler requirement) |
+| Pinned `index:register … --apply --expect <tracked fixture> --expect-sha256 23b7d5e6…` without a compile | exit 2, refused at module loading (`generated/procurement/contract/index.js` not found); no provider request reached the stub; nothing imported |
+| `index:sync` without a compile | exit 1 at module loading; no provider request |
+| Pin path (offline, compiled coordinator) | `pinArgumentProblems` returns none for the documented arguments. The tracked fixture parses as a pinned report (1 tender m06b3, 8 actions, 4 events); a wrong SHA-256 is refused with `PinnedReportError`. |
+| Cleanup | Compose project removed with volumes (`down -v`), clone deleted, no API left running |
+
+**Not performed (not authorized):**
+- the compiler download and compile in the clone;
+- registration with network access, `verify:refresh`, and any provider read.
+
+**An end-to-end network reconstruction from a fresh checkout has therefore not been executed.**
+
+**Proposed procedure for separate approval:**
+- **Setup:** a fresh clone in a scratch directory with a separate Compose project and ports, as above.
+- **Commands:** `node scripts/m01-compile.mjs && node scripts/m02-compile.mjs procurement && node scripts/m06-artifacts.mjs verify`, then the pinned `pnpm index:register … --apply …` and then `pnpm verify:refresh`, followed by a check of the 5 / 68 / 37 / 38 counts and the 37 / 37 result.
+- **Network workload:**
+  - one compiler download from GitHub;
+  - a paced Midnight Preview scan of about 1,545 blocks for registration (about 8 minutes) and about 2,150 blocks for verification (about 11–12 minutes), at about 3 requests per second with the default pacing;
+  - a handful of Koios address-history and transaction requests;
+  - no wallet, no signing and no submission.
+- **Isolation:** no access to the active database, wallet directory or `tmp/`. Afterwards, remove the scratch project with `down -v` and delete the clone.
+
+#### 21.23.4 Historical public evidence package (`docs/evidence/m06b3/`)
+
+**How it was captured:** read-only through the public API from the accepted active index (temporary API on port 4000, stopped afterwards), plus one read-only SELECT of the run history.
+- Every API `data` object was validated with the shared strict schemas.
+- Explicit allowlists were used for the run history (id, kind, status, sourceMode, startedAt, completedAt, result count, verdict counts; no provider reason text) and for the auditor report (public fields only).
+- Each file records its own `capturedAt` (2026-12-11T15:5xZ).
+- No verdict, observation time or freshness value was edited. Freshness is the API state at capture time (FRESH, within 24 h of the run) and is documented as such.
+
+| File | SHA-256 |
+| --- | --- |
+| `api-tenders.json` | `4d4b6d09b82841a5767cb60f881153932f6f887e42aa72af7f9a745bff4c10dd` |
+| `api-audit-summary.json` | `68597fa24814940bc0b1bfc03111e868221e6e1fd2a5cab7f4b86c3bec0e6cc6` |
+| `api-m06b3-tender.json` | `4e3e48926d2cf69a7d59dbfde94f3688ba42b947d91cfe8c30f07208064516be` |
+| `api-m06b3-events.json` | `5a7b84c81970b52612a3549c16aab60b4b672b04ab5e7b489d17ddc8f5a55896` |
+| `api-m06b3-verification.json` | `ade8f5536faab81eb6d3f0fcb2dced726a965730d9654418d614f8c63cc092b2` |
+| `verification-runs.json` | `a4bb55e591b2bb3516a01efec91fa8e5babb616421da7eeb6463f9967f4eba19` |
+| `m03-auditor-report.json` | `88f358e765a571fa6bc02709c31e1a56815133f5811e25696ab240713faee1d9` |
+
+`README.md`, `MANIFEST.json` (file list, sizes, hashes, sources, capture times, the historical run and the related tracked evidence with hashes) and `SHA256SUMS` complete the package. The lifecycle claims, the lifecycle verifier result (21 / 21), the registration report and the anchor plan are already tracked; they are referenced with hashes, not duplicated.
+
+#### 21.23.5 Evidence consistency (17 / 17 checks pass)
+
+The checks used the captures, the tracked evidence, the M03 `buildPayload` and the browser digest code (`apps/web/src/lib/digest.ts`).
+
+**Tenders and actions:**
+- 5 indexed tenders: 4 RECORDED_DEMONSTRATION, and M06-B3 the only LIVE tender.
+- The 8 M06-B3 actions equal the accepted lifecycle evidence (transaction, height, order) and the registration report.
+- The contract ends in phase 4, AWARDED; the winning amount is 1,650,000,000 cents (LKR 16,500,000.00).
+
+**Events and anchors:**
+- The 4 events equal the payloads rebuilt with M03 `buildPayload` from the registration report's source evidence (key, digest, payload). The first check compared against a field the report does not contain, because it stores source evidence rather than payloads; the check was corrected, not the data.
+- The 4 digests and payloads equal the reviewed anchor plan `968a482f`.
+- Browser digest recomputation matches 4 / 4.
+- The 4 anchor transactions are exactly the accepted Step 6 transactions; each anchor's metadata digest equals its event digest.
+- M06-B3 shows 4 VERIFIED, covered by the run completed 2026-12-10T22:32:47.639Z.
+
+**Runs and auditor:**
+- The historical run `cached-13d9f7a0…` holds 37 VERIFIED results.
+- The summary reports 5 tenders, 37 events, 38 anchors and 37 VERIFIED at that run.
+- The UNAVAILABLE attempt `cached-4656ebc7…` (0 results) is preserved among the 4 runs.
+- The independent auditor reports 37 / 37 VERIFIED, with M06-B3 bound to the Step 6 transactions.
+
+Nothing historical was unavailable and nothing was filled in.
+
+#### 21.23.6 Privacy and exclusion review of the new files
+
+- **Pattern scan:** no absolute or `tmp/` paths, wallet references, `.env` or credential terms, seeds, keys, nonces, openings, secrets, signed or CBOR bytes, journal or vault content, e-mail addresses or local hosts. The only match was the word "PostgreSQL" in the source descriptions.
+- **Exact-value screen:** the 40 local secret values (wallet key and mnemonic fields, signed-CBOR prefixes, credential-like `.env` values) gave 0 matches.
+- **Content:** only public testnet identifiers, digests, synthetic public identities and the already revealed synthetic bid amount.
+
+#### 21.23.7 RB-1 status
+
+**What is now resolved:**
+- **Wallet-free reconstruction** is documented and its offline part was validated on a clean checkout.
+- **The historical 37 / 37 result** is inspectable offline as sanitized, schema-validated, hash-manifested historical evidence.
+
+**What remains open:**
+- **Network reconstruction not executed.** The end-to-end network reconstruction (compile, pinned registration, new verification) has **not** been executed from a fresh checkout; it needs separate approval (§21.23.3).
+- **Platform limitation.** The scripted compiler install is macOS ARM64 only.
+
+**RB-1 is therefore not marked fully resolved;** the decision rests with the architect.
+
+#### 21.23.8 Validation and preservation (Step 8A-RB1)
+
+**Validation:**
+- frozen-lockfile install, typecheck, lint, build and `db:check`: pass;
+- unit tests: **485 passing** (shared 23, api 17, cardano 146, coordinator 81, web 218), plus the 3 disclosed skips;
+- integration: pass, including verification coverage 26 / 26;
+- **E2E 102 / 102**; offline audit-source tests 10 / 10;
+- `git diff --check`: clean;
+- evidence package: `SHA256SUMS` verified, digests recomputed 4 / 4, all captures schema-valid.
+
+The thresholds are the defaults. There was no refresh and no provider read.
+
+**Preservation:**
+- the active index's 295 rows and table fingerprints are identical, and the 4 runs (including the UNAVAILABLE run) are preserved;
+- the 37 journal records, the 252-file wallet directory, the 18 evidence files, the reviewed plan, the registration report, both backups, both auditor reports and the 2,147-file block cache are unchanged;
+- there are 0 `ts_test_*` schemas and 0 worker locks;
+- the temporary API and the isolated Compose project were removed.

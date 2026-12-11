@@ -203,6 +203,7 @@ Provider access returned on 2026-12-10: a single paced, read-only collection of 
 | 7 | `evidence:snapshot` / `verify:refresh` (fresh), auditor run, lifecycle verifier, portal e2e and screenshots | — (read-only) **Done 2026-12-10 as approved: `evidence:import` for coordination records, `verify:refresh --cached` (one interrupted attempt §21.19, one controlled retry §21.20, 37 / 37 VERIFIED).** |
 | 7A | Five pre-release frontend corrections (F1–F5) with regression tests; additive `covered` field (M06_EVIDENCE.md §21.21) | **Accepted 2026-12-11** |
 | 8A | Final review, two commits, feature-branch CI, PR into develop (M06_EVIDENCE.md §21.22) | Approved 2026-12-11 |
+| 8A-RB1 | RB-1 resolution: wallet-free reconstruction guide and historical public evidence (M06_EVIDENCE.md §21.23) | Approved 2026-12-11; network reconstruction needs separate approval |
 | 8B | Merge the PR into develop | Separate approval; release blocker RB-1 open |
 | 8C | Competition release into main | Separate approval |
 
