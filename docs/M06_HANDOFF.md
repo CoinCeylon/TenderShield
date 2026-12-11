@@ -1,6 +1,25 @@
 # M06 engineering handoff — integration and security
 
-> **Update 2026-12-10:** M06-B2 and M06-B3 are accepted; M06-B3 is the first complete live synthetic lifecycle through Lace ([M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20). The remaining M06 integration work (index registration and Cardano anchoring of that tender) is planned in [M06C_PLAN.md](M06C_PLAN.md). Step 1 (live-source configuration, verification integration, privacy wording) and Step 2 (commit, push, CI; `d7daea9`, run 48557192223 success) were accepted on 2026-12-10, and the Step 3 registration dry run was accepted; the Step 4 backup was accepted, Step 4A/4B added and committed the pre-import evidence pin, Step 4C registered the M06-B3 tender in the local index with the pinned command (accepted), Step 5 reviewed the anchor plan and ran a local, unsubmitted preflight (accepted), Step 5A implemented the anchor-plan pin and LIVE transaction safety (accepted), and Step 5B reviewed, corrected, committed and pushed it ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10–§21.17); Steps 6–8 need separate authorization.
+> **RESUME POINT — 2026-12-11, M06-C Step 8A (authoritative scope after any context loss).**
+> - **Accepted:** Steps 1–7 and **Step 7A** (five frontend corrections; M06_EVIDENCE.md §21.21). Step 7A was accepted on 2026-12-11.
+> - **Authorized now, Step 8A ONLY:**
+>   - a full-branch engineering, security and exclusion review against `develop`, and a clean-checkout reproducibility assessment;
+>   - full local validation; documentation;
+>   - **two** reviewed commits on `feature/m06-live-integration`:
+>     1. `fix: correct verification coverage and procurement UI semantics` (Step 7A source, shared/API, tests, integration script);
+>     2. `docs: record M06 live lifecycle and dual-chain verification closeout`;
+>   - a fast-forward push of that branch only; feature-branch CI; **creating** the PR into `develop`; observing PR CI.
+> - **Not authorized:**
+>   - merging the PR (Step 8B), auto-merge, any change to `develop` or `main`, competition release (Step 8C);
+>   - blockchain transactions, signing or wallet operations, `verify:refresh`, provider scans, active-database mutations;
+>   - new dependencies, features or unapproved fixes; grant activation; private evidence export; history rewrite; force-push.
+> - **Baseline before Step 8A:**
+>   - **Git:** HEAD and remote `1b107b2bbaf149297d15f5037a212a2f46aafafb`, develop `f85278eb…`, main `2066563a…`, CI 48631713000 success.
+>   - **Working tree:** 14 modified files (7 Step 7A sources, `status.test.ts`, `package.json`, 5 docs) plus 3 new test files (`apps/web/src/components/tender.test.ts`, `tests/e2e/m06-verification-semantics.spec.ts`, `tests/integration/verification-coverage.mjs`); nothing staged.
+>   - **Active index:** 295 rows (5 tenders, 68 actions, 37 events, 38 anchors, 4 runs including the UNAVAILABLE `cached-4656ebc7…`, 103 verifications, 37 coordination records, cursor 478318).
+> - **Remaining after Step 8A:** architect and owner review of the PR; Step 8B (merge) and Step 8C (release into `main`) each need separate approval. Release blockers found in the Step 8A reproducibility review are recorded in M06_EVIDENCE.md §21.22.
+
+> **Update 2026-12-10:** M06-B2 and M06-B3 are accepted; M06-B3 is the first complete live synthetic lifecycle through Lace ([M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20). The remaining M06 integration work (index registration and Cardano anchoring of that tender) is planned in [M06C_PLAN.md](M06C_PLAN.md). Step 1 (live-source configuration, verification integration, privacy wording) and Step 2 (commit, push, CI; `d7daea9`, run 48557192223 success) were accepted on 2026-12-10, and the Step 3 registration dry run was accepted; the Step 4 backup was accepted, Step 4A/4B added and committed the pre-import evidence pin, Step 4C registered the M06-B3 tender in the local index with the pinned command (accepted), Step 5 reviewed the anchor plan and ran a local, unsubmitted preflight (accepted), Step 5A implemented the anchor-plan pin and LIVE transaction safety (accepted), and Step 5B reviewed, corrected and committed it (accepted), Step 6 anchored the four M06-B3 events on Cardano Preprod, all confirmed (accepted), Step 7 synchronized the index and verified all 37 events (37 / 37 VERIFIED) after one controlled retry of an interrupted verification (accepted), and Step 7A implemented the five pre-release frontend corrections locally ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10–§21.21); Step 7A is accepted; Step 8A (review, commits, push, PR into `develop`) is recorded in §21.22, and merge (8B) and release (8C) need separate approval.
 >
 > **Update 2026-12-09:** M06-A is implemented and reviewed (uncommitted, awaiting owner acceptance). The owner completed the wallet steps below (Lace validated, 5,000 tNIGHT funded, DUST registered). Results, the exact M06-B transaction plan and the funding requirement are in [M06_EVIDENCE.md](M06_EVIDENCE.md). The text below is the original pre-M06 handoff, kept as history.
 

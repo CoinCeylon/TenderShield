@@ -1746,7 +1746,7 @@ No schema, contract or dependency change.
 
 **Decision:** the architect accepted Step 5 and approved Step 5A only: anchor-plan pinning, LIVE transaction-shape enforcement, fee limits, plan-file preservation, offline tests and documentation. No transaction was built with the real wallet, signed or submitted. Nothing is committed.
 
-**Baseline (00:20Z):**
+**Baseline (2026-12-11 00:20 local time, UTC+05:30 = 2026-12-10 18:50Z):**
 - HEAD and remote `65f81de…`; develop `f85278e` and main `2066563` unchanged; only the five documentation files were modified; grants disabled (`YC={}`).
 - 248 row hashes and 12 fingerprints equal the post-registration state. 33 journal records; no lock; 244 wallet-directory files; 18 / 18 evidence files.
 - Backup `a3de5e40…`, accepted report `23b7d5e6…`, reviewed plan `tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json` (`968a482f…beef`, read-only).
@@ -2071,3 +2071,782 @@ Recorded-only execution keeps the M03 behaviour: no pin, the 2 ADA ceiling, and 
 - LIVE `track` observes and reconciles only: it never builds, signs or rebroadcasts, and `--rebroadcast` is refused.
 - Stop and report on any `submission-uncertain`, `failed-needs-review`, `duplicate-detected`, `inputs-spent-elsewhere`, `rollback-detected` or refusal.
 - Exit codes: 2 for a safety refusal, 3 when the provider or history is unavailable.
+
+### 21.18 Step 5B accepted; Step 6 M06-B3 Cardano Preprod anchors executed and confirmed (2026-12-10 20:27–20:46Z)
+
+**Decision:** the architect accepted Step 5B and authorized Step 6 only: the single pinned LIVE `run` (four Preprod anchor transactions), submission-disabled `track`, read-only verification and documentation. No Midnight transaction, index mutation, verification refresh or git operation was authorized or performed. All times are UTC (`date -u`); the operator machine is UTC+05:30.
+
+**Baseline (20:1xZ):**
+- Branch `feature/m06-live-integration`; local and remote HEAD `1b107b2bbaf1…`; CI 48631713000 success on that commit (66 LIVE, 13 plan-pin, the cross-package fixture and 39 registration-pin tests executed). Develop `f85278e` and main `2066563` unchanged.
+- Clean tree, grants disabled (`YC={}`), no operator process, no worker lock.
+- Index: 5 tenders, 68 actions, 37 events, 34 anchors, 2 verification runs, 66 event verifications, 33 coordination records, cursor 478318; 248 row hashes and 12 fingerprints equal the accepted baseline.
+- The four M06-B3 events had no anchor, verification or coordination row, and none of their keys was in the journal (33 records, byte-identical).
+- 244 wallet-directory files and 18 / 18 evidence files unchanged. Reviewed plan `968a482f…`, backup `a3de5e40…` and report `23b7d5e6…` verified.
+
+**Persistence review before execution:** `run` and `track` never open the database (no Prisma or database import). They write only:
+- journal records `wallets/m01-cardano-preprod/audit/<key>.json` (ignored);
+- the worker lock `audit.lock`, created and removed;
+- uncached blocks into the ignored cache `tmp/m03/indexer-blocks`. All 1,545 blocks in 476774–478318 were already cached, so none were expected.
+- a `.rejected` plan file, only on a mismatch.
+
+One loop hazard was identified: if an anchor stayed unincluded past its TTL, `run` could build a same-input replacement, which this approval does not cover. The run was therefore started with an external guard that would have stopped the process during its 20-second wait on any `expired` or `provider-unavailable` action. It never fired.
+
+**Readiness** (read-only, paced, about 8 requests):
+- **Midnight Preview:** finalized head 485627. The latest contract action is still the award `20d8348c…73cc` at 478318: status SUCCESS, entry point `award`, finalized.
+- **Cardano Preprod (Koios):** network preprod, magic 1; tip 5513899. Protocol parameters available (minFeeA 44, minFeeB 155381, maxTxSize 16384, coinsPerUtxoSize 4310).
+- **Wallet:** the approved anchoring address, equal to the tracked configuration and `public.json`. Two lovelace-only UTxOs: 9,991,847,518 and 2,000,000 lovelace. The operator wallet secret was opened only by the authorized run.
+- **Address history:** passed the completeness guard. 34 label-65536 anchors (33 audit-v1 plus the M01 anchor), none for M06-B3 or the approved keys.
+
+**Executed command (exit 0; 20:27:42–20:38:03Z):**
+
+    pnpm build:packages && node packages/contracts/midnight/src/procurement/audit-anchor.mjs run --scenario m06b3 --limit 4 --expect-plan tmp/m06/anchor-plan-m06b3.reviewed-968a482f.json --expect-sha256 968a482fcb48871bcc7f21a66a81f998a99b7c40c12361aad54feed4de0cbeef
+
+**Fresh Midnight validation and plan comparison:**
+- `pin-accepted`: hash and schema valid, 4 events.
+- Scan 476774–478318 with a fresh finalized head of 485634: 1,545 verified cache hits, 0 rejected, 0 fetched, 0 written. Each cached block was checked against the fresh canonical hash.
+- 8 actions verified with fresh transaction data, raw decoding, post-state binding and canonical hashes; terminal AWARDED.
+- `pin-verified`: the deterministic plan is identical; only the finalized height is newer (485634 versus 484125).
+
+**Cardano discovery:** `live-precheck` ran inside the worker lock and passed the completeness guard. It found no existing anchors and no committed fees.
+
+**Anchors:**
+
+| # | Event | Key | Evidence digest | Midnight tx (block) | Cardano tx | Fee | Block (height, hash) | Block time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | TENDER_CREATED | `b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0` | `b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682` | `ca1f3ecc…558d` (476867) | `7229c905069b501e82e53e7ad8ad1e3489b37646b97551904dfced712436b8c0` | 181,121 | 5513923 `892a63ad…9748` | 20:36:03Z |
+| 2 | BID_COMMITTED | `2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7` | `f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2` | `4169aa1e…e8d5` (476913) | `85237c955733b63646d6f0b9bfba870098109d4719ab834cd82bc9bd12245a1f` | 181,077 | 5513926 `d44c362f…3245` | 20:37:00Z |
+| 3 | TENDER_CLOSED | `1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28` | `75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325` | `da2b5da1…f5d7` (478276) | `b54b12c0210f7a5e0ee97de503f79e488b4a253c16485a8bb8f1baa1de785115` | 181,077 | 5513927 `38c475ab…fb22` | 20:37:20Z |
+| 4 | TENDER_AWARDED | `d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40` | `da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e` | `20d8348c…73cc` (478318) | `ab605dba1bc07e21433e4ff433dd27594d4d1e9817159dcf0f0f823168cf3b02` | 181,121 | 5513928 `6b85cd05…9a59` | 20:37:43Z |
+
+- **Fees:** 724,396 lovelace in total, exactly the projection, within 250,000 per anchor and 1,000,000 in total. Sizes 584–585 bytes.
+- **Spending chain:** each transaction spent the previous change output (`5779fb30…#0` → `7229c905…#0` → `85237c95…#0` → `b54b12c0…#0`).
+- **Run log:** one `submitted` per event, one `awaiting-inclusion` for BID_COMMITTED, all INCLUDED before the next event. No uncertain submission, refusal, replacement or rebroadcast. The lock was released.
+
+**Confirmation tracking (exit 0; 20:38:18–20:46:19Z):**
+
+    node packages/contracts/midnight/src/procurement/audit-anchor.mjs track --scenario m06b3
+
+- `allowNewSubmissions: false`; no `--rebroadcast`.
+- The same verified-cache collection ran again, with a fresh finalized head of 485740.
+- All four records were CONFIRMED on the first pass, at depths 30, 27, 26 and 25.
+- `submittedThisRun: 0`; all 37 journal records are CONFIRMED.
+
+**Independent verification** (read-only, paced, after tracking; Koios `tx_cbor`, `tx_info`, `blocks`, `address_txs`, `tx_metadata`, UTxOs; tip 5513953). For each anchor:
+- the on-chain CBOR is byte-identical to the journalled signed bytes and decodes to the recorded transaction id;
+- the production `liveShapeProblems` check finds no problems: body fields exactly {0, 1, 2, 3, 7}, one valid witness from the approved payment key, auxiliary data bound by its hash, no scripts;
+- the only metadata label is `65536`, deep-equal to the reviewed plan's metadata (key and digest equal), and the journal metadata equals the plan;
+- the chain fee equals the journalled fee;
+- the block is canonical, at depth ≥ 25;
+- the input and the single output are at the anchoring address and lovelace-only.
+
+Exactly one anchor exists per approved key, and four for the M06-B3 contract (38 label-65536 transactions at the address). The wallet balance fell by exactly 724,396 lovelace: change UTxO `ab605dba…#0` = 9,991,123,122, plus the untouched 2,000,000.
+
+**Journal and recovery:**
+- 37 records: the original 33 byte-identical, plus exactly 4 new, one per approved key.
+- Each new record has one attempt (state `included`), no submission error and notes, and inclusion bound to the transaction hashes above.
+- No unresolved attempts, no lock, no temporary files.
+
+**Preservation after execution:**
+- Public index unchanged: 248 row hashes, 12 fingerprints and counts (34 anchors, 2 runs, 66 verifications, 33 coordination records, cursor 478318). No import, `index:sync` or `verify:refresh` was run, so the new anchors are **not yet indexed**.
+- Wallet directory: all 244 baseline files byte-identical (including `wallet.json` and `public.json`) plus the 4 new journal files (248).
+- Evidence 18 / 18; reviewed plan, backup and report unchanged.
+- Block cache (2,147 files), `tmp/m03` and `tmp/m06` unchanged. Git tree clean at `1b107b2` before these documentation edits.
+- No Midnight transaction; no other Cardano transaction.
+
+**Remaining limitations (open):**
+- **Not yet verified end to end:** full dual-chain verification in the public index (auditor verdicts, `VerificationRun`) has not been done; that is Step 7.
+- **Discovery and trust boundaries:** the single provider and address-history discovery boundary (histories of 1,000 or more rows fail closed); the durable local journal trust assumption; the verified-cache reuse boundary (§21.17).
+- **Still open:** EX-01, EX-02, the unexplained Preview HTTP 403, the 16.530 / 16.535 tDUST fee discrepancy, the unexecuted cache-dependent tests, and the five mandatory frontend corrections (including the stale-index `/auditor` 320 px overflow).
+
+**Proposed Step 7 procedure (not run; needs separate authorization):**
+1. Reconfirm the baseline above. Take a new recovery point: `pg_dump` to `tmp/m06/pre-verify-m06b3.dump`, restore-tested, with SHA-256 recorded.
+2. Optionally run `pnpm index:sync`. M06-B3 is terminal, so it only re-checks indexed action blocks against the canonical chain and refreshes observation fields. Expected: no new actions, cursor unchanged.
+3. `pnpm verify:refresh`. It re-derives every audit payload for all 5 tenders from Midnight, checks the Cardano anchors with the M03 auditor and persists a `VerificationRun`. Expected:
+   - COMPLETED, with 37 / 37 VERIFIED;
+   - `chainsComplete` and `outcomesAgree` true; no `unexpectedAnchors`, missing anchors or drift;
+   - 4 new `CardanoAnchor` rows (34 → 38), 1 new run (2 → 3) and 37 new event verifications (66 → 103).
+
+   **Disclosure:** this updates observation fields (`observedDepth`, `lastObservedAt`) on the existing 34 anchors, so their row hashes change. Deterministic columns must be compared before and after.
+
+   **Architect decision needed:** the default mode is FRESH, a full uncached block scan for all sources, which is a large live scan. `--cached` uses the verified finalized-block cache under the same fresh canonical-binding boundary as Step 6.
+4. **Coordination records:** whether to import the 4 new journal records into `AnchorCoordination` (33 → 37) through the existing evidence snapshot / import path. This needs a decision, because those commands were designed for the recorded M04 snapshot.
+5. **Independent checks:**
+   - the M03 auditor (`audit-verify.mjs`) over all 5 tenders: 37 / 37, M01 anchor classified separately;
+   - `m06-lifecycle-verify.mjs` 21 / 21;
+   - API `/api/tenders` listing 5, and the M06-B3 detail showing AWARDED, winner `41b59ae1…4917`, 1,650,000,000 cents, the LIVE class and 4 anchors VERIFIED;
+   - portal e2e and screenshots;
+   - a privacy scan of payloads and index rows.
+6. **Stopping rules:** any provider 403 / 429 / 5xx, drift, unexpected anchor, non-VERIFIED verdict or deterministic change to existing rows stops the step for review.
+7. Documentation, then a separately authorized commit.
+
+### 21.19 Step 6 accepted; Step 7 index synchronization and verification: stopped incomplete (2026-12-10 21:3x–21:44Z)
+
+**Decision:** the architect accepted Step 6 and approved Step 7 only, with three resolved decisions:
+- (A) validated cache mode for verification;
+- (B) import the 4 new journal records into `AnchorCoordination` with the existing supported mechanism;
+- (C) allow observation-field refreshes on existing anchors.
+
+No blockchain transaction was authorized or made.
+
+**Outcome:** Step 7 **stopped** at the verification refresh, because the Midnight Preview source became unavailable. Per the stopping rules, nothing was retried or rerun. The 4 anchors are **not yet** in `CardanoAnchor`, and no 37-event verdict exists. The independent auditor, lifecycle verifier, API and portal checks, screenshots and privacy review were **not run**.
+
+**Baseline (21:3xZ):**
+- HEAD and remote `1b107b2`; CI 48631713000 success; develop and main unchanged; only the 5 M06 docs modified; grants disabled; no operator process; no file or database lock.
+- Index 5 / 68 / 37 / 34 / 2 / 66 / 33, cursor 478318; 248 row hashes and 12 fingerprints equal the Step 6 baseline.
+- Journal: 37 CONFIRMED records, the original 33 byte-identical. Each of the 4 new records has exactly one included attempt with no error. Their SHA-256 values: `b6ec579e…` → `3f00068b…cac5`, `2991e43f…` → `2436107a…83d5`, `1caf699d…` → `316a2f13…b481`, `d51fef7a…` → `e4ee8302…7148`.
+- 244 original wallet files, 18 / 18 evidence files, reviewed plan, backup and report all verified.
+
+**Recovery point:** `tmp/m06/pre-step7-m06b3.dump`.
+- Taken from database `tendershield` in Docker project `tendershield` (container `tendershield-postgres-1`, PostgreSQL 16.16) with `pg_dump -Fc` under `noclobber`; exit 0.
+- 74,039 bytes, mode 0600, SHA-256 `ab1b6d639905611a5bf5bc5d67707da0046a17ab0c7cde7573ffd090d7e2dbd1`.
+- `pg_restore -l` lists 11 table-data entries.
+- Restored into the temporary database `ts_restore_step7_20261210213843`: exit 0. All 248 rows (full per-row JSON) and 11 table fingerprints were identical to the active database. The temporary database was then dropped.
+
+**Write-path review (before any write):**
+- **Mechanism for decision B:** `index:sync` does **not** synchronize coordination records. It refreshes `Tender` observation fields (`midnightFinalizedHeight`, `observationKind`, `sourceMode`, `observedAt`) for all tenders, which is outside the allowlist, so it was **not run**. The supported mechanism for decision B is `pnpm evidence:import` (`scripts/import.mjs`).
+- **`evidence:import`, first pass:** re-imports the recorded snapshot in one serializable transaction that refuses conflicts. It was predicted to be a no-op: the recorded tenders were observed at 11:48:55Z and the anchors at 11:53:14Z, both after the snapshot's 11:42:11Z; the recorded run id `recorded-ff894cf9…` exists; the snapshot's highest block, 437001, is below the cursor.
+- **`evidence:import`, second pass:** under a fenced database worker lease (a `WorkerLock` row created and deleted), it imports journal records insert-once. Existing records are compared and never merged; a divergence is reported as a conflict. Signed bytes go to the private 0700 vault `wallets/m01-cardano-preprod/signed`, never to the database.
+- **`verify:refresh --cached`:** Midnight collection with the verified cache, then one database transaction writing anchor observation fields (`observedDepth`, `lastObservedAt`, `observationKind`), new anchors, 1 `VerificationRun` and `EventVerification` rows for indexed keys. On a Midnight outage it writes only 1 UNAVAILABLE run (`recordSourceUnavailable`); on a Cardano failure, 1 FAILED or UNAVAILABLE run.
+- **Neither command** builds, signs or submits a transaction, opens wallet credentials, writes plans or evidence, or relabels tenders. M06-B2 is not a configured source. Historical runs are never modified.
+
+**Mutation allowlist:**
+
+| Table | Before | Allowed change | Expected after |
+| --- | --- | --- | --- |
+| Tender, ContractAction, AuditEvent, IndexerCursor, `_prisma_migrations` | 5, 68, 37, 1, 2 | none | unchanged |
+| AnchorCoordination | 33 | +4 (approved keys, CONFIRMED, Step 6 transactions) | 37 |
+| CardanoAnchor | 34 | +4 (Step 6 transactions); on existing rows only `observedDepth`, `lastObservedAt`, `observationKind` | 38 |
+| VerificationRun | 2 | +1 run covering 37 events | 3 |
+| EventVerification | 66 | +37 for the new run | 103 |
+| WorkerLock | 0 | transient only | 0 |
+
+Total: 248 → 294. Filesystem: +4 vault files; possible new verified-cache blocks.
+
+**Readiness** (read-only):
+- **Midnight:** finalized head 486347; the latest action is still the award at 478318, with status SUCCESS.
+- **Cardano:** Preprod magic 1; history complete (38 label-65536 transactions); exactly one anchor per approved key.
+- **The four anchors:** canonical at depths 168–173. On-chain bytes equal the journal, and the metadata, key and digest equal the plan.
+
+**Synchronization (21:40:00–21:40:05Z):** `pnpm evidence:import`, exit 0.
+- Snapshot pass: no change (4 tenders, 60 actions and 33 events unchanged; 0 anchors created or refreshed; recorded run not recreated).
+- Journal pass: 4 created, 33 unchanged, **no conflicts**; 37 records, all CONFIRMED.
+- The full-row diff against the pre-import snapshot shows **exactly 4 added rows and no changed or removed row**. They are the 4 `AnchorCoordination` records for the approved keys, each CONFIRMED with one included attempt (`7229c905…`, `85237c95…`, `b54b12c0…`, `ab605dba…`), inclusion at 5513923 / 5513926 / 5513927 / 5513928 and version 1. Each attempt stores a vault reference, not the bytes.
+- 4 new vault files (0600) for those already-confirmed transactions.
+- The runtime journal is byte-identical.
+
+**Verification refresh (21:40:20–21:43:44Z):** `pnpm verify:refresh --cached`, exit **3**.
+- It logged the recorded-group scan 436400–437001 (`sourceMode: verified-cache`, fresh finalized head 486361), then `UNAVAILABLE`, provider midnight, "transport: TypeError after 6 attempts", verdicts none issued.
+- Database effect: exactly **1 added row**, `VerificationRun cached-4656ebc7-992d-4595-b2b5-705681297453` (kind CACHED, status UNAVAILABLE, no heights, empty summary, reason recorded). No anchor, event-verification or other change. The two historical runs remain the latest completed results.
+- No block-cache write (2,147 files), no `tmp/m03` change. The Cardano side was not reached.
+- Following the stopping rules, the command was **not rerun**, and the provider was not probed further.
+
+**State now:**
+- **Index:** 253 rows. Tender 5, ContractAction 68, AuditEvent 37, CardanoAnchor 34, VerificationRun 3 (2 COMPLETED + 1 UNAVAILABLE), EventVerification 66, AnchorCoordination 37, cursor 478318, WorkerLock 0. All original 248 rows are byte-identical.
+- **Journal and wallet:** 37 records unchanged; no lock; 244 original wallet files unchanged plus the 4 Step 6 journal files and the 4 new vault files.
+- **Evidence and artifacts:** 18 / 18; reviewed plan, both backups and report unchanged; grants disabled; no transaction.
+- **Not run:** the M03 auditor, which would also overwrite the ignored M03 report `tmp/m03/auditor-report.json` (a copy should be preserved first); `m06-lifecycle-verify.mjs` (1,545-block paced scan, the same scope as its accepted run); API and portal checks; screenshots; privacy review; e2e.
+
+**Proposed resumption** (needs an architect decision):
+1. Confirm Preview indexer and node availability with one minimal read.
+2. Run a **single** `pnpm verify:refresh --cached`. The UNAVAILABLE run stays as history; it is never deleted.
+3. Continue with the remaining Step 7 checks as authorized.
+
+The pre-Step-7 backup is restore-tested and must not be applied without approval. If preferred, the 4 imported coordination rows can stay; they are correct and independent of the failed refresh.
+
+**Limitations (unchanged and open):**
+- EX-01, EX-02, the unexplained Preview HTTP 403 (and now a Preview transport outage), the tDUST fee discrepancy, the unexecuted cache-dependent tests.
+- The single-provider and address-history discovery boundary, the local durable-journal trust assumption, the verified-cache validation boundary.
+- The Step 6 external stop guard was an operational measure that never fired, not an implementation-level guarantee.
+- The five mandatory frontend corrections.
+
+### 21.20 Step 7 recovery: one controlled verification retry and the remaining checks (2026-12-10 22:1x–23:0xZ)
+
+**Decision:** the architect **partially accepted** Step 7 (§21.19). Accepted: the restore-tested backup, the coordination-record import, the exact mutation checks and the fail-closed outage handling. Approved:
+- one minimal readiness round;
+- **exactly one** `pnpm verify:refresh --cached` retry;
+- the remaining Step 7 checks.
+
+The interrupted attempt and its UNAVAILABLE run stay as history. Not repeated: the import, the restore test, registration, `index:sync`, anchoring and wallet operations. No database restoration, no blockchain transaction, no signing.
+
+**Outcome:** the retry **completed, 37 / 37 VERIFIED**, and every remaining Step 7 check passed. A successful retry does **not** show that the Preview transport issue is resolved; it may recur.
+
+**Recovery baseline (before any action):**
+- **Git:** branch `feature/m06-live-integration`; HEAD and remote `1b107b2bbaf149297d15f5037a212a2f46aafafb`; develop `f85278e` and main `2066563` unchanged; only the 5 M06 docs modified.
+- **Runtime:** grants disabled (`YC={}` in the build); no operator process, file lock or `WorkerLock` row.
+- **Index:** 5 / 68 / 37 / 34 / 3 / 66 / 37 = 253 rows, cursor 478318. The original 248 rows are byte-identical to the pre-Step-7 snapshot. The full 253-row dump is byte-identical to the recorded stopped state: the 4 coordination rows and the UNAVAILABLE run `cached-4656ebc7…`. A full row dump and table fingerprints were captured before the retry.
+- **Artifacts:** `pre-step7-m06b3.dump` (74,039 bytes, SHA-256 `ab1b6d63…dbd1`), `pre-register-m06b3.dump` (`a3de5e40…b7d4`), the reviewed plan (`968a482f…eeef`) and the Step 3 report (`23b7d5e6…65b9`) are unchanged; 18 / 18 evidence files.
+- **Journal and wallet:** 37 journal records unchanged; the wallet directory, including the 4 new vault files, unchanged. No new backup was needed.
+
+**Readiness round** (read-only; one request each):
+- **Midnight Preview node and indexer:** finalized head 486755. The M06-B3 latest action is still the award `20d8348c…73cc` at 478318: SUCCESS, finalized.
+- **Representative read** through the same transport path as the failed collection (`audit-source.mjs` `latestAction` + `fetchTransaction` on the recorded primary tender): latest action at 436922, SUCCESS, heights consistent.
+- **Cardano Preprod (Koios):** tip 5514208; history complete (38 label-65536 transactions); exactly one anchor per approved key; all four anchors canonical at depths 280–285; bytes, metadata, key and digest exact.
+
+**Verification retry (22:20:53–22:33:04Z):** `pnpm verify:refresh --cached`, **exit 0**, `sourceMode: verified-cache`, run `cached-13d9f7a0-278c-4a11-b764-9ffafa7bf540`.
+
+| Item | Result |
+| --- | --- |
+| Run | COMPLETED, kind CACHED |
+| Midnight finalized head | 486766, fresh; each group re-validated against a fresh head (486766 and 486801) |
+| Cardano tip | 5514242 |
+| Required depth | 10 (unchanged) |
+| Recorded group | blocks 436400–437001: 602 cache hits, 0 fetched, 0 rejected, 0 written; primary 12, capacity 37, empty 5 and withheld 6 actions verified |
+| M06-B3 group | blocks 476774–478318: 1,545 cache hits, 0 fetched, 0 rejected, 0 written; 8 actions verified |
+| By class | RECORDED_DEMONSTRATION 4, LIVE 1 |
+| Verdicts | **37 VERIFIED**; missing, pending, invalid, conflicting and unavailable all 0 |
+| Checks | chains complete true; outcomes agree true; index drift 0; unexpected anchors 0; chain problems none |
+| Block cache | unchanged (2,147 files; no write) |
+
+No criterion, depth or freshness setting was changed. There was no fallback to earlier results or unvalidated cache.
+
+**Database after the retry (column-level diff against the 253-row baseline):**
+
+| Table | Before → after | Changes |
+| --- | --- | --- |
+| Tender, ContractAction, AuditEvent, IndexerCursor, `_prisma_migrations` | 5, 68, 37, 1, 2 | none |
+| AnchorCoordination | 37 → 37 | none (the 4 Step 7 rows unchanged) |
+| CardanoAnchor | 34 → 38 | +4 (below). On the 34 existing rows **only** `observedDepth`, `lastObservedAt` and `observationKind` changed (now CACHED); `txHash`, `classification`, `eventKey`, `blockHeight`, `blockHash`, `feeLovelace`, `metadata` and `firstObservedAt` are identical |
+| VerificationRun | 3 → 4 | +1 COMPLETED run. The two original completed runs and the UNAVAILABLE run are unchanged |
+| EventVerification | 66 → 103 | +37 for the new run (37 unique keys); the existing 66 unchanged |
+| WorkerLock | 0 → 0 | none |
+
+Total **295 rows**, cursor 478318; no disallowed column change. The database was unchanged by every later check (row dump compared after the tests and at the end).
+
+**Verdicts (run `cached-13d9f7a0…`):** each event has exactly one anchor, bound to its own key.
+- **Recorded tenders:** primary 7 / 7, capacity 19 / 19, empty 3 / 3, withheld 4 / 4 VERIFIED, depths 9583–9662, each bound to its M03 anchor.
+- **M06-B3:** 4 / 4 VERIFIED.
+
+| M06-B3 event | Key | Cardano transaction (Step 6) | Block | Depth | Digest |
+| --- | --- | --- | --- | --- | --- |
+| TENDER_CREATED | `b6ec579e…75c0` | `7229c905069b501e82e53e7ad8ad1e3489b37646b97551904dfced712436b8c0` | 5513923 | 319 | `b06a69ec…0682` |
+| BID_COMMITTED | `2991e43f…b6f7` | `85237c955733b63646d6f0b9bfba870098109d4719ab834cd82bc9bd12245a1f` | 5513926 | 316 | `f9609c20…c2f2` |
+| TENDER_CLOSED | `1caf699d…ff28` | `b54b12c0210f7a5e0ee97de503f79e488b4a253c16485a8bb8f1baa1de785115` | 5513927 | 315 | `75b67913…5325` |
+| TENDER_AWARDED | `d51fef7a…6c40` | `ab605dba1bc07e21433e4ff433dd27594d4d1e9817159dcf0f0f823168cf3b02` | 5513928 | 314 | `da5e6b8b…f30e` |
+
+The 4 new anchors are classified `audit-v1` with the journal fees (181,121 / 181,077 / 181,077 / 181,121 lovelace). The M01 feasibility anchor stays separate and is not an audit event.
+
+**Independent M03 auditor (22:34:59–22:46:50Z):** `node packages/contracts/midnight/src/procurement/audit-verify.mjs --cached`, exit 0. It uses no wallet and no coordinator state.
+- **Scans:** both groups re-validated against fresh finalized heads (486907, 486942), all from verified cache (602 + 1,545 hits, 0 rejected, 0 written).
+- **Results:** 5 tenders, **37 / 37 VERIFIED**, outcomes agree, chains complete, 0 unexpected audit anchors, 0 malformed. M06-B3 depths 347–352.
+- **Reports:** the earlier runtime report was first preserved byte-identically as `tmp/m06/m03-auditor-report.pre-step7.json` (SHA-256 `d3351635…0e98`, 32,414 bytes, mode 0600). The new ignored `tmp/m03/auditor-report.json` has SHA-256 `bcb8956b…5248`.
+
+**Lifecycle verifier (22:46:55–22:54:46Z):** `node packages/contracts/midnight/src/procurement/m06-lifecycle-verify.mjs --out <scratch>`, exit 0, **21 / 21 checks**, finalized head 487026.
+- **Scan:** the paced scan ran once, in full: blocks 476774–478318 (1,545 blocks), exactly the 8 recorded actions. It was not skipped.
+- **Steps:** 8 steps, each one SUCCESS, finalized, canonical, with one DUST spend and no token transfer.
+- **Fees and keys:** fee totals equal the claims; the proof-bearing count is exact; nothing after the award; verifier keys equal the pinned manifest.
+- **Authority and rules:** maintenance authority revoked to an empty committee; rules unchanged since deploy; deadline ordering holds.
+- **Bids and outcome:** registry exact; one sealed commitment (unrevealed amount 0 at submit); reveal reproduces the commitment; EVALUATED, then **AWARDED** to `41b59ae1…4917` at **1,650,000,000 cents (LKR 16,500,000.00)** within budget.
+- **Limitation (unchanged):** the experience and warranty claims are validated through the proof but are not readable from stored state.
+- **Evidence:** the committed `evidence/m06b3-verification.json` was not overwritten.
+
+**API and portals** (default build, read-only API on the active index):
+- **API:** `/api/health` 200 (database connected). `/api/tenders` lists 5 tenders: 4 RECORDED_DEMONSTRATION plus 1 LIVE (`m06b3`); evidence class distinguishable.
+- **`/api/audit/summary`:** 37 events; last-run counts VERIFIED 37; 38 anchors (1 M01 feasibility, 0 unexpected); outcomes agree. Freshness FRESH: last completed run = last attempt = 2026-12-10 22:32:47Z (CACHED, COMPLETED), Midnight 486766, Cardano 5514242.
+- **M06-B3 detail:** LIVE, AWARDED, 8 actions, outcome bid #0, 1,650,000,000 cents. 4 events, each VERIFIED with its Step 6 transaction, metadata digest equal to the expected digest, observation CACHED at 22:32:47Z (the run's time, which covers every event), and coordination CONFIRMED (1 attempt).
+- **Browser:** the browser digest recomputation on the M06-B3 audit tab gave **4 of 4 match**.
+- **Auditor overview:** 5 indexed (4 recorded · 1 live), 37 events, 68 actions, 38 anchors; "Last completed run" and "Last attempt" both 22:32 UTC; providers available.
+- **Buyer:** read-only public view.
+- **Supplier:** submission "not authorized for this tender".
+- **Guided demo:** the 4 recorded scenarios only, labelled recorded evidence.
+
+**Tests** (default freshness; no threshold change):
+- `pnpm test:integration`: exit 0. API version and health 200 and 503 with redacted logs; public index (isolated `ts_test_*` database) idempotent import, 5 read-only endpoints, privacy scan, fail-closed inputs, RECORDED → FRESH → UNAVAILABLE.
+- `pnpm test:e2e`: **60 / 60** (30.6 s).
+- The 320 px `/auditor` check passes now **only because the index is fresh**. The stale-index overflow (§21.5, §21.9) is **not fixed**: it returns once the last completed run is older than 24 h, and the same badge prefix is expected (not observed) while the latest attempt is UNAVAILABLE.
+
+**Screenshots** (`tmp/m06/screenshots/`, git-ignored, fresh browser context with no storage or wallet, public data only):
+- `step7-auditor-overview.jpg`
+- `step7-m06b3-audit-evidence-digests.jpg`
+- `step7-buyer-portal.jpg`
+- `step7-supplier-portal.jpg`
+- `step7-guided-demo.jpg`
+
+**Privacy:** no match for signed bytes or vault references (`cborHex`, `signedRef`), opening nonce, witness, secret, passphrase, mnemonic, password, database URL or signing-key patterns in:
+- the API responses (7 endpoints);
+- the import, verification, auditor, lifecycle and integration logs (the only e2e matches are test names);
+- the `AnchorCoordination.attempts` column.
+
+The coordination API exposes only status, attempt count, anchor transaction and update time. Signed bytes stay in the 0700 vault. The revealed amount, winner and outcome are expected public data.
+
+**Preservation (end state):**
+- **Index:** 295 rows; WorkerLock 0; cursor 478318. Runs: `recorded-ff894cf9…` and `live-a982db2e…` COMPLETED, `cached-4656ebc7…` UNAVAILABLE (kept), `cached-13d9f7a0…` COMPLETED.
+- **Journal and wallet:** 37 journal records unchanged; the wallet directory (244 originals + 4 Step 6 journal files + 4 vault files) unchanged.
+- **Artifacts:** 18 / 18 evidence files; both backups, the reviewed plan, the Step 3 report and the preserved auditor report unchanged; block cache unchanged.
+- **Runtime:** grants disabled; no transaction, signing or wallet access; no server or operator left running.
+
+**Limitations (all retained):**
+- EX-01, EX-02.
+- The unexplained Preview HTTP 403, and the Preview transport failure of 21:43Z. The latter is not known to be resolved; a later collection may fail again and would again record an UNAVAILABLE run.
+- The tDUST fee discrepancy; the unexecuted cache-dependent tests.
+- The single Cardano provider and address-history discovery boundary; the local durable-journal trust assumption.
+- The verified-cache boundary: blocks are re-checked for integrity and canonicality against a fresh finalized head; this is not a full re-fetch.
+- The Step 6 external stop guard was operational only, never fired, and is not an implementation-level guarantee.
+- The five frontend corrections below.
+
+#### 21.20.1 Proposed pre-release frontend corrections (not implemented)
+
+Correction 5 needs a small public-contract addition (`packages/shared`, `apps/api`); the others are web-only. All five are needed before release.
+
+**1. Stale or unavailable index: `/auditor` overflows at 320 px.**
+- **Cause:** `.badge` has `white-space: nowrap` (`apps/web/src/index.css:93`). The verdict-table badges carry the "Last run (stale): " prefix, or "Last completed run: " while the latest attempt is UNAVAILABLE (`lib/status.ts` `verdictDisplay`), in `pages/auditor.tsx` `SummaryBody`.
+- **Change:** let badges inside data tables wrap (`table.data .badge { white-space: normal; overflow-wrap: anywhere; }`), so the prefix text is kept.
+- **Regression test:** in `tests/e2e/m05-portals.spec.ts`, use `mockApi` with the summary fixture's freshness set to STALE and, separately, UNAVAILABLE. Assert no horizontal overflow on `/auditor` in the narrow project. This makes the check time-independent.
+
+**2. "No events" shown for events without verdicts.**
+- **Cause:** `components/tender.tsx` `VerdictCounts` prints "No events" when every count is 0, even when `audit.events > 0`.
+- **Change:** pass `events` and use a pure helper in `lib/status.ts` (`verdictSummary(counts, events)`):
+  - 0 events → "No events";
+  - events but no verdicts → "Not yet verified";
+  - fewer verdicts than events → append "k not covered by the last completed run".
+- **Tests:** `lib/status.test.ts` cases for all three; an e2e assertion with a tender fixture whose counts are zero.
+
+**3. "Recorded tenders" heading includes LIVE tenders.**
+- **Cause:** `pages/auditor.tsx:45,48`.
+- **Change:** rename the heading and caption to "Indexed tenders"; the evidence column already labels each tender's class. The buyer callout "Recorded tenders belong to the 2026-12-07 demonstration buyer identity" stays: it refers only to recorded tenders.
+- **Test:** e2e asserts the heading, and that a mocked LIVE tender appears under it with its "Live" class.
+
+**4. Lifecycle stepper says "Recorded" on a LIVE tender.**
+- **Cause:** `components/tender.tsx` `LifecycleStepper` uses `aria-label="Recorded lifecycle"` and labels completed steps "Recorded".
+- **Change:** use `aria-label="Lifecycle"` and label completed steps "Completed". Evidence class remains shown by the tender badge.
+- **Test:** e2e on a mocked LIVE tender detail: the stepper list is named "Lifecycle", shows "Completed", and does not show "Recorded".
+
+**5. Last-run time shown on events that run did not cover; latest attempt vs latest completed run.**
+- **Cause:** `apps/api/src/public-index.ts` `getVerification` gives an uncovered event the run's `completedAt` as its observation, with verdict UNAVAILABLE ("no completed verification run recorded for this event"). The web then shows the run time and "No anchor recorded in the last completed run" (`components/tender.tsx:240–241`), although that run predates the event. UNAVAILABLE here also conflates "not yet covered" with "provider unavailable".
+- **Change:**
+  - add `covered: z.boolean()` to `eventVerificationSchema` (`packages/shared/src/public-api.ts`);
+  - set it in the API to whether the last completed run has a result for the event; update the `docs/api-examples` fixtures (strict schema);
+  - in the web, show an uncovered event as a neutral "Not yet verified" badge, with "Indexed after the last completed run (time)", and hide the anchor and verification lines.
+- **Latest attempt vs latest completed run:** when freshness is UNAVAILABLE (as between 21:43Z and 22:32Z on 2026-12-10, after the failed attempt), per-event lines and the overview's "Verified at last run" (`pages/Home.tsx:41`) must name the **last completed** run and its time, never the failed attempt. The `FreshnessCallout` keeps stating the failed attempt separately. Rename Home's label to "Verified at last completed run". The API already separates `lastAttemptAt` / `lastAttemptStatus` from `lastSuccessfulAt` (`freshnessOf`), so no API change is needed for this part.
+- **Tests:** API unit test for `covered` (covered event, uncovered event, no completed run); `tests/integration/public-index.mjs` with an event indexed after the last run; e2e for the uncovered-event rendering and for an UNAVAILABLE latest attempt (badge prefix, callout text, Home label).
+
+**Scope:** about 8 files plus tests; no database schema, dependency, contract or verification-criteria change. Gates: `pnpm -r typecheck`, lint, unit tests, `test:integration`, `test:e2e` at default freshness. Each correction needs separate implementation authorization.
+
+### 21.21 Step 7 accepted; Step 7A pre-release correctness and presentation fixes (2026-12-11)
+
+**Decision:** the architect **formally accepted Step 7** (§21.19–§21.20). The five mandatory pre-release corrections of §21.20.1 were approved for local implementation and validation as **M06-C Step 7A**. This included a narrow additive shared-type and public-API extension for F5. Not authorized:
+- blockchain transactions, signing, `verify:refresh` or provider scans;
+- active-database mutations, schema migrations, dependency or contract changes;
+- grant activation;
+- git staging, commits, pushes, PRs or merges;
+- Step 8.
+
+§21.19 and §21.20 stay as historical records.
+
+**Outcome:** all five corrections are implemented and validated locally. Each has deterministic regression tests that **fail on the previous build and pass on the corrected build**, and the full local suite passes. The accepted 295-row index and all evidence were unchanged throughout. **Nothing is staged or committed.**
+
+#### 21.21.1 Baseline (before implementation)
+
+- **Repository and branch:** CoinCeylon/TenderShield, `feature/m06-live-integration`.
+- **Commits:** HEAD and remote `1b107b2bbaf149297d15f5037a212a2f46aafafb`; CI run 48631713000 success on that SHA; develop `f85278e` and main `2066563` unchanged.
+- **Working tree:** only the 5 M06 docs modified.
+- **Runtime:** grants disabled; no indexing, verification, anchoring or registration process; no lock.
+- **Index:** 5 / 68 / 37 / 38 / 4 / 103 / 37, cursor 478318, **295 rows**, byte-identical to the accepted Step 7 state.
+  - Full row dump SHA-256 `1a1c2aac…a0c2`; table fingerprints captured.
+  - Runs: `recorded-ff894cf9…` and `live-a982db2e…` COMPLETED, `cached-4656ebc7…` UNAVAILABLE, `cached-13d9f7a0…` COMPLETED with 37 / 37 VERIFIED.
+
+#### 21.21.2 Root causes and corrections
+
+| | Defect | Root cause | Correction |
+| --- | --- | --- | --- |
+| F1 | `/auditor` overflows the 320 px viewport when results are not FRESH | `.badge` has `white-space: nowrap`. In the overview's verdict table (`pages/auditor.tsx` `SummaryBody`, a plain `table.data`) every badge carries the historical prefix from `lib/status.ts` `verdictDisplay`: "Last run (stale): " (STALE) or "Last completed run: " (UNAVAILABLE). "Last run (stale): Pending anchor" is wider than a 320 px cell, so the table widened the page. | `apps/web/src/index.css`: `table.data td .badge { white-space: normal; max-width: 100%; }`. Badges inside table cells wrap; the full text and tone stay visible. No `overflow-x: hidden`, no font change, no threshold change; badges outside tables are unchanged. |
+| F2 | "No events" for tenders whose events have no verdicts | `components/tender.tsx` `VerdictCounts` printed "No events" whenever every verdict count was 0, without looking at `audit.events`. | New pure helper `coverageSummary(counts, events)` in `lib/status.ts`. The counts are the latest completed run's results for the tender's events, so their sum is the covered count. It distinguishes:<br>• "No audit events"<br>• "Not yet verified" (neutral badge)<br>• partial: "k of n events covered by the last completed run (m not covered)"<br>• complete: "n events covered by the last completed run"<br>Unsuccessful verdicts count as coverage and keep their own badges. The auditor overview adds an "Event coverage" row. |
+| F3 | Overview heading "Recorded tenders" over a list that includes the LIVE tender | `pages/auditor.tsx` heading and table caption. | Both renamed "Indexed tenders". Each row keeps its evidence-class badge (Recorded demonstration / Live). The buyer callout and workflow text about recorded tenders are accurate and unchanged; the guided demo still lists only recorded scenarios. |
+| F4 | The lifecycle stepper says "Recorded" for reached phases, which reads as provenance on a LIVE tender | `components/tender.tsx` `LifecycleStepper`: `aria-label="Recorded lifecycle"` and done-label "Recorded". | `aria-label="Contract lifecycle"`, done-label "Completed". The phase logic is unchanged: a step is Completed only when it precedes the indexed contract phase (from finalized Midnight state), or is the terminal AWARDED / NO_AWARD step. Provenance stays on the evidence-class badge. Contract phases and submission behaviour are not modified. |
+| F5 | Events not covered by the last completed run showed that run's timestamp, a placeholder UNAVAILABLE verdict and "No anchor recorded in the last completed run" | `apps/api/src/public-index.ts` `getVerification` attached the latest completed run's `completedAt` as the observation of **every** event, including events without a result in that run, and returned verdict UNAVAILABLE for them. The web could not tell "not covered" from "provider unavailable". | **API:**<br>• new per-event `covered` = whether the latest completed run holds **this event's own** `EventVerification` row (never inferred from runs, events, anchors, freshness or older verdicts);<br>• uncovered events get the tender's index observation instead of the run time, and detail "not covered by the last completed verification run" (or "no completed verification run recorded for this event" when no run has completed).<br>**Web:**<br>• uncovered events show a neutral "Not yet verified" badge and "Not yet verified: the last completed verification run has no result for this event.", with no run time and no "No anchor…" claim; indexed anchors are labelled "(indexed, not checked by a completed run)" without a depth or time;<br>• covered events show "Result of the run completed ⟨time⟩; ⟨kind⟩" and keep any unsuccessful verdict;<br>• `FreshnessCallout` no longer claims a completed run when none exists ("No verification run has completed, so no verification result is shown.");<br>• Home renames "Verified at last run" to "Verified at last completed run", shows "None completed" when there is none, and adds "Latest verification attempt: ⟨time⟩ (unavailable / failed)" whenever the latest attempt did not complete. |
+
+Freshness calculation and threshold (24 h), verdict calculation, verification persistence, evidence generation and depth rules are unchanged.
+
+#### 21.21.3 Shared and public-API contract change (additive)
+
+- **`packages/shared/src/public-api.ts`:** `eventVerificationSchema` gains `covered: z.boolean().optional()`.
+  - It is optional so that responses captured before the field existed (the sanitized `docs/api-examples`, left unchanged) still validate.
+  - The web treats an absent field exactly as before.
+  - The API always emits it, and every response is still parsed against the same strict schema before sending (API) and after receipt (web).
+- **Semantics change for uncovered events only:** `observation` describes the tender's index observation, never a verification time.
+- No other response field, route or status code changed; no database schema or migration.
+
+#### 21.21.4 Files changed
+
+**Source:**
+- `packages/shared/src/public-api.ts`
+- `apps/api/src/public-index.ts`
+- `apps/web/src/index.css`
+- `apps/web/src/lib/status.ts`
+- `apps/web/src/components/tender.tsx`
+- `apps/web/src/pages/auditor.tsx`
+- `apps/web/src/pages/Home.tsx`
+
+**Tests:**
+- `apps/web/src/lib/status.test.ts` (extended)
+- `apps/web/src/components/tender.test.ts` (new; static rendering with the existing `react-dom/server`, no new dependency)
+- `tests/e2e/m06-verification-semantics.spec.ts` (new)
+- `tests/integration/verification-coverage.mjs` (new)
+- `package.json` (`test:integration` also runs the new integration file)
+
+**Docs:** the five M06 documents. No dependency or lockfile change: `pnpm install --frozen-lockfile` passes.
+
+#### 21.21.5 Verification-semantics test matrix
+
+All tests below are deterministic, use fixtures or temporary `ts_test_*` schemas only, and contact no provider.
+
+| # | Case | Isolated-DB API test (`verification-coverage.mjs`) | E2E (`m06-verification-semantics.spec.ts`) and component tests |
+| --- | --- | --- | --- |
+| 1 | No indexed audit events | events 0, all counts 0, no items | "No audit events"; `VerdictCounts` |
+| 2 | Events, no verification run | NEVER_VERIFIED; all `covered: false`; tender observation | "Not yet verified" with "4 events" |
+| 3 | Only an UNAVAILABLE run | UNAVAILABLE, `lastSuccessfulAt` null; nothing covered; attempt time never on events | callout "No verification run has completed…"; Home "None completed" plus "Latest verification attempt … (unavailable)" |
+| 4 | Completed run covers all | 7 / 7 covered, observation = run time | "7 events covered by the last completed run"; real index 37 / 37 |
+| 5 | Run covers a subset | 3 of 7 covered (incl. one MISMATCH), LIVE tender 1 of 4; summary counts from the latest run only | "11 of 19 events covered … (8 not covered)"; overview "33 of 37 events covered" |
+| 6 | Event inserted after the latest run | `covered: false`, placeholder detail, tender observation (not the run time) | "Not yet verified", no run time, no "No anchor…" line |
+| 7 | Covered event, unsuccessful verdict | MISMATCH kept, `covered: true` | "Mismatch" / "Pending anchor" badges, never "Not yet verified" |
+| 8 | Completed run, then UNAVAILABLE attempt | UNAVAILABLE, attempt time and status separate, results keep the run time | callout shows attempt and completed run; "Last completed run: Verified"; Home and auditor show both |
+| 9 | Completed run, then FAILED attempt | as 8 with `lastAttemptStatus: FAILED` | "ended failed"; Home "(failed)" |
+| 10 | Multiple completed runs | latest selected; older verdicts never fill gaps | — |
+| 11 | Stale completed results | STALE; results and times retained | "Last run (stale): Verified" with run time |
+| 12 | Fresh completed results | FRESH | "Verified" without prefix |
+| 13 | Mixed LIVE and RECORDED | 4 recorded + 2 live listed with own class | "Indexed tenders"; 4 recorded + 1 live rows; demo recorded-only |
+| 14 | 320 px, long STALE / UNAVAILABLE labels | — | no overflow on `/auditor`, `/auditor/tenders`, tender evidence, back navigation; all five long badges visible (FRESH, STALE, UNAVAILABLE) |
+
+The isolated-DB test made **26 checks**; both temporary schemas were dropped every run (0 `ts_test_*` schemas remain). Component tests: 13 (`tender.test.ts`); unit tests: 4 new (`status.test.ts`).
+
+#### 21.21.6 Regression evidence against the previous behaviour
+
+**Method:**
+1. The 7 changed source files were backed up (SHA-256 verified).
+2. The HEAD versions were put in place temporarily and rebuilt.
+3. The **final** new spec was run against that build: **37 failed, 5 passed**.
+4. The corrected files were restored (7 / 7 hashes verified) and rebuilt.
+
+**What passed on the previous build:**
+- the three FRESH F1 controls (FRESH did not overflow);
+- F1 STALE and UNAVAILABLE in the `mobile` (touch-emulation) project only.
+
+**F1 STALE and UNAVAILABLE failed in the `desktop` and `narrow` projects:** `/auditor` horizontal-overflow assertion, `Expected: true, Received: false`.
+
+**Other failures on the previous build:**
+- F2: "7 verified7 events · Freshness: Fresh" lacked the coverage wording, and "No events" appeared.
+- F3: no "Indexed tenders" heading.
+- F4: no "Contract lifecycle" list; "Recorded" labels.
+- F5: placeholder "Unavailable" badges and the run time on uncovered events; no attempt row; no completed-run label for no-run states.
+
+**On the corrected build:** 42 / 42.
+
+#### 21.21.7 Final validation (corrected implementation, default freshness)
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm typecheck` | pass |
+| `pnpm lint` | pass. The first run flagged only an unused-variable pattern and a stale directive in the new test files, both corrected and rerun. |
+| `pnpm test` | pass: shared 23, api 17, cardano 146 (including the LIVE and plan-pin regression tests), coordinator 81 (including the registration-pin, registration and anchor-plan fixture tests), **web 218 passed, 3 skipped** |
+| `pnpm build` | pass, with the existing Vite warning that some chunks exceed 500 kB (unchanged) |
+| `pnpm db:check` | pass (read-only connectivity and schema check) |
+| `pnpm test:integration` | pass: compiled API (health 200 / 503, redacted logs, SIGTERM); public index (idempotent import, 5 endpoints, privacy scan, fail-closed inputs, RECORDED → FRESH → UNAVAILABLE); verification coverage (26 checks) |
+| `pnpm test:e2e` | **102 / 102** (60 existing + 42 new), 0 skipped |
+| Offline `audit-sources-tests.mjs` | 10 / 10 (network blocked inside the test) |
+| `git diff --check` | clean |
+
+**Skipped and not executed:**
+- **Web skips (3, pre-existing and unchanged):** `proving.integration.test.ts` (2; genuine local proving, needs the proof server and toolchain) and `publication.live.test.ts` (1; live Preview read).
+- **Not executed:** the cache-dependent sections of `audit-source-tests.mjs` remain unexecuted (§21.5) and are not claimed.
+- **Accessibility:** no dedicated accessibility tool (for example axe) exists in the project. The established checks are role- and name-based Playwright assertions, which the new tests extend: the named "Contract lifecycle" list, the "Indexed tenders" heading and caption, and the alert role for unavailable verification. Text labels never rely on colour alone.
+
+#### 21.21.8 Browser validation and screenshots
+
+**Build:** the default build, submission-disabled. Grants are disabled: the build inlines an empty Vite env object (now minified as `QC={}`, previously `YC={}`), so `grantsEnabledInBuild()` is false.
+
+**Real accepted index (read-only API; 29 / 29 scripted checks):**
+- **Home:** "Verified at last completed run 37 of 37", last completed 10 Dec 2026, 22:32 UTC, no failed-attempt row; 4 recorded + 1 live.
+- **Auditor:**
+  - "Indexed tenders" (no "Recorded tenders" heading);
+  - 4 Recorded demonstration + 1 Live rows;
+  - "All 37 events covered by the last completed run";
+  - last completed run and last attempt both 22:32 UTC (cached / completed);
+  - no "No events".
+- **M06-B3:** stepper 5 × "Completed" under "Contract lifecycle", with the Live badge; 4 VERIFIED events, each "Result of the run completed 10 Dec 2026, 22:32 UTC"; no uncovered events; browser digests 4 of 4 match.
+- **Recorded primary:** stepper "Completed" with the Recorded demonstration badge.
+- **Portals:** buyer read-only; supplier "Public submission is not authorized for this tender"; live demonstration page submission-disabled; guided demo options exactly primary, capacity, empty, withheld.
+- **320 px:** no overflow on `/`, `/auditor`, `/auditor/tenders` and the M06-B3 page. The index was FRESH at the time; the stale and unavailable states are covered by the fixtures.
+
+**Fixture states (mocked API, clearly simulated):**
+- 320 px STALE and UNAVAILABLE `/auditor`: no overflow;
+- uncovered event: "Not yet verified" without the run time;
+- FAILED latest attempt after a completed run: attempt and completed run shown separately on the evidence tab and Home.
+
+**Screenshots** in `tmp/m06/screenshots/` (git-ignored, mode 0600, fresh browser context with no storage or wallet, public data only). Fixture images carry a visible "FIXTURE DATA — simulated state …, not an observed network condition" banner and `FIXTURE` in the name.
+- **Real index:**
+  - `step7a-overview-real.jpg`
+  - `step7a-auditor-overview-real.jpg`
+  - `step7a-m06b3-detail-real.jpg`
+  - `step7a-buyer-real.jpg`
+  - `step7a-supplier-real.jpg`
+  - `step7a-guided-demo-real.jpg`
+- **Fixtures:**
+  - `step7a-FIXTURE-320px-stale-auditor.jpg`
+  - `step7a-FIXTURE-320px-unavailable-auditor.jpg`
+  - `step7a-FIXTURE-uncovered-event.jpg`
+  - `step7a-FIXTURE-failed-attempt-evidence.jpg`
+  - `step7a-FIXTURE-failed-attempt-home.jpg`
+
+**Preservation (end of Step 7A):**
+- **Index:** 295 rows byte-identical to the baseline; table fingerprints identical; cursor 478318; WorkerLock 0; all 4 runs (3 COMPLETED + 1 UNAVAILABLE) unchanged; 0 leftover `ts_test_*` schemas.
+- **Journal and wallet:** 37 journal records unchanged; the wallet directory (244 originals + 4 Step 6 journal files + 4 vault files) unchanged; no new coordinator record, attempt or lock.
+- **Evidence and artifacts:** 18 / 18 evidence files; the reviewed plan, Step 3 report, both restore-tested backups, both auditor reports and the verified block cache (2,147) unchanged.
+- **Runtime:** no transaction, signing, wallet access or `verify:refresh`; no server or operator left running.
+
+**Remaining limitations (all retained):**
+- EX-01, EX-02.
+- The unexplained Preview HTTP 403 and the Preview transport outage (not known to be resolved).
+- The Midnight (tDUST) fee discrepancy; the unexecuted cache-dependent tests.
+- The single Cardano provider and address-history discovery boundaries; the verified-cache validation boundary; the durable local-journal trust assumption.
+- The Step 6 external stop-guard limitation (operational only).
+- The existing build-size warning; the 3 pre-existing skipped web tests.
+- The index's last completed run becomes STALE after 2026-12-11 22:32Z. The UI now handles that state at 320 px, and no new refresh is authorized.
+
+**The five frontend defects of §21.20.1 are resolved locally;** their deterministic regression tests pass. They were accepted on 2026-12-11 and committed in Step 8A (§21.22).
+
+#### 21.21.9 Proposed Step 8 release procedure (not executed; each step needs approval)
+
+1. **Branch review.** Review `origin/develop...HEAD` (9 commits, 115 files, about +15,200 / −400 lines) plus the uncommitted Step 6–7A changes:
+   - code review of the whole branch, with a security pass on the wallet submission, grant, anchoring and pin paths;
+   - confirm docs and evidence match the code;
+   - confirm every disclosure is present.
+2. **Exclusion checks before staging:**
+   - `git ls-files` and the staged diff contain no `tmp/`, `wallets/`, `.env`, `*.dump`, `*.cbor`, generated contract output or screenshots;
+   - secret-pattern scan of the staged diff (mnemonic, `xsk` / `skey`, signing keys, database URLs with passwords, API keys);
+   - no secret in any `VITE_` variable;
+   - default build has grants disabled;
+   - the verifier keys and evidence files are the 18 pinned files.
+3. **Proposed commits** on `feature/m06-live-integration`, with no history rewrite:
+   - (a) `fix: correct verification coverage, timestamps and auditor presentation (M06-C Step 7A)`: the shared, API and web sources, tests and `package.json`;
+   - (b) `docs: record M06-C Steps 6–7A anchoring, verification and pre-release corrections`: the 5 docs.
+4. **Push and CI:** push the branch and require the full CI workflow to pass on the new head: install, typecheck, lint, test, build, db:check, test:integration including the new coverage test, and e2e.
+5. **PR** `feature/m06-live-integration` → `develop`.
+   - **Description:** M06 scope (A, B1–B3, C1–C7A), the trust model, evidence index (§19–§21), test results and limitations.
+   - **Acceptance checklist:**
+     - CI green;
+     - no secrets or generated artifacts;
+     - grants disabled by default;
+     - 37 / 37 dual-chain verification evidence referenced;
+     - EX-01 / EX-02 and every limitation disclosed;
+     - no mainnet or paid resources;
+     - docs updated;
+     - owner approval.
+6. **Merge into develop** through the PR after approval, with a merge commit (no squash or force push). Then fast-forward local `develop` and confirm develop CI.
+7. **Release and submission (separate approval).** After develop is validated:
+   - a PR `develop` → `main`, with CI;
+   - optionally an annotated tag for the competition submission;
+   - the submission package links the public evidence (contract addresses, Cardano Preprod transactions, the M06_EVIDENCE sections) and states the competition-MVP limits: test networks only, no security certification, single-provider observation, and no offline proof verification (EX-01).
+
+### 21.22 Step 7A accepted; Step 8A final review, commits and PR into develop (2026-12-11)
+
+**Decision:** the architect **formally accepted Step 7A** (§21.21). The accepted evidence:
+- the regression comparison: 37 failures against the previous implementation, 42 / 42 after the correction;
+- 485 passing unit tests, 102 / 102 E2E;
+- the isolated-database checks and the preservation results.
+
+**Step 8A only** was approved:
+- a final engineering, security and reproducibility review of the whole branch against `develop`;
+- two reviewed commits;
+- a fast-forward push of `feature/m06-live-integration`; feature-branch CI;
+- creating the PR into `develop`; observing PR CI.
+
+Not authorized: **Step 8B** (merge), **Step 8C** (competition release into `main`), and also:
+- blockchain transactions, signing, `verify:refresh` or provider scans;
+- active-database mutations; new dependencies, contracts or features; unapproved corrections;
+- grant activation; private evidence export; history rewrite or force-push; auto-merge; changes to `develop` or `main`.
+
+**What TenderShield is.** TenderShield is a **competition MVP operating on test networks** (Midnight Preview, Cardano Preprod):
+- **Midnight is authoritative** for procurement decisions (contract state and finalized transactions).
+- **Cardano Preprod anchors** deterministic audit-evidence digests.
+- The application performs **dual-chain evidence verification**: each audit event rebuilt from finalized Midnight evidence must match a sufficiently deep Cardano anchor.
+
+What it is not:
+- Cardano does **not** verify Midnight zero-knowledge proofs.
+- The anchoring is **not** a trustless bridge.
+- TenderShield is **not** a production-certified procurement system.
+- No mainnet transaction and no procurement payment was executed at any point.
+
+#### 21.22.1 Confirmed baseline (before Step 8A work)
+
+- **Repository and branch:** CoinCeylon/TenderShield, `feature/m06-live-integration`.
+- **Commits:** local and remote HEAD `1b107b2bbaf149297d15f5037a212a2f46aafafb`; develop `f85278eb1d17fe0c762137c8d0943eddda4dc5c4`; main `2066563afefddb33a202f3ebbe144e8f41ae689f`; CI 48631713000 success on HEAD.
+- **Working tree:** exactly 14 modified files and 3 new test files; nothing staged.
+- **Runtime:** no operator process, server or worker lock; demonstration grants disabled.
+- **Active index:** 295 rows, byte-identical to the accepted baseline (full row dump and table fingerprints).
+  - 5 tenders, 68 contract actions, 37 audit events, 38 Cardano anchors.
+  - 4 verification runs (recorded and live COMPLETED, `cached-4656ebc7…` UNAVAILABLE, `cached-13d9f7a0…` COMPLETED 37 / 37).
+  - 103 event verifications, 37 coordination records, cursor 478318.
+- **Artifact fingerprints captured before any work:**
+  - the 37 journal records and the 252-file wallet directory;
+  - 18 / 18 evidence files;
+  - the reviewed plan `968a482f…`, the registration report `23b7d5e6…`, the backups `ab1b6d63…` and `a3de5e40…`;
+  - the auditor reports `d3351635…` and `bcb8956b…`;
+  - the 2,147-file block cache.
+
+#### 21.22.2 Full-branch engineering review
+
+**Scope:** `origin/develop...HEAD` (9 commits, 115 files, about +15,200 / −400 lines) plus the uncommitted Step 7A changes. Areas reviewed:
+- the browser wallet connector and Midnight procurement runner;
+- local proving and the artifact manifest;
+- the encrypted vault (identity and bid openings), import and export;
+- the transaction journal and state machine; signed-intent integrity;
+- the owner demonstration grant; the default submission-disabled build;
+- contract and source binding; registration-report and anchor-plan pinning;
+- LIVE Cardano fee exposure, coordinator locking, idempotency and recovery;
+- verified-cache integrity; Cardano metadata verification;
+- database import and synchronization; verification coverage and timestamps;
+- shared response schemas; browser digest recomputation;
+- recorded and LIVE classification; responsive UI; tests and CI configuration.
+
+The security-critical modules (M06-A, M06-B1, C1–C7A) were each reviewed and accepted when introduced. This pass rechecked their invariants against the final code; it did not repeat every earlier line-by-line review.
+
+| # | Finding | Class |
+| --- | --- | --- |
+| R1 | **Clean-checkout reproducibility of the five-tender, 37 / 37 demonstration is incomplete** (§21.22.4). | **Release blocker** (not a code defect) |
+| R2 | `evidence:import --snapshot <file>` imports any snapshot with evidence class RECORDED_DEMONSTRATION. Importing the tracked M06-B3 registration report this way would misclassify the LIVE tender. It is an operator-only path, never used for M06-B3; the supported LIVE path is `index:register --apply --expect … --expect-sha256 …`. | Low; documented, not fixed (not authorized) |
+| R3 | The active index's last completed run (2026-12-10 22:32Z) becomes STALE after 2026-12-11 22:32Z. Step 7A makes the stale presentation correct at every width; no refresh is authorized. | Documented limitation |
+| R4 | The 26 dependency advisories are unchanged (see the dependency review below). | Documented limitation |
+
+No critical, high or medium correctness or security defect was found. No code was changed during Step 8A.
+
+**Dependency review against develop:**
+- **Direct additions** (apps/web, all exact pins, all in the lockfile):
+  - `@midnight-ntwrk/compact-runtime` 0.21.0
+  - `@midnightntwrk/dapp-connector-api` 4.1.0
+  - `@midnightntwrk/ledger-v9` 1.0.2
+  - `vite-plugin-wasm` 3.6.0
+- **Root:** `index:register` script only.
+- **Advisories:** `pnpm audit` on 2026-12-11 reports exactly the **26 advisories** assessed in §11 (8 high, 15 moderate, 3 low, 0 critical; identical advisory IDs, all transitive through Cardano/Prisma/Midnight operator tooling). The documented reachability assessment stays accurate: a search of the final production bundle found none of the affected packages (see §21.22.6).
+
+**Step 7A re-review:**
+- **F1 (320 px):** the correction is confined to badges inside `table.data` cells. There is no global `overflow-x` and no hidden content; the full label text is asserted visible. The deterministic STALE and UNAVAILABLE tests fail on the previous build (desktop and narrow) and pass now.
+- **Uncovered events:** an uncovered event cannot appear verified. The UI shows "Not yet verified" whenever `covered === false`, whatever the placeholder verdict. It never shows that run's time; the API gives it the tender's index observation.
+- **Covered events:** a covered event with an unsuccessful verdict keeps its verdict (isolated-DB MISMATCH case; E2E Mismatch and Pending anchor).
+- **Runs and freshness:**
+  - the latest attempt and the latest completed run are reported separately (API `lastAttemptAt` / `lastAttemptStatus` against `lastSuccessfulAt`; UI callout, Home and auditor rows);
+  - stale results carry the "Last run (stale):" prefix and unavailable results "Last completed run:";
+  - default thresholds are unchanged.
+- **`covered` field:** optional, so the historical `docs/api-examples` captures still validate.
+  - A missing `covered` falls back to the response's own verdict and never manufactures success: pre-field responses gave uncovered events the placeholder verdict UNAVAILABLE.
+  - The API and the web use the same strict `tenderVerificationSchema`: the API parses before sending, the web after receipt.
+- **Integration and cleanup:** the new integration test runs through `pnpm test:integration` (root `package.json`) and drops both isolated schemas.
+- **Provenance:** recorded and LIVE provenance stays visible per tender; the guided demo is restricted to the four recorded scenarios.
+
+#### 21.22.3 Security and repository exclusion review
+
+- **Files added in the 9 branch commits and in the final tracked tree:** none match `tmp/`, `temp/`, `wallets/`, `secrets/`, `private-state/`, `.env*` (except `.env.example`), `*.dump`, `*.cbor`, `*.skey`, `*.mnemonic`, `*.seed`, `*.pem`, `*.key`, databases, logs, screenshots, journals or block caches. All are covered by `.gitignore`.
+- **Secret-pattern scan** (branch diff plus the Step 7A changes; values never printed):
+  - **No matches:** Cardano extended or signing keys, CBOR key envelopes, private-key blocks, 24-word phrases, credentialed database URLs, API-key, password or token assignments, cloud and GitHub tokens.
+  - **One hit:** the pattern `mainnet…` matched only the test placeholder `mn_addr1mainnetaddr…`, a deliberately rejected wrong-network address in `wallet.test.ts`.
+- **Exact-value screen:** the 40 secret values and prefixes extracted locally were checked against the full tracked tree and the branch diff, with **0 matches**. The sources were the wallet signing-key and mnemonic fields, the signed-CBOR prefixes of the 4 vault files and the anchor store, and credential-like `.env` values.
+- **Intentionally tracked public material (reviewed individually):**
+  - the 8 Midnight **verifier keys** (`apps/web/src/contract/verifier-keys/*.verifier`; verifier keys are public by design);
+  - the generated public contract module (`apps/web/src/contract/procurement/index.js`, `.d.ts`, `.map`);
+  - the artifact trust root (`artifact-manifest.json`: compiler 0.36.1, digests and sizes; prover keys and ZKIR are **not** tracked and are staged for hosting by `scripts/m06-artifacts.mjs`);
+  - the public test fixtures `m02-balanced-transactions.json` (unsigned, balanced Preview transactions; no keys) and `procurement-golden-vectors.json`;
+  - the public evidence files: `m06-live-sources.json`, `m06b3-lifecycle.json`, `m06b3-verification.json`, the M06-B3 anchor-plan fixture (`968a482f…`, public digests and payloads) and the registration-report fixture (`23b7d5e6…`, public index snapshot).
+
+  None contains a wallet secret, bid amount, opening nonce or identity secret.
+- **`VITE_` variables** (all public by design): `VITE_API_URL`, `VITE_MIDNIGHT_INDEXER`, `VITE_MIDNIGHT_RPC`, `VITE_ZK_ARTIFACT_BASE` (public URLs) and `VITE_TENDERSHIELD_SUBMISSION_GRANTS` (a public build flag). `.env.example` defines only `VITE_API_URL` (empty); no credential is read through a `VITE_` variable.
+- **Grants disabled (behavioural check):** the default production build (`pnpm build`, no grant variable) was served locally with the API mocked unavailable. A forged, structurally complete grant (synthetic values) was placed in browser storage.
+  - `/demonstration` still rendered "Submission is disabled in this build." with the full grants-disabled statement.
+  - `/supplier` had no enabled submit or sign control and stated that submission is not authorized.
+  - The decision path is `checkGrant`, which returns GRANTS_DISABLED before any other check when the build flag is absent (unit-tested in `grant.test.ts`).
+  - The check does not rely on a minified variable name.
+- **History rewrite:** none; no force-push.
+
+#### 21.22.4 Clean-checkout reproducibility and competition handoff
+
+**Requirements for a fresh checkout:**
+- **Toolchain:** Node 22.23.5 (`.nvmrc`), pnpm 10.34.9; Docker with Compose (PostgreSQL via `infrastructure/compose.yaml`).
+- **Setup:** `pnpm env:init` writes a local `.env` from `.env.example`; then `pnpm db:up && pnpm index:setup` (migrate and import).
+- **Read-only portal and auditor:** no Compact compiler, proof server or wallet is needed. The verifier keys and contract module are tracked.
+- **Browser submission:** needs extra components, and is in any case disabled by default.
+  - Proving artifacts require the Compact compiler 0.36.1 output (ignored `packages/contracts/midnight/generated/`), verified and staged with `scripts/m06-artifacts.mjs verify|stage`, plus a local proof server (`proof-server` 9.0.2 as documented in M06).
+  - A Lace wallet on Midnight Preview with tDUST, and an owner-built grant-enabled bundle.
+- **Network-dependent operations:** `index:register`, `index:sync`, `verify:refresh`, `evidence:snapshot`, the lifecycle verifier and the M03 auditor all read Midnight Preview and Cardano Preprod (Koios) public providers. None needs a funded wallet; each is an owner-authorized operator action.
+
+| Target | Fresh checkout, **no network** | Fresh checkout **with public network access** (no wallet, no funds) | Missing from the repository |
+| --- | --- | --- | --- |
+| **A.** 4 recorded tenders, 33 procurement audit events, their Cardano anchors and the recorded verification snapshot | **Yes.** `pnpm index:setup` imports the tracked `recorded-snapshot.v1.json` (4 tenders, 34 anchor observations, recorded verification results). The coordination journal is local-only and skipped when absent; CI and the integration tests import the same snapshot. Shown as the historical RECORDED snapshot of 2026-12-08, not as new verification. | Yes (plus optional fresh verification) | Coordination records: the M03 journal is private and ignored (operational metadata only; verification does not depend on it) |
+| **B.** M06-B3: 8 finalized Midnight actions, 4 audit events, 4 Cardano anchors, successful verification | **No.** No supported offline import exists for a LIVE tender (R2). | **Yes, as newly obtained evidence:**<br>1. `pnpm index:register --apply --expect packages/blockchain/coordinator/test-fixtures/m06b3-step3-registration-report.json --expect-sha256 <accepted SHA-256>` (full hash `23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9`; fresh Midnight collection must match the tracked accepted report);<br>2. `pnpm index:sync` (observes the 4 public Preprod anchors);<br>3. `pnpm verify:refresh` (new verification).<br>Without the local verified block cache the Midnight scan is a large provider scan, and it depends on provider availability (EX-02, Preview outage). | The historical 2026-12-10 verification results; the 4 Step 6 coordination records (journal, private) |
+| **C.** The 37 / 37 verification view | **No.** | Only as a **new** verification at the time it is run, if both providers are available and nothing changed on chain. It is not the historical 2026-12-10 22:32Z result. | The historical run `cached-13d9f7a0…` and its 37 results exist **only in the active local PostgreSQL database** (not in a tracked file or a backup; the pre-Step 7 dump predates it). It is described textually in §21.20, and its inputs are public (tracked evidence and the public Midnight and Cardano transactions). |
+
+**Release blocker RB-1.** A clean checkout cannot reproduce the five-tender demonstration, or the historical 37 / 37 verification view, without network access and new operator runs. The historical verified state of the fifth tender depends on local-only state. Consequences:
+- The PR may be prepared.
+- **No merge or competition-release readiness claim is made until RB-1 is resolved or explicitly accepted.**
+
+**Smallest safe resolutions (for the architect's decision; none implemented):**
+1. **Documentation only** (no code or evidence change). Adopt the network-dependent reconstruction above as the supported procedure. State that a reconstruction yields **newly obtained** verification, and that the historical 37 / 37 result is evidenced by this document, the tracked public evidence and the public transactions. Optionally, accept that the competition demonstration is served from the owner-operated index.
+2. **Historical public snapshot as documentation.** Capture the read-only public API responses for the M06-B3 tender, events and verification (and the audit summary) from the accepted local index. Label them "historical verification snapshot, 2026-12-10 22:32Z" under `docs/api-examples/`, in the same sanitized form as the existing captures, which are public data only.
+   - This makes the historical result inspectable from a fresh checkout without a database.
+   - It does not make the portal itself display it offline.
+   - It needs approval as a new tracked artifact.
+3. **Offline LIVE-snapshot import.** Requires a new import path that preserves LIVE classification and historical runs. That is a new feature, **not proposed for the competition MVP**.
+
+#### 21.22.5 Final local validation (Step 8A source, default freshness, no refresh)
+
+| Check | Result |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | pass (no lockfile change) |
+| `pnpm typecheck` / `pnpm lint` | pass / pass |
+| `pnpm test` | pass: shared 23, api 17, cardano 146 (LIVE, plan-pin and fee-exposure regression tests), coordinator 81 (registration-pin, registration, anchor-plan fixture), web 218 + **3 skipped**; **485 passing** |
+| `pnpm build` | pass; the existing Vite warning that some chunks exceed 500 kB remains |
+| `pnpm db:check` | pass (read-only) |
+| `pnpm test:integration` | pass: API, public index and **verification coverage 26 / 26** (two isolated `ts_test_*` schemas, dropped) |
+| `pnpm test:e2e` | **102 / 102** (including the 42-case Step 7A suite), 0 skipped |
+| Offline `audit-sources-tests.mjs` | **10 / 10** (fixture-based, no network) |
+| `git diff --check` | clean. The first run flagged one whitespace-only line in this section, which was fixed and rechecked. |
+| Production bundle advisory check | none of `undici`, `@fastify/busboy`, `ip-address`, `@effect/platform` or `effect` Schema code found in `apps/web/dist/assets` |
+
+**Skipped:** the 3 pre-existing web tests (2 genuine-proving integration tests needing the proof server; 1 live Preview read).
+
+**Not executed:** the cache-dependent `audit-source-tests.mjs` sections, and every network-dependent operation (`verify:refresh`, `index:sync`, registration, lifecycle and auditor scans), none of which was authorized.
+
+**Accessibility:** role- and name-based Playwright assertions only; no accessibility certification is claimed.
+
+#### 21.22.6 Preservation and screenshots
+
+**Preservation (after validation and before staging):**
+- **Index:** 295 rows byte-identical to the Step 8A baseline; table fingerprints identical; cursor 478318; 4 verification runs (including the UNAVAILABLE run), 37 coordination records, 0 worker locks; 0 leftover `ts_test_*` schemas.
+- **Journal and wallet:** 37 journal records and the 252-file wallet directory (including the 4 vault files) unchanged.
+- **Evidence and artifacts:** 18 / 18 evidence files; the reviewed plan, registration report, both restore-tested backups and both auditor reports unchanged; the 2,147-file block cache unchanged by content hash.
+- **Runtime:** no transaction, signing, wallet access, verification run, coordination attempt or lock; no server or operator left running.
+
+**Screenshots:** the Step 7A inventory (§21.21.8) is unchanged:
+- 6 real-index images;
+- 5 images labelled `FIXTURE` (simulated states, not observed network conditions);
+- all in the ignored `tmp/m06/screenshots/`, mode 0600, not committed.
+
+#### 21.22.7 Step 8A status, remaining limitations and proposed Steps 8B and 8C
+
+**Step 8A status.** This section is committed in the second Step 8A commit, before the push. The commit hashes, the feature-branch and PR CI runs and the PR number therefore appear in the PR and in the Step 8A completion report, not here.
+
+**Remaining limitations (all retained):**
+- EX-01, EX-02.
+- The unexplained Preview HTTP 403 and the Preview transport outage (not known to be resolved).
+- The Midnight (tDUST) fee discrepancy; the unexecuted cache-dependent tests.
+- The 3 skipped frontend tests (2 proving integration, 1 live Preview read); the existing build-size warning.
+- The single Cardano provider and address-history discovery boundaries; the verified-cache validation boundary; the local durable-journal trust assumption.
+- The Step 6 external stop-guard limitation.
+- The STALE transition of the local index after 2026-12-11 22:32Z (R3); the 26 tooling advisories (R4).
+- Role- and name-based accessibility checks only; **no accessibility certification**.
+- Release blocker RB-1.
+
+**Proposed Step 8B (merge into develop; separate approval):**
+1. Confirm that RB-1 is resolved or explicitly accepted by the architect and owner.
+2. Re-confirm the PR head equals the reviewed head, the PR CI is green on it and the branch has no new commits.
+3. Confirm `develop` has not moved (or rerun CI after updating the PR through a normal merge of `develop`, without a rebase).
+4. Merge through the GitHub PR with a **merge commit** (no squash, no rebase, no force-push, no auto-merge).
+5. Confirm develop CI succeeds on the merge commit; then fast-forward local `develop` only.
+6. Record the merge hash and CI run in STATUS and HANDOFF (a separately authorized documentation change).
+
+**Proposed Step 8C (competition release into main; separate approval):**
+1. After develop CI is green, open a PR from `develop` into `main`.
+2. Review that its diff equals the accepted M06 content; require CI on the PR head; merge with a merge commit after owner approval.
+3. Optionally create an annotated release tag on the `main` merge commit (owner approval).
+4. Prepare the competition submission from tracked public material only:
+   - the public evidence references (contract addresses, Midnight Preview and Cardano Preprod transaction IDs, M06_EVIDENCE §19–§22);
+   - the RB-1 resolution;
+   - the stated MVP limits: test networks only; no mainnet, payment or security certification; Midnight authoritative; Cardano anchors digests; no trustless bridge; EX-01 and EX-02.
+5. No deployment, paid resource or new transaction is part of 8C unless separately authorized.
