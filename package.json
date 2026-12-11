@@ -48,7 +48,7 @@
     "index:sync": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/sync.mjs",
     "verify:refresh": "pnpm build:packages && node --env-file-if-exists=.env packages/blockchain/coordinator/scripts/verify.mjs",
     "pretest:integration": "pnpm build",
-    "test:integration": "node --env-file-if-exists=.env tests/integration/api.mjs && node --env-file-if-exists=.env tests/integration/public-index.mjs"
+    "test:integration": "node --env-file-if-exists=.env tests/integration/api.mjs && node --env-file-if-exists=.env tests/integration/public-index.mjs && node --env-file-if-exists=.env tests/integration/verification-coverage.mjs"
   },
   "type": "module"
 }

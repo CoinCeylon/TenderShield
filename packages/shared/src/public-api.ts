@@ -165,7 +165,18 @@ export const eventVerificationSchema = z.strictObject({
   expectedDigest: hex64Schema,
   anchors: z.array(cardanoAnchorEvidenceSchema).max(8),
   requiredDepth: z.number().int().positive(),
+  /**
+   * When `covered` is true: the completed run that produced this verdict (kind, completion time). When false:
+   * the tender's index observation (when the event was read into the index), never a verification time.
+   */
   observation: observationSchema,
+  /**
+   * True only when the latest completed verification run holds a result for this specific event. False when
+   * no completed run exists or that run has no result for the event (for example, the event was indexed after
+   * it); the verdict is then a placeholder (UNAVAILABLE) and must be shown as "not yet verified", not as a
+   * failed check. Optional for compatibility with responses captured before the field existed (2026-12-11).
+   */
+  covered: z.boolean().optional(),
 })
 export type EventVerification = z.infer<typeof eventVerificationSchema>
 

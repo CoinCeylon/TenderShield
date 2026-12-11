@@ -143,6 +143,9 @@ table.data td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertic
 table.data tr:last-child td { border-bottom: 0; }
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data tr.highlight td { background: #f0fdfa; }
+/* Status badges inside table cells wrap instead of widening the page: long historical labels such as
+   "Last run (stale): Pending anchor" must stay fully readable at 320 px (M06-C Step 7A, F1). */
+table.data td .badge { white-space: normal; max-width: 100%; }
 .cell-title { font-weight: 600; color: var(--ink); }
 .cell-sub { font-size: 0.78rem; color: var(--muted); }
 

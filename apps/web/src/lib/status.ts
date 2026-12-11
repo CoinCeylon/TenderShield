@@ -37,6 +37,26 @@ export function verdictDisplay(verdict: VerificationVerdict, freshness: SourceFr
   return { view: historical, prefix: freshness === 'STALE' ? 'Last run (stale)' : 'Last completed run' }
 }
 
+/** Shown for an event the last completed run has no result for. Neutral: it is not a failed check. */
+export const notYetVerifiedView: StatusView = { label: 'Not yet verified', tone: 'neutral', description: 'The last completed verification run has no result for this event (for example, it was indexed after that run). This is not a failed verification.' }
+
+export type CoverageKind = 'no-events' | 'not-verified' | 'partial' | 'complete'
+export interface CoverageSummary { kind: CoverageKind; events: number; covered: number; uncovered: number; text: string }
+/**
+ * Coverage of a tender's indexed audit events by the last completed run. `counts` are that run's verdicts for
+ * the tender's events (one result per covered event), so their sum is the number of covered events. Every
+ * verdict counts as coverage, including unsuccessful ones: a MISMATCH is a result, not missing coverage.
+ */
+export function coverageSummary(counts: Partial<Record<VerificationVerdict, number>>, events: number): CoverageSummary {
+  const covered = Math.min(events, Object.values(counts).reduce<number>((a, n) => a + (n ?? 0), 0))
+  const uncovered = events - covered
+  const plural = (n: number) => `${n} event${n === 1 ? '' : 's'}`
+  if (events === 0) return { kind: 'no-events', events, covered: 0, uncovered: 0, text: 'No audit events' }
+  if (covered === 0) return { kind: 'not-verified', events, covered, uncovered, text: 'Not yet verified' }
+  if (uncovered > 0) return { kind: 'partial', events, covered, uncovered, text: `${covered} of ${plural(events)} covered by the last completed run` }
+  return { kind: 'complete', events, covered, uncovered, text: `${plural(events)} covered by the last completed run` }
+}
+
 export const providerView: Record<'AVAILABLE' | 'UNAVAILABLE' | 'UNKNOWN', StatusView> = {
   AVAILABLE: { label: 'Available', tone: 'positive', description: 'The last attempt reached the provider.' },
   UNAVAILABLE: { label: 'Provider unavailable', tone: 'critical', description: 'The last attempt did not get a usable answer. Providers rarely say why; an HTTP 403 is not assumed to be rate limiting.' },
