@@ -158,9 +158,16 @@ test.describe('Buyer portal', () => {
   test('public tender view with disabled, explained write controls and no winner override', async ({ page }) => {
     await mockApi(page)
     await page.goto(`/buyer/tenders/${PRIMARY}`)
-    await expect(page.getByRole('heading', { name: 'Buyer actions' })).toBeVisible()
-    for (const name of ['Publish (open)', 'Evaluate', 'Acknowledge award']) await expect(page.getByRole('button', { name })).toBeDisabled()
-    await expect(page.getByText(/terminal/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Publication verification' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Verify on Midnight Preview' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'Buyer operations' })).toBeVisible()
+    for (const op of ['publish', 'evaluate', 'award']) {
+      const card = page.locator(`[data-operation="${op}"]`)
+      await expect(card.getByRole('button', { name: 'Prepare and prove locally' })).toBeDisabled()
+      await expect(card.getByRole('button', { name: 'Balance and submit with wallet' })).toBeDisabled()
+    }
+    await expect(page.getByText('Run publication verification first: every operation depends on it.')).toBeVisible()
+    await expect(page.getByText(/\(terminal\) in the public index/)).toBeVisible()
     await expect(page.getByRole('button', { name: /override/i })).toHaveCount(0)
   })
 
@@ -188,8 +195,8 @@ test.describe('Buyer portal', () => {
     await expect(page.getByText('2000000050 cents')).toBeVisible()
     await page.getByRole('button', { name: 'Validate and save local draft' }).click()
     await expect(page.getByText('Local draft saved.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Deploy draft contract' })).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Publish tender' })).toBeDisabled()
+    // Deployment preparation sits behind the encrypted vault; nothing is deployed or submitted.
+    await expect(page.getByRole('heading', { name: 'Create your private vault' })).toBeVisible()
     expect(sent).toEqual([])
     expect(requests.every(r => !r.includes('20000') && !r.includes('synthetic'))).toBe(true)
     await page.goto('/buyer')
@@ -202,7 +209,15 @@ test.describe('Buyer portal', () => {
 test.describe('Supplier portal and encrypted vault', () => {
   test.slow()
   test('vault lifecycle: create, prepare bid, lock, wrong passphrase, unlock, reveal preparation, backup and restore', async ({ page, browser }) => {
-    const requests = await mockApi(page)
+    // The vault-generated supplier identity is enrolled into the primary fixture's registry
+    // (in place of the recorded identity) once it exists.
+    let enrolled: string | null = null
+    const requests = await mockApi(page, { tender: c => {
+      if (c !== PRIMARY) return err(404, 'NOT_FOUND')
+      const d = fixtures.primary()
+      if (!enrolled) return ok(d)
+      return ok({ ...d, registry: (d.registry as { identity: string }[]).map(r => r.identity === PRIMARY_REGISTRY_IDENTITY ? { ...r, identity: enrolled! } : r) })
+    } })
     const bodies: string[] = []
     page.on('request', r => { bodies.push(r.url() + (r.postData() ?? '')) })
     await page.goto('/supplier')
@@ -214,21 +229,27 @@ test.describe('Supplier portal and encrypted vault', () => {
     await page.getByRole('button', { name: 'Create vault' }).click()
     await expect(page.getByText('Unlocked (key in memory)')).toBeVisible({ timeout: 20000 })
 
+    await page.getByRole('button', { name: 'Generate and store supplier identity' }).click()
+    const identity = (await page.locator('section[aria-labelledby="supplier-identity-h"] .hash').first().getAttribute('data-full'))!
+    expect(identity).toMatch(/^[0-9a-f]{64}$/)
     await page.getByLabel('Tender', { exact: true }).selectOption(PRIMARY)
     await expect(page.getByText('Practice only.')).toBeVisible()
-    await page.getByLabel('Your supplier identity').fill('f'.repeat(64))
-    await page.getByRole('button', { name: 'Generate new secret' }).click()
+    await page.getByLabel('Your supplier identity').selectOption(identity)
     await page.getByLabel(/Bid amount/).fill('15,500,000.25')
     await page.getByLabel(/Experience claim/).fill('11')
     await page.getByLabel(/Warranty promise/).fill('3')
     await page.getByRole('button', { name: 'Encrypt and save to vault' }).click()
     await expect(page.getByText(/not in the tender's approved registry/)).toBeVisible()
-    await page.getByLabel('Your supplier identity').fill(PRIMARY_REGISTRY_IDENTITY)
+    enrolled = identity
+    await page.getByLabel('Tender', { exact: true }).selectOption('')
+    await page.getByLabel('Tender', { exact: true }).selectOption(PRIMARY)
+    await expect(page.getByLabel('Your supplier identity').locator('option', { hasText: '(in registry)' })).toHaveCount(1)
     await page.getByRole('button', { name: 'Encrypt and save to vault' }).click()
     await expect(page.getByText('Above your approved ceiling of 10 years.')).toBeVisible()
     await page.getByLabel(/Experience claim/).fill('4')
     await page.getByRole('button', { name: 'Encrypt and save to vault' }).click()
-    await expect(page.getByText(/no blockchain commitment exists/)).toBeVisible()
+    await expect(page.getByText(/no blockchain commitment exists/)).toBeVisible({ timeout: 20000 })
+    await expect(page.getByText(/v2 commitment computed in this browser/)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Submit commitment' })).toBeDisabled()
     await expect(page.getByRole('table', { name: 'Prepared bids in the vault' }).locator('tbody tr')).toHaveCount(1)
 
@@ -274,7 +295,8 @@ test.describe('Supplier portal and encrypted vault', () => {
     await expect(fresh.getByRole('alert').filter({ hasText: 'incorrect' })).toBeVisible({ timeout: 20000 })
     await fresh.getByLabel('Backup passphrase').fill(PASS)
     await fresh.getByRole('button', { name: 'Restore backup' }).click()
-    await expect(fresh.getByText('Restored 1 bid')).toBeVisible({ timeout: 20000 })
+    // The backup holds the prepared bid and the supplier identity record.
+    await expect(fresh.getByText(/Restored 2 vault records/)).toBeVisible({ timeout: 20000 })
     await expect(fresh.getByRole('table', { name: 'Prepared bids in the vault' }).locator('tbody tr')).toHaveCount(1)
     await context.close()
   })
@@ -306,14 +328,57 @@ test.describe('Recorded demonstration and wallet', () => {
     })
     await page.reload()
     await expect(page.locator('.badge', { hasText: 'Wallet disconnected' })).toBeVisible()
-    await page.getByRole('button', { name: 'Connect (read-only)' }).click()
-    await expect(page.locator('.badge', { hasText: 'Wrong network' })).toBeVisible()
+    await page.getByRole('button', { name: 'Connect on Preview' }).click()
+    await expect(page.getByRole('alert')).toContainText('switch it to Midnight Preview')
+    await expect(page.locator('.badge', { hasText: 'Wallet disconnected' })).toBeVisible()
   })
+
+  test('wallet on Preview: ready to prepare, submission still not authorized, wallet is not identity', async ({ page }) => {
+    await page.addInitScript(() => {
+      const config = { networkId: 'preview', indexerUri: 'https://indexer.preview.midnight.network/api/v4/graphql', indexerWsUri: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws', substrateNodeUri: 'https://rpc.preview.midnight.network', proverServerUri: 'http://localhost:6300' }
+      const api = { getConnectionStatus: async () => ({ status: 'connected', networkId: 'preview' }), getConfiguration: async () => config, getProvingProvider: async () => ({}),
+        balanceUnsealedTransaction: async () => { throw new Error('must not be called') }, submitTransaction: async () => { throw new Error('must not be called') }, getDustBalance: async () => ({ balance: 0n, cap: 0n }),
+        getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr_preview1' + 'q'.repeat(58) }) }
+      ;(window as unknown as { midnight: unknown }).midnight = { test: { name: 'Test double', rdns: 'test.double', icon: '', apiVersion: '4.1.0', connect: async () => api } }
+    })
+    await page.goto('/wallet')
+    await page.getByRole('button', { name: 'Connect on Preview' }).click()
+    await expect(page.locator('.badge', { hasText: 'Connected on Preview' })).toBeVisible()
+    await expect(page.getByText('All used methods present (7)')).toBeVisible()
+    await expect(page.getByText(/Public submission is not authorized here/).first()).toBeVisible()
+    await expect(page.getByText(/does not identify you as a buyer or supplier/)).toBeVisible()
+    await page.getByRole('button', { name: 'Forget connection' }).click()
+    await expect(page.locator('.badge', { hasText: 'Wallet disconnected' })).toBeVisible()
+  })
+})
+
+test('live demonstration: submission disabled by default, synthetic scenario only, no wallet call', async ({ page }) => {
+  await mockApi(page)
+  await page.addInitScript(() => {
+    const fail = async () => { throw new Error('must not be called') }
+    const api = { getConnectionStatus: async () => ({ status: 'connected', networkId: 'preview' }), getConfiguration: async () => ({ networkId: 'preview', indexerUri: 'https://indexer.preview.midnight.network/api/v4/graphql', indexerWsUri: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws', substrateNodeUri: 'https://rpc.preview.midnight.network' }),
+      getProvingProvider: async () => ({}), balanceUnsealedTransaction: fail, submitTransaction: fail, getDustBalance: async () => ({ balance: 0n, cap: 0n }), getUnshieldedAddress: async () => ({ unshieldedAddress: 'mn_addr_preview1' + 'q'.repeat(58) }) }
+    ;(window as unknown as { midnight: unknown }).midnight = { test: { name: 'Test double', rdns: 'test.double', icon: '', apiVersion: '4.1.0', connect: async () => api } }
+  })
+  await page.goto('/demonstration')
+  await expect(page.getByRole('heading', { name: 'Live demonstration' })).toBeVisible()
+  await expect(page.getByText('Submission is disabled in this build.')).toBeVisible()
+  await page.getByLabel('Passphrase', { exact: true }).fill('synthetic passphrase 1')
+  await page.getByLabel('Confirm passphrase').fill('synthetic passphrase 1')
+  await page.getByRole('button', { name: 'Create vault' }).click()
+  await page.getByRole('button', { name: 'Create synthetic scenario' }).click()
+  await expect(page.locator('.badge', { hasText: /^m06b-demo-/ })).toBeVisible()
+  await expect(page.locator('.badge', { hasText: 'Disabled in this build' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Approve demonstration grant' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Balance with wallet and review' })).toHaveCount(0)
+  await expect(page.getByRole('list', { name: 'Why submission is blocked' })).toContainText('disabled in this build')
+  await expect(page.locator('tr[data-step="deploy"]')).toContainText('Not started')
+  await expect(page.locator('tr[data-step="cancel"]')).toHaveCount(0)
 })
 
 test('responsive layout: no horizontal overflow and a working mobile menu', async ({ page }) => {
   await mockApi(page)
-  for (const path of ['/', '/auditor', '/auditor/tenders', `/auditor/tenders/${PRIMARY}`, '/buyer', '/buyer/drafts/new', '/supplier', '/supplier/vault', '/demo', '/wallet']) {
+  for (const path of ['/', '/auditor', '/auditor/tenders', `/auditor/tenders/${PRIMARY}`, '/buyer', '/buyer/drafts/new', '/supplier', '/supplier/vault', '/demo', '/demonstration', '/wallet']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     expect(await noHorizontalOverflow(page), path).toBe(true)

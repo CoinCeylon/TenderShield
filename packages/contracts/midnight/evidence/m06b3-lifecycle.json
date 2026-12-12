@@ -1,0 +1,31 @@
+{
+  "schema": "tendershield.m06-lifecycle-claims.v1",
+  "description": "Public claims for the M06-B3 synthetic demonstration lifecycle on Midnight Preview (accepted 2026-12-10). Public chain data only; synthetic scenario; no secrets.",
+  "network": "preview",
+  "scenario": "m06b-demo-20261210-376cf0",
+  "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+  "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+  "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+  "winningAmountCents": "1650000000",
+  "proofBearingCount": 6,
+  "rules": {
+    "budgetCents": "2000000000",
+    "minExperience": "3",
+    "minWarranty": "2",
+    "submissionEnd": "2026-12-10T07:36:55.000Z",
+    "revealEnd": "2026-12-10T07:56:55.000Z",
+    "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+    "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd"
+  },
+  "steps": [
+    { "operation": "deploy", "height": 476774, "transaction": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73", "kind": "ContractDeploy", "entryPoint": null, "phaseAfter": 0 },
+    { "operation": "revoke", "height": 476813, "transaction": "3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d", "kind": "ContractUpdate", "entryPoint": null, "phaseAfter": 0 },
+    { "operation": "publish", "height": 476867, "transaction": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d", "kind": "ContractCall", "entryPoint": "publish", "phaseAfter": 1 },
+    { "operation": "submit", "height": 476913, "transaction": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5", "kind": "ContractCall", "entryPoint": "submit", "phaseAfter": 1 },
+    { "operation": "advance", "height": 478048, "transaction": "e7685159d99db1e87f31bed894b2bd0ba0f09d50b6c4a3742517357c81a6902d", "kind": "ContractCall", "entryPoint": "advance", "phaseAfter": 2 },
+    { "operation": "reveal", "height": 478084, "transaction": "d3c7c821677cac667e9a4449c61d8ce6eba22921d986882aa443dce11d3ff0d7", "kind": "ContractCall", "entryPoint": "reveal", "phaseAfter": 2 },
+    { "operation": "evaluate", "height": 478276, "transaction": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7", "kind": "ContractCall", "entryPoint": "evaluate", "phaseAfter": 3 },
+    { "operation": "award", "height": 478318, "transaction": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc", "kind": "ContractCall", "entryPoint": "award", "phaseAfter": 4 }
+  ],
+  "fees": { "declaredSpeck": "16534608455667138", "ledgerSpeck": "11308928959709069", "uiReportedTDust": "16.530" }
+}

@@ -37,12 +37,12 @@ code, .mono { font-family: var(--mono); font-size: 0.85em; }
 .skip-link { position: absolute; left: 12px; top: -100px; background: var(--white); color: var(--ink); padding: 10px 14px; z-index: 50; border-radius: var(--radius); }
 .skip-link:focus { top: 10px; }
 .topbar { background: var(--navy); color: #e2e8f0; position: sticky; top: 0; z-index: 20; }
-.topbar-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; min-height: 60px; display: flex; align-items: center; gap: 24px; }
+.topbar-inner { max-width: 1280px; margin: 0 auto; padding: 6px 24px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--white); text-decoration: none; font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; white-space: nowrap; }
 .brand:hover { color: var(--white); }
 .brand small { display: block; font-weight: 500; font-size: 0.7rem; color: #94a3b8; letter-spacing: 0.02em; }
-.mainnav { display: flex; gap: 4px; flex: 1; }
-.mainnav a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; font-weight: 550; padding: 8px 12px; border-radius: var(--radius); }
+.mainnav { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 360px; min-width: 0; }
+.mainnav a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; font-weight: 550; padding: 8px 12px; border-radius: var(--radius); white-space: nowrap; }
 .mainnav a:hover { color: var(--white); background: var(--navy-2); }
 .mainnav a.active { color: var(--white); background: var(--navy-2); box-shadow: inset 0 -2px 0 var(--teal); }
 .topbar-status { display: flex; gap: 8px; align-items: center; }
@@ -143,6 +143,9 @@ table.data td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertic
 table.data tr:last-child td { border-bottom: 0; }
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data tr.highlight td { background: #f0fdfa; }
+/* Status badges inside table cells wrap instead of widening the page: long historical labels such as
+   "Last run (stale): Pending anchor" must stay fully readable at 320 px (M06-C Step 7A, F1). */
+table.data td .badge { white-space: normal; max-width: 100%; }
 .cell-title { font-weight: 600; color: var(--ink); }
 .cell-sub { font-size: 0.78rem; color: var(--muted); }
 

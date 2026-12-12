@@ -1,0 +1,393 @@
+{
+  "schema": "TenderShield.public-index-snapshot.v1",
+  "recordedAt": "2026-12-10T13:55:49.581Z",
+  "sourceMode": "fresh",
+  "midnight": {
+    "network": "midnight-preview",
+    "finalizedHeight": 481641
+  },
+  "cardano": {
+    "network": "preprod",
+    "magic": "1",
+    "anchoringAddress": "addr_test1qqzlthf4lw3vj8ayp7ve5u4vz7njpe58gh4k4cvynv4jgp5akax8r3dsrad265ccxy6242u0u0fhukvk8ucs7z0vauqq7n0fjp",
+    "tipHeight": 0
+  },
+  "tenders": [
+    {
+      "scenario": "m06b3",
+      "label": "M06-B3 live synthetic demonstration (2026-12-10)",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "deployTx": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+      "deployHeight": 476774,
+      "tenderId": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+      "rulesDigest": "eee6f25a3c0dc9f47fc2af009a9bec1c301c3acccba032c23192fc2b87843615",
+      "rules": {
+        "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+        "budgetCents": "2000000000",
+        "submissionEnd": "1796888215",
+        "revealEnd": "1796889415",
+        "minExperience": "3",
+        "minWarranty": "2"
+      },
+      "registryCount": 1,
+      "registry": [
+        {
+          "identity": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "organization": "54532d44454d4f2d535550504c4945522d410000000000000000000000000000",
+          "experienceCeiling": "10",
+          "warrantyCeiling": "5",
+          "attestation": "73796e7468657469632d64656d6f2d6174746573746174696f6e2d6100000000"
+        }
+      ],
+      "phase": 4,
+      "nextIndex": 1,
+      "slots": [
+        {
+          "index": 0,
+          "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+          "revealed": true,
+          "amountCents": "1650000000"
+        }
+      ],
+      "outcome": {
+        "present": true,
+        "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+        "index": 0,
+        "amountCents": "1650000000"
+      },
+      "latestActionTx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+      "latestActionHeight": 478318,
+      "actions": [
+        {
+          "tx": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 476774,
+          "blockHash": "e396909d7fcab9105398b69806aca1530cf36e71c8b17757625ae854f32e6371",
+          "kind": "ContractDeploy",
+          "entryPoint": null,
+          "operation": "ContractDeploy",
+          "sequence": 0,
+          "stateSha256": "6ced6b070ff8eb9219168072fec59febd2b9456c5d251a127de036b5355ac432",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 476813,
+          "blockHash": "82dbf808a22b6ded4752164308ae85d246af0d5bcd8dc366937425a45616465d",
+          "kind": "ContractUpdate",
+          "entryPoint": null,
+          "operation": "ContractUpdate",
+          "sequence": 1,
+          "stateSha256": "3930893c2f350ff70ecdfbd81dea35203cae5bc2deac5bb30dcaf68ec12d9bcd",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 476867,
+          "blockHash": "3282bc47a4e44751aa4380ae447cb7802a2c8dfb165fce0536a8cbd7521436cb",
+          "kind": "ContractCall",
+          "entryPoint": "publish",
+          "operation": "publish",
+          "sequence": 2,
+          "stateSha256": "c9203965c4307959600925066b38217b5ee932f056bb461194bcf436c8272f95",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+          "actionPosition": 0,
+          "txPosition": 4,
+          "blockHeight": 476913,
+          "blockHash": "73eac88836ae2765c256c08c48d2739a00a76a517015c9ab1896767e924920b6",
+          "kind": "ContractCall",
+          "entryPoint": "submit",
+          "operation": "submit",
+          "sequence": 3,
+          "stateSha256": "66e4cc9893d0b0935128dca39a4ae23547fb7fefffd7d7d67073fe40581450fc",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "e7685159d99db1e87f31bed894b2bd0ba0f09d50b6c4a3742517357c81a6902d",
+          "actionPosition": 0,
+          "txPosition": 1,
+          "blockHeight": 478048,
+          "blockHash": "b2082c33aef07a640c6c632b1ff1458cbfed6c6808a3ac489f927d558846a631",
+          "kind": "ContractCall",
+          "entryPoint": "advance",
+          "operation": "advance",
+          "sequence": 4,
+          "stateSha256": "34e9ca6a9aade38ced0b601a7be8595bb0bbb0f8dd77a9bc25abfa9dc18c3343",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "d3c7c821677cac667e9a4449c61d8ce6eba22921d986882aa443dce11d3ff0d7",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 478084,
+          "blockHash": "c0569b06dc5fc505f399d8c5d4e13dee943c98ae919e05c4422e20f538920356",
+          "kind": "ContractCall",
+          "entryPoint": "reveal",
+          "operation": "reveal",
+          "sequence": 5,
+          "stateSha256": "031fbd2bf517f4f18ef6c951485d9fdc7bce39f95af021a3de8929811ef9ecdd",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+          "actionPosition": 0,
+          "txPosition": 0,
+          "blockHeight": 478276,
+          "blockHash": "76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b",
+          "kind": "ContractCall",
+          "entryPoint": "evaluate",
+          "operation": "evaluate",
+          "sequence": 6,
+          "stateSha256": "5911ed75944090212d40447387627a5a230fb18b8424c1d55524f4dcd87f1708",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        },
+        {
+          "tx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+          "actionPosition": 0,
+          "txPosition": 2,
+          "blockHeight": 478318,
+          "blockHash": "55551bbe78fbd20528ad6119cb108a22593caa5ebe4feb6774a3b1f976a6e7d5",
+          "kind": "ContractCall",
+          "entryPoint": "award",
+          "operation": "award",
+          "sequence": 7,
+          "stateSha256": "319c46fe9b8771e3b83b5a899545357df569fbac405190f3385d4124fd528a56",
+          "status": "SUCCESS",
+          "rawVerified": true,
+          "stateBound": true
+        }
+      ],
+      "events": [
+        {
+          "event": "TENDER_CREATED",
+          "network": "midnight-preview",
+          "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+          "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+          "rules": {
+            "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+            "budgetCents": "2000000000",
+            "submissionEnd": "1796888215",
+            "revealEnd": "1796889415",
+            "minExperience": "3",
+            "minWarranty": "2"
+          },
+          "registry": [
+            {
+              "identity": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "organization": "54532d44454d4f2d535550504c4945522d410000000000000000000000000000",
+              "experienceCeiling": "10",
+              "warrantyCeiling": "5",
+              "attestation": "73796e7468657469632d64656d6f2d6174746573746174696f6e2d6100000000"
+            }
+          ],
+          "source": {
+            "operation": "publish",
+            "tx": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+            "blockHeight": "476867",
+            "blockHash": "3282bc47a4e44751aa4380ae447cb7802a2c8dfb165fce0536a8cbd7521436cb"
+          },
+          "deployment": {
+            "tx": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+            "blockHeight": "476774",
+            "blockHash": "e396909d7fcab9105398b69806aca1530cf36e71c8b17757625ae854f32e6371"
+          },
+          "revocation": {
+            "tx": "3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d",
+            "blockHeight": "476813",
+            "blockHash": "82dbf808a22b6ded4752164308ae85d246af0d5bcd8dc366937425a45616465d",
+            "committee": "0",
+            "threshold": "1",
+            "counter": "1"
+          },
+          "operations": [
+            {
+              "name": "cancel",
+              "verifierKeySha256": "55e67144cf0e4fd1c8bde24d033082bd52ca40ae338665685d0127bf736bc7b6"
+            },
+            {
+              "name": "submit",
+              "verifierKeySha256": "485b502ff24f77d9f53b8acbfbc6a647c4fb549ff7db2bbcad131843abef5fc2"
+            },
+            {
+              "name": "advance",
+              "verifierKeySha256": "ba39d86a8197d3fa22393220e4810b5b9f181e4242e96ab4b5b2dfd075fc1b76"
+            },
+            {
+              "name": "award",
+              "verifierKeySha256": "3f927dbd2bf554acad0355cbe3c28acd2ecd679628c15598bed5c2d2bdac5b22"
+            },
+            {
+              "name": "reveal",
+              "verifierKeySha256": "919404dac28253c0b4dd8ef622e2c38c528af7ec59353e90328a44c9fc780d05"
+            },
+            {
+              "name": "evaluate",
+              "verifierKeySha256": "761afddbdfe8050b850512f864117c7986407a49250034a0001b834522230779"
+            },
+            {
+              "name": "publish",
+              "verifierKeySha256": "c9761472bb18ca27a1adc6085de6c780f18b521458cffec82e92b75a1c19ff84"
+            },
+            {
+              "name": "noAward",
+              "verifierKeySha256": "bd97ec9788ef1d888f44a03ec11bbc97032ec5440443fc4a64da21c9ba421fe9"
+            }
+          ]
+        },
+        {
+          "event": "BID_COMMITTED",
+          "network": "midnight-preview",
+          "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+          "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+          "rules": {
+            "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+            "budgetCents": "2000000000",
+            "submissionEnd": "1796888215",
+            "revealEnd": "1796889415",
+            "minExperience": "3",
+            "minWarranty": "2"
+          },
+          "registry": [
+            {
+              "identity": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "organization": "54532d44454d4f2d535550504c4945522d410000000000000000000000000000",
+              "experienceCeiling": "10",
+              "warrantyCeiling": "5",
+              "attestation": "73796e7468657469632d64656d6f2d6174746573746174696f6e2d6100000000"
+            }
+          ],
+          "source": {
+            "operation": "submit",
+            "tx": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+            "blockHeight": "476913",
+            "blockHash": "73eac88836ae2765c256c08c48d2739a00a76a517015c9ab1896767e924920b6"
+          },
+          "bid": {
+            "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+            "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+            "index": "0",
+            "nextIndex": "1"
+          }
+        },
+        {
+          "event": "TENDER_CLOSED",
+          "network": "midnight-preview",
+          "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+          "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+          "rules": {
+            "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+            "budgetCents": "2000000000",
+            "submissionEnd": "1796888215",
+            "revealEnd": "1796889415",
+            "minExperience": "3",
+            "minWarranty": "2"
+          },
+          "registry": [
+            {
+              "identity": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "organization": "54532d44454d4f2d535550504c4945522d410000000000000000000000000000",
+              "experienceCeiling": "10",
+              "warrantyCeiling": "5",
+              "attestation": "73796e7468657469632d64656d6f2d6174746573746174696f6e2d6100000000"
+            }
+          ],
+          "source": {
+            "operation": "evaluate",
+            "tx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+            "blockHeight": "478276",
+            "blockHash": "76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b"
+          },
+          "slots": [
+            {
+              "index": "0",
+              "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+              "revealed": "true",
+              "amountCents": "1650000000"
+            }
+          ],
+          "outcome": {
+            "present": "true",
+            "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+            "index": "0",
+            "amountCents": "1650000000"
+          }
+        },
+        {
+          "event": "TENDER_AWARDED",
+          "network": "midnight-preview",
+          "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+          "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+          "rules": {
+            "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+            "budgetCents": "2000000000",
+            "submissionEnd": "1796888215",
+            "revealEnd": "1796889415",
+            "minExperience": "3",
+            "minWarranty": "2"
+          },
+          "registry": [
+            {
+              "identity": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "organization": "54532d44454d4f2d535550504c4945522d410000000000000000000000000000",
+              "experienceCeiling": "10",
+              "warrantyCeiling": "5",
+              "attestation": "73796e7468657469632d64656d6f2d6174746573746174696f6e2d6100000000"
+            }
+          ],
+          "source": {
+            "operation": "award",
+            "tx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+            "blockHeight": "478318",
+            "blockHash": "55551bbe78fbd20528ad6119cb108a22593caa5ebe4feb6774a3b1f976a6e7d5"
+          },
+          "slots": [
+            {
+              "index": "0",
+              "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+              "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+              "revealed": "true",
+              "amountCents": "1650000000"
+            }
+          ],
+          "outcome": {
+            "present": "true",
+            "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+            "index": "0",
+            "amountCents": "1650000000"
+          },
+          "evaluation": {
+            "tx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+            "blockHeight": "478276",
+            "blockHash": "76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b"
+          }
+        }
+      ]
+    }
+  ],
+  "anchors": [],
+  "verification": null
+}

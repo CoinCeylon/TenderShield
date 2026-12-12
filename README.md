@@ -55,6 +55,19 @@ The default database bind is `127.0.0.1:5432`. To change it, update `POSTGRES_PO
 
 Shared and database packages export compiled ESM and declarations. Changes to their source require `pnpm build:packages` (then restart the API if needed); application source itself is watched. No implicit deployment or database reset is performed.
 
+## Reproducing the demonstration
+
+[docs/DEMONSTRATION_REPRODUCTION.md](docs/DEMONSTRATION_REPRODUCTION.md) rebuilds the public demonstration index from a clean checkout **without any wallet**.
+- **Offline:** the four recorded scenarios (Part 1).
+- **With read-only access to public providers:** the real testnet M06-B3 tender and a newly obtained dual-chain verification (Part 2).
+
+The historical result of the accepted index (37 / 37 VERIFIED at the run completed 2026-12-10 22:32:47Z) is preserved as sanitized public evidence in [docs/evidence/m06b3/](docs/evidence/m06b3/README.md). It is historical evidence, not new verification.
+
+TenderShield is a competition MVP on test networks only:
+- Midnight is authoritative.
+- Cardano anchors audit-evidence digests.
+- Cardano does not verify Midnight proofs.
+
 ## Verification
 
 ```sh

@@ -1,0 +1,97 @@
+{
+  "request": "GET /api/audit/summary",
+  "status": 200,
+  "capturedAt": "2026-12-11T15:53:41.703Z",
+  "note": "index-wide summary: counts and verdicts of the latest completed run. Historical: the verification results are those of completed run cached-13d9f7a0-278c-4a11-b764-9ffafa7bf540 (completed 2026-12-10T22:32:47.639Z). `freshness` is the API state at capture time, not a new verification.",
+  "source": "local PostgreSQL public index (non-authoritative) of the accepted M06-C Step 7 state (295 rows), read through the read-only public API",
+  "response": {
+    "ok": true,
+    "data": {
+      "tenders": {
+        "total": 5,
+        "byEvidenceClass": {
+          "RECORDED_DEMONSTRATION": 4,
+          "LIVE": 1
+        },
+        "byPhase": {
+          "DRAFT": 0,
+          "OPEN": 0,
+          "REVEAL": 0,
+          "EVALUATED": 0,
+          "AWARDED": 3,
+          "NO_AWARD": 2,
+          "CANCELLED": 0
+        }
+      },
+      "events": {
+        "total": 37,
+        "byType": {
+          "TENDER_CREATED": 5,
+          "BID_COMMITTED": 22,
+          "TENDER_CLOSED": 5,
+          "TENDER_AWARDED": 3,
+          "TENDER_NO_AWARD": 2
+        }
+      },
+      "verification": {
+        "counts": {
+          "VERIFIED": 37,
+          "PENDING_ANCHOR": 0,
+          "MISMATCH": 0,
+          "UNAVAILABLE": 0,
+          "DUPLICATE": 0
+        },
+        "requiredDepth": 10,
+        "outcomesAgree": true
+      },
+      "anchors": {
+        "total": 38,
+        "unexpected": [],
+        "malformed": [],
+        "m01Feasibility": [
+          "4605cc49cc974f8b2b601ec0a672a90cc7766abfe4a196d5944f2c8835bc080a"
+        ],
+        "anchoringAddress": "addr_test1qqzlthf4lw3vj8ayp7ve5u4vz7njpe58gh4k4cvynv4jgp5akax8r3dsrad265ccxy6242u0u0fhukvk8ucs7z0vauqq7n0fjp"
+      },
+      "freshness": {
+        "status": "FRESH",
+        "lastSuccessfulAt": "2026-12-10T22:32:47.639Z",
+        "lastSuccessfulKind": "CACHED",
+        "lastAttemptAt": "2026-12-10T22:32:47.639Z",
+        "lastAttemptStatus": "COMPLETED",
+        "staleAfterSeconds": 86400,
+        "midnightFinalizedHeight": 486766,
+        "cardanoTipHeight": 5514242
+      },
+      "providers": [
+        {
+          "provider": "midnight-indexer",
+          "status": "AVAILABLE",
+          "checkedAt": "2026-12-10T22:32:47.639Z",
+          "detail": null
+        },
+        {
+          "provider": "midnight-node",
+          "status": "AVAILABLE",
+          "checkedAt": "2026-12-10T22:32:47.639Z",
+          "detail": null
+        },
+        {
+          "provider": "cardano-koios",
+          "status": "AVAILABLE",
+          "checkedAt": "2026-12-10T22:32:47.639Z",
+          "detail": null
+        }
+      ],
+      "trust": {
+        "authoritative": "midnight-preview",
+        "cardano": "evidence-digest-anchors-not-proof-verification",
+        "depthIsFinality": false,
+        "exceptions": [
+          "EX-01",
+          "EX-02"
+        ]
+      }
+    }
+  }
+}

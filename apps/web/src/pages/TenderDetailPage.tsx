@@ -3,12 +3,13 @@ import { Link, useParams } from 'react-router'
 import type { TenderDetail } from '@tendershield/shared'
 import { api } from '../lib/api'
 import { formatUnixSeconds } from '../lib/format'
-import { publicationGate } from '../lib/gate'
 import { evidenceClassView, freshnessView, phaseView } from '../lib/status'
 import { useApi } from '../lib/useApi'
 import { ActionsPanel, BidsPanel, EvidenceTimeline, LifecycleStepper, OutcomePanel, RegistryPanel, RulesPanel } from '../components/tender'
 import type { Portal } from '../lib/tender'
-import { Badge, Callout, ErrorState, Hash, LoadingState, PageHeader, RecordedBanner, StatusBadge, Tabs } from '../components/ui'
+import { TenderOperations, VerificationPanel } from '../components/operations'
+import { useVerification } from '../components/operations-model'
+import { Callout, ErrorState, Hash, LoadingState, PageHeader, RecordedBanner, StatusBadge, Tabs } from '../components/ui'
 
 const portalName: Record<Portal, string> = { auditor: 'Auditor', buyer: 'Buyer', supplier: 'Supplier' }
 type Tab = 'overview' | 'bids' | 'outcome' | 'evidence' | 'actions'
@@ -47,25 +48,14 @@ export function TenderDetailPage({ portal }: { portal: Portal }) {
   </>
 }
 
-/** Role-specific actions. Every write control is disabled with its reason; none is simulated. */
+/** Role-specific operations: full on-chain publication verification, then per-operation decisions. */
 function PortalActions({ portal, detail }: { portal: 'buyer' | 'supplier'; detail: TenderDetail }) {
-  const gate = publicationGate(detail)
+  const verification = useVerification(detail)
   const terminal = ['AWARDED', 'NO_AWARD', 'CANCELLED'].includes(detail.lifecycle.phase)
-  const reason = terminal
-    ? `This tender is ${phaseView[detail.lifecycle.phase].label.toLowerCase()} (terminal); no further actions exist.`
-    : 'Wallet-backed transactions are not enabled in this build (see Wallet). New Preview transactions also need separate authorization.'
-  const buyerActions = ['Publish (open)', 'Advance to reveal', 'Evaluate', 'Acknowledge award', 'Cancel draft']
-  const supplierActions = ['Submit commitment', 'Reveal bid']
-  return <section className="panel" aria-labelledby="actions-role-h">
-    <div className="panel-head"><div><h2 id="actions-role-h">{portal === 'buyer' ? 'Buyer actions' : 'Supplier actions'}</h2><p>{portal === 'buyer' ? 'Restricted actions require the buyer application secret proved in-circuit; evaluation and advancement are permissionless. There is no winner override.' : 'Participation requires an enrolled supplier identity and its application secret. Recorded suppliers are not you.'}</p></div>
-      <Badge tone="neutral">Read-only</Badge></div>
-    <div className="panel-body stack">
-      <div className="form-actions">{(portal === 'buyer' ? buyerActions : supplierActions).map(a => <button key={a} type="button" className="btn" disabled aria-describedby="action-reason">{a}</button>)}</div>
-      <p id="action-reason" className="disabled-reason">{reason}</p>
-      <div className="small"><strong>Preliminary publication check (action order only):</strong> <Badge tone={gate.status === 'evidence-present' ? 'neutral' : 'critical'}>{gate.status === 'evidence-present' ? 'Order consistent — not a verification' : 'Missing evidence — refuse'}</Badge>
-        <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{gate.checks.map(c => <li key={c.label}>{c.ok ? 'Yes' : 'No'} — {c.label}</li>)}</ul>
-        <p className="xsmall muted" style={{ marginTop: 4 }}>{gate.summary}</p></div>
-      {portal === 'supplier' && <Callout kind="trust">To practise bid preparation against this tender's public rules, use the <Link to={`/supplier/vault?contract=${detail.contract}`}>private vault</Link>. Preparing a bid stores it encrypted in this browser only; it does not create an accepted blockchain commitment.</Callout>}
-    </div>
-  </section>
+  return <>
+    <VerificationPanel report={verification.report} running={verification.running} error={verification.error} onRun={() => void verification.run()} />
+    {terminal && <Callout kind="recorded">This tender is {phaseView[detail.lifecycle.phase].label.toLowerCase()} (terminal) in the public index; on-chain verification above decides which operations remain. There is no winner override.</Callout>}
+    <TenderOperations detail={detail} portal={portal} report={verification.report} />
+    {portal === 'supplier' && <Callout kind="trust">Prepare a bid for this tender in the <Link to={`/supplier/vault?contract=${detail.contract}`}>private vault</Link>. The opening is stored encrypted in this browser before any proof is generated; nothing private leaves the browser except to the local proof server.</Callout>}
+  </>
 }

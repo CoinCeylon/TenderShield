@@ -101,14 +101,19 @@ export function createPrismaPublicIndex(db: Database, options: PublicIndexOption
       const coordination = await db.anchorCoordination.findMany({ where: { key: { in: events.map(e => e.key) } } })
       const run = r.lastCompleted
       const items: EventVerification[] = events.map(e => {
+        // Coverage is the existence of this event's own result in the selected (latest completed) run, nothing else.
         const v = results.get(e.key)
+        const covered = v !== undefined
         const shown = v ? e.anchors.filter(a => v.anchorTxs.includes(a.txHash)) : e.anchors
         return {
           key: e.key, event: e.event as EventVerification['event'], sequence: e.sequence, expectedDigest: e.digest, requiredDepth: REQUIRED_DEPTH,
-          // Without a completed run nothing is claimed: the event is UNAVAILABLE, never verified, not-found or empty-valid.
-          verdict: (v?.verdict as VerificationVerdict | undefined) ?? 'UNAVAILABLE', detail: v?.detail ?? 'no completed verification run recorded for this event',
+          // Without a result nothing is claimed: the placeholder verdict is UNAVAILABLE, never verified, not-found or empty-valid.
+          verdict: (v?.verdict as VerificationVerdict | undefined) ?? 'UNAVAILABLE',
+          detail: v?.detail ?? (run ? 'not covered by the last completed verification run' : 'no completed verification run recorded for this event'),
+          covered,
           anchors: shown.map(a => ({ network: 'cardano-preprod' as const, tx: a.txHash, blockHeight: a.blockHeight, blockHash: a.blockHash, feeLovelace: a.feeLovelace, label: 65536 as const, metadata: a.metadata as Record<string, string>, observedDepth: a.observedDepth, observedAt: iso(a.lastObservedAt), explorerUrl: cardanoUrl(a.txHash) })),
-          observation: run?.completedAt ? { kind: run.kind, observedAt: iso(run.completedAt), sourceMode: sourceMode(run.sourceMode) } : { kind: t.observationKind, observedAt: iso(t.observedAt), sourceMode: sourceMode(t.sourceMode) },
+          // A run's time is reported only for events that run actually covered.
+          observation: covered && run?.completedAt ? { kind: run.kind, observedAt: iso(run.completedAt), sourceMode: sourceMode(run.sourceMode) } : { kind: t.observationKind, observedAt: iso(t.observedAt), sourceMode: sourceMode(t.sourceMode) },
         }
       })
       return tenderVerificationSchema.parse({

@@ -38,9 +38,10 @@ export function Home() {
             <div><dt>Recorded demonstration tenders</dt><dd>{s.tenders.byEvidenceClass.RECORDED_DEMONSTRATION ?? 0}</dd></div>
             <div><dt>Live tenders</dt><dd>{s.tenders.byEvidenceClass.LIVE ?? 0}</dd></div>
             <div><dt>Audit events</dt><dd>{s.events.total}</dd></div>
-            <div><dt>Verified at last run</dt><dd>{s.verification.counts.VERIFIED ?? 0} of {s.events.total}</dd></div>
+            <div><dt>Verified at last completed run</dt><dd>{s.verification.counts.VERIFIED ?? 0} of {s.events.total}</dd></div>
             <div><dt>Evidence freshness</dt><dd><StatusBadge view={freshnessView[s.freshness.status]} /></dd></div>
-            <div><dt>Last completed verification</dt><dd>{formatUtc(s.freshness.lastSuccessfulAt)}</dd></div>
+            <div><dt>Last completed verification</dt><dd>{s.freshness.lastSuccessfulAt === null ? 'None completed' : formatUtc(s.freshness.lastSuccessfulAt)}</dd></div>
+            {s.freshness.lastAttemptStatus !== null && s.freshness.lastAttemptStatus !== 'COMPLETED' && <div><dt>Latest verification attempt</dt><dd>{formatUtc(s.freshness.lastAttemptAt)} ({s.freshness.lastAttemptStatus.toLowerCase()})</dd></div>}
           </>}
         </dl>
       </div>

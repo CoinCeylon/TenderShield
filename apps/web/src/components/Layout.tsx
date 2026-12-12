@@ -9,6 +9,7 @@ const nav = [
   { to: '/buyer', label: 'Buyer' },
   { to: '/supplier', label: 'Supplier' },
   { to: '/demo', label: 'Guided demo' },
+  { to: '/demonstration', label: 'Live demo' },
   { to: '/wallet', label: 'Wallet' },
 ]
 
@@ -16,7 +17,7 @@ const titles: [RegExp, string][] = [
   [/^\/auditor\/tenders\/[0-9a-f]+/, 'Auditor · Tender'], [/^\/auditor\/tenders/, 'Auditor · Tenders'], [/^\/auditor/, 'Auditor'],
   [/^\/buyer\/drafts/, 'Buyer · Draft tender'], [/^\/buyer\/tenders/, 'Buyer · Tender'], [/^\/buyer/, 'Buyer'],
   [/^\/supplier\/vault/, 'Supplier · Private vault'], [/^\/supplier\/tenders/, 'Supplier · Tender'], [/^\/supplier/, 'Supplier'],
-  [/^\/demo/, 'Guided demonstration'], [/^\/wallet/, 'Wallet'],
+  [/^\/demonstration/, 'Live demonstration'], [/^\/demo/, 'Guided demonstration'], [/^\/wallet/, 'Wallet'],
 ]
 
 export function Layout() {

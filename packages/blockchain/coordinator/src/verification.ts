@@ -3,7 +3,7 @@
 // A provider failure is recorded as UNAVAILABLE and never replaces the last completed results;
 // it is never reported as verified, not found or empty-valid. Depth is observed, not finality.
 import { randomUUID } from 'node:crypto'
-import { indexAnchors, verifyEvent, type EventVerdict } from '@tendershield/cardano-feasibility/audit/auditor'
+import { anchorStates, indexAnchors, verifyEvent, type AnchorStates, type EventVerdict } from '@tendershield/cardano-feasibility/audit/auditor'
 import { CONFIRMATION_DEPTH, ProviderUnavailable, type Destination } from '@tendershield/cardano-feasibility/audit/coordinator'
 import { parseMetadata } from '@tendershield/cardano-feasibility/audit/metadata'
 import { buildPayload, rulesDigest, type BuiltPayload, type SourceEvidence } from '@tendershield/cardano-feasibility/audit/schema'
@@ -25,7 +25,7 @@ export interface VerificationInput {
   depth?: number
   now?: () => Date
 }
-export interface VerificationOutcome { runId: string; status: 'COMPLETED' | 'UNAVAILABLE' | 'FAILED'; counts: Record<string, number>; reason?: string; indexDrift: string[]; unexpectedAnchors: string[] }
+export interface VerificationOutcome { runId: string; status: 'COMPLETED' | 'UNAVAILABLE' | 'FAILED'; counts: Record<string, number>; reason?: string; indexDrift: string[]; unexpectedAnchors: string[]; anchorStates?: AnchorStates }
 
 export interface SourceAction { contract: string; tx: string; actionPosition: number; blockHash: string; stateSha256: string }
 
@@ -95,6 +95,8 @@ export async function runVerification(db: Database, input: VerificationInput): P
     const unexpected = [...index.byKey.keys()].filter(k => !fromSource.has(k)).flatMap(k => index.byKey.get(k)!.map(a => a.hash))
     const anchors = await observeAnchors(input.destination, history, tip.height)
     const counts = verdicts.reduce<Record<string, number>>((m, v) => ({ ...m, [v.verdict]: (m[v.verdict] ?? 0) + 1 }), {})
+    // M06-C2: missing anchors are distinguished from pending, invalid (MISMATCH) and conflicting (DUPLICATE) ones.
+    const states = anchorStates(verdicts, index)
     const status = verdicts.some(v => v.verdict === 'UNAVAILABLE') ? 'UNAVAILABLE' : 'COMPLETED'
     await db.$transaction(async tx => {
       for (const a of anchors) {
@@ -103,11 +105,11 @@ export async function runVerification(db: Database, input: VerificationInput): P
         if (known) await tx.cardanoAnchor.update({ where: { txHash: a.hash }, data: { observedDepth: a.depth, lastObservedAt: observedAt, observationKind: input.kind } })
         else if (a.blockHash) await tx.cardanoAnchor.create({ data: { txHash: a.hash, classification: a.classification, eventKey, blockHeight: a.blockHeight!, blockHash: a.blockHash, feeLovelace: a.fee!, metadata: a.metadata as Prisma.InputJsonValue, observedDepth: a.depth, observationKind: input.kind, firstObservedAt: observedAt, lastObservedAt: observedAt } })
       }
-      await tx.verificationRun.create({ data: { ...base, status, completedAt: observedAt, cardanoTipHeight: tip.height, summary: { counts, unindexed, indexDrift: drift, unexpectedAnchors: unexpected, malformed: index.malformed, m01: index.m01, sourceChecks: input.sourceChecks ?? null } as Prisma.InputJsonValue } })
+      await tx.verificationRun.create({ data: { ...base, status, completedAt: observedAt, cardanoTipHeight: tip.height, summary: { counts, anchorStates: { ...states } as Record<string, string[]>, unindexed, indexDrift: drift, unexpectedAnchors: unexpected, malformed: index.malformed, m01: index.m01, sourceChecks: input.sourceChecks ?? null } as Prisma.InputJsonValue } })
       const known = new Set(indexed.map(i => i.key))
       await tx.eventVerification.createMany({ data: verdicts.filter(v => known.has(v.key)).map(v => ({ runId: id, key: v.key, verdict: v.verdict, detail: v.detail.slice(0, 300), anchorTxs: (index.byKey.get(v.key) ?? []).map(a => a.hash), depth: v.cardano?.depth ?? null, observedAt })) })
     })
-    return { runId: id, status, counts, indexDrift: drift, unexpectedAnchors: unexpected }
+    return { runId: id, status, counts, indexDrift: drift, unexpectedAnchors: unexpected, anchorStates: states }
   } catch (error) {
     const unavailable = error instanceof ProviderUnavailable
     const reason = (unavailable ? 'Cardano provider unavailable: ' : 'verification failed: ') + String((error as Error).message).slice(0, 160)

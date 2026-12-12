@@ -49,3 +49,23 @@ export async function verifyEvent(built: BuiltPayload, index: AnchorIndex, desti
     throw error;
   }
 }
+
+/**
+ * Anchor state per expected event (M06-C2), derived from verdicts and the anchor index without changing
+ * the verdict vocabulary: `missing` (no anchor with the event key at the anchoring address), `pending`
+ * (an anchor exists but is not yet included, canonical or deep enough), `invalid` (MISMATCH), `conflicting`
+ * (DUPLICATE: more than one anchor for one key), `unavailable` (provider failure) and `verified`.
+ * The M01 feasibility anchor is never an audit anchor and never appears here.
+ */
+export interface AnchorStates { verified: string[]; missing: string[]; pending: string[]; invalid: string[]; conflicting: string[]; unavailable: string[] }
+export function anchorStates(verdicts: { key: string; verdict: Verdict }[], index: AnchorIndex): AnchorStates {
+  const s: AnchorStates = { verified: [], missing: [], pending: [], invalid: [], conflicting: [], unavailable: [] };
+  for (const v of verdicts) {
+    if (v.verdict === 'VERIFIED') s.verified.push(v.key);
+    else if (v.verdict === 'PENDING_ANCHOR') (index.byKey.get(v.key)?.length ? s.pending : s.missing).push(v.key);
+    else if (v.verdict === 'MISMATCH') s.invalid.push(v.key);
+    else if (v.verdict === 'DUPLICATE') s.conflicting.push(v.key);
+    else s.unavailable.push(v.key);
+  }
+  return s;
+}

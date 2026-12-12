@@ -1,0 +1,54 @@
+{
+  "capturedAt": "2026-12-11T15:53:41.730Z",
+  "source": "read-only SELECT on VerificationRun and EventVerification of the accepted local index (allowlisted fields)",
+  "timeZone": "UTC (columns stored without zone; values unchanged)",
+  "note": "Complete run history, including the preserved UNAVAILABLE attempt of 2026-12-10T21:43:43.882 (Midnight Preview transport outage; no verdicts issued).",
+  "runs": [
+    {
+      "id": "recorded-ff894cf97ec7c3d0eea529aed895cbad",
+      "kind": "RECORDED",
+      "status": "COMPLETED",
+      "sourceMode": "verified-cache",
+      "startedAt": "2026-12-08T11:42:11.769",
+      "completedAt": "2026-12-08T11:42:11.769",
+      "eventResults": 33,
+      "verdicts": {
+        "VERIFIED": 33
+      }
+    },
+    {
+      "id": "live-a982db2e-9ef8-41e9-a000-27122638fd31",
+      "kind": "LIVE",
+      "status": "COMPLETED",
+      "sourceMode": "fresh",
+      "startedAt": "2026-12-08T11:52:49.91",
+      "completedAt": "2026-12-08T11:53:14.374",
+      "eventResults": 33,
+      "verdicts": {
+        "VERIFIED": 33
+      }
+    },
+    {
+      "id": "cached-4656ebc7-992d-4595-b2b5-705681297453",
+      "kind": "CACHED",
+      "status": "UNAVAILABLE",
+      "sourceMode": "verified-cache",
+      "startedAt": "2026-12-10T21:43:43.882",
+      "completedAt": "2026-12-10T21:43:43.882",
+      "eventResults": 0,
+      "verdicts": {}
+    },
+    {
+      "id": "cached-13d9f7a0-278c-4a11-b764-9ffafa7bf540",
+      "kind": "CACHED",
+      "status": "COMPLETED",
+      "sourceMode": "verified-cache",
+      "startedAt": "2026-12-10T22:32:14.156",
+      "completedAt": "2026-12-10T22:32:47.639",
+      "eventResults": 37,
+      "verdicts": {
+        "VERIFIED": 37
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import type { AuditSummary } from '@tendershield/shared'
 import { api } from '../lib/api'
 import { formatUtc } from '../lib/format'
-import { freshnessView, verdictDisplay, verdictView } from '../lib/status'
+import { coverageSummary, freshnessView, verdictDisplay, verdictView } from '../lib/status'
 import { useApi } from '../lib/useApi'
 import { FreshnessCallout, ProvidersTable, TenderTable } from '../components/tender'
 import { Callout, ErrorState, Hash, LoadingState, PageHeader, Pagination, RecordedBanner, Stat, StatusBadge } from '../components/ui'
@@ -42,10 +42,10 @@ export function AuditorOverview() {
       {summary.state === 'error' && <div className="panel"><ErrorState error={summary.error} onRetry={summary.reload} what="the audit summary" /></div>}
       {summary.state === 'ready' && <SummaryBody s={summary.data} contracts={tenders.state === 'ready' ? tenders.data.items.map(t => t.contract) : null} />}
       <section className="panel" aria-labelledby="list-h">
-        <div className="panel-head"><h2 id="list-h">Recorded tenders</h2><Link to="/auditor/tenders" className="small">Open tender list</Link></div>
+        <div className="panel-head"><h2 id="list-h">Indexed tenders</h2><Link to="/auditor/tenders" className="small">Open tender list</Link></div>
         {tenders.state === 'loading' && <LoadingState label="Loading tenders" />}
         {tenders.state === 'error' && <ErrorState error={tenders.error} onRetry={tenders.reload} what="tenders" />}
-        {tenders.state === 'ready' && <TenderTable items={tenders.data.items} portal="auditor" caption="Recorded tenders" />}
+        {tenders.state === 'ready' && <TenderTable items={tenders.data.items} portal="auditor" caption="Indexed tenders" />}
       </section>
     </div>
   </>
@@ -53,6 +53,7 @@ export function AuditorOverview() {
 
 function SummaryBody({ s, contracts }: { s: AuditSummary; contracts: string[] | null }) {
   const verdicts = Object.entries(s.verification.counts) as [keyof typeof verdictView, number][]
+  const coverage = coverageSummary(s.verification.counts, s.events.total)
   return <>
     <dl className="grid-4" style={{ margin: 0 }}>
       <Stat label="Tenders indexed" value={s.tenders.total} note={`${s.tenders.byEvidenceClass.RECORDED_DEMONSTRATION ?? 0} recorded demonstration · ${s.tenders.byEvidenceClass.LIVE ?? 0} live`} />
@@ -68,6 +69,7 @@ function SummaryBody({ s, contracts }: { s: AuditSummary; contracts: string[] | 
           <table className="data"><caption className="sr-only">Verdict counts from the last completed verification run</caption><thead><tr><th scope="col">Verdict</th><th scope="col" className="num">Events</th></tr></thead>
             <tbody>{verdicts.map(([v, n]) => <tr key={v}><td><StatusBadge {...verdictDisplay(v, s.freshness.status)} /></td><td className="num">{n}</td></tr>)}</tbody></table>
           <dl className="kv small">
+            <dt>Event coverage</dt><dd>{coverage.kind === 'complete' ? `All ${coverage.text}` : coverage.kind === 'partial' ? `${coverage.text} (${coverage.uncovered} not covered)` : coverage.text}</dd>
             <dt>Required Cardano depth</dt><dd>{s.verification.requiredDepth} blocks (not absolute finality)</dd>
             <dt>Reference outcomes</dt><dd>{s.verification.outcomesAgree === null ? 'Not evaluated' : s.verification.outcomesAgree ? 'Agree with every contract outcome' : 'At least one disagreement — investigate'}</dd>
             <dt>Last completed run</dt><dd>{formatUtc(s.freshness.lastSuccessfulAt)} ({s.freshness.lastSuccessfulKind?.toLowerCase() ?? 'none'})</dd>

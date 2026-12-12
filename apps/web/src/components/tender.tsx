@@ -4,7 +4,7 @@ import type { AuditSummary, CardanoAnchorEvidence, EventVerification, PublicAudi
 import { api } from '../lib/api'
 import { checkDigest, type DigestCheck } from '../lib/digest'
 import { decodePaddedAscii, formatAge, formatUnixSeconds, formatUtc } from '../lib/format'
-import { compareWithReference, coordinationView, evidenceClassView, freshnessView, observationKindView, phaseView, providerView, verdictDisplay, verdictView } from '../lib/status'
+import { compareWithReference, coordinationView, coverageSummary, evidenceClassView, freshnessView, notYetVerifiedView, observationKindView, phaseView, providerView, verdictDisplay, verdictView } from '../lib/status'
 import { useApi } from '../lib/useApi'
 import { supplierLabel, tenderPath, type Portal } from '../lib/tender'
 import { Badge, Callout, EmptyState, ErrorState, Hash, LoadingState, Money, Pagination, StatusBadge } from './ui'
@@ -15,9 +15,15 @@ export function OutcomeText({ outcome }: { outcome: TenderSummary['outcome'] }) 
   return <span>Bid #{outcome.outcome.index} · <Money cents={outcome.outcome.amountCents} /></span>
 }
 
-export function VerdictCounts({ counts, freshness }: { counts: TenderSummary['audit']['counts']; freshness: SourceFreshness['status'] }) {
+/**
+ * Verdicts of the last completed run for a tender's events. Zero events, events without any result and
+ * partial coverage are distinct states; an unsuccessful verdict is a result and is always shown as such.
+ */
+export function VerdictCounts({ counts, events, freshness }: { counts: TenderSummary['audit']['counts']; events: number; freshness: SourceFreshness['status'] }) {
+  const coverage = coverageSummary(counts, events)
+  if (coverage.kind === 'no-events') return <span className="muted small">No audit events</span>
+  if (coverage.kind === 'not-verified') return <StatusBadge view={notYetVerifiedView} />
   const entries = (Object.entries(counts) as [keyof typeof verdictView, number][]).filter(([, n]) => n > 0)
-  if (entries.length === 0) return <span className="muted small">No events</span>
   return <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4 }}>{entries.map(([v, n]) => { const { view } = verdictDisplay(v, freshness); return <Badge key={v} tone={view.tone} title={view.description}>{n} {view.label.toLowerCase()}</Badge> })}</span>
 }
 
@@ -43,10 +49,18 @@ export function TenderTable({ items, portal, caption }: { items: TenderSummary[]
           <td data-label="Lifecycle"><StatusBadge view={phaseView[t.lifecycle.phase]} /></td>
           <td data-label="Bids" className="num">{t.lifecycle.acceptedBids}</td>
           <td data-label="Contract outcome"><OutcomeText outcome={t.outcome} /></td>
-          <td data-label="Audit verification"><VerdictCounts counts={t.audit.counts} freshness={t.audit.freshness.status} /><div className="cell-sub">{t.audit.events} events · <StatusBadge view={freshnessView[t.audit.freshness.status]} prefix="Freshness" /></div></td>
+          <td data-label="Audit verification"><VerdictCounts counts={t.audit.counts} events={t.audit.events} freshness={t.audit.freshness.status} /><div className="cell-sub"><CoverageText counts={t.audit.counts} events={t.audit.events} /> · <StatusBadge view={freshnessView[t.audit.freshness.status]} prefix="Freshness" /></div></td>
           <td data-label="Evidence"><StatusBadge view={evidenceClassView[t.evidenceClass]} /><div className="cell-sub">{observationKindView[t.observation.kind].label} · {formatUtc(t.observation.observedAt)}</div></td>
         </tr>)}</tbody></table></div>}
   </>
+}
+
+/** Coverage line under the verdicts: complete, partial (with the uncovered count) or the plain event count. */
+export function CoverageText({ counts, events }: { counts: TenderSummary['audit']['counts']; events: number }) {
+  const c = coverageSummary(counts, events)
+  if (c.kind === 'partial') return <>{c.text} ({c.uncovered} not covered)</>
+  if (c.kind === 'complete') return <>{c.text}</>
+  return <>{events} event{events === 1 ? '' : 's'}</>
 }
 
 const steps = [
@@ -56,12 +70,14 @@ export function LifecycleStepper({ phase }: { phase: TenderSummary['lifecycle'][
   if (phase === 'CANCELLED') return <Callout kind="warning" title="Cancelled draft.">The buyer cancelled this draft before opening; it is terminal.</Callout>
   const position = { DRAFT: 0, OPEN: 1, REVEAL: 2, EVALUATED: 3, AWARDED: 4, NO_AWARD: 4 }[phase]
   const final = phase === 'AWARDED' || phase === 'NO_AWARD'
-  return <ol className="stepper" aria-label="Recorded lifecycle">
+  // Progress through the contract phases as indexed from finalized Midnight state; provenance (recorded or
+  // live) is shown separately by the evidence class badge.
+  return <ol className="stepper" aria-label="Contract lifecycle">
     {steps.map((s, i) => {
       const done = i < position || (final && i === 4)
       const current = i === position && !final
       const label = i === 4 && final ? phaseView[phase].label : s.label
-      return <li key={s.phase} className={done ? 'done' : current ? 'current' : ''} aria-current={current || (final && i === 4) ? 'step' : undefined}><div className="bar" /><strong>{label}</strong><span>{done ? 'Recorded' : current ? 'Current' : 'Not reached'}</span></li>
+      return <li key={s.phase} className={done ? 'done' : current ? 'current' : ''} aria-current={current || (final && i === 4) ? 'step' : undefined}><div className="bar" /><strong>{label}</strong><span>{done ? 'Completed' : current ? 'Current' : 'Not reached'}</span></li>
     })}
   </ol>
 }
@@ -167,7 +183,9 @@ export function ActionsPanel({ detail }: { detail: TenderDetail }) {
 export function FreshnessCallout({ freshness, scope }: { freshness: SourceFreshness; scope: string }) {
   const view = freshnessView[freshness.status]
   if (freshness.status === 'UNAVAILABLE') return <Callout kind="critical" title={`Verification unavailable for ${scope}.`}>
-    The latest attempt at {formatUtc(freshness.lastAttemptAt)} ended {freshness.lastAttemptStatus?.toLowerCase() ?? 'without a result'}. Results below are from the last completed run at {formatUtc(freshness.lastSuccessfulAt)} ({freshness.lastSuccessfulKind?.toLowerCase() ?? 'unknown'} observation) and are not current confirmation.
+    The latest attempt at {formatUtc(freshness.lastAttemptAt)} ended {freshness.lastAttemptStatus?.toLowerCase() ?? 'without a result'}. {freshness.lastSuccessfulAt === null
+      ? 'No verification run has completed, so no verification result is shown.'
+      : <>Results below are from the last completed run at {formatUtc(freshness.lastSuccessfulAt)} ({freshness.lastSuccessfulKind?.toLowerCase() ?? 'unknown'} observation) and are not current confirmation.</>}
   </Callout>
   if (freshness.status === 'NEVER_VERIFIED') return <Callout kind="warning" title="Never verified.">{view.description}</Callout>
   const kind = freshness.status === 'FRESH' ? 'positive' : freshness.status === 'STALE' ? 'warning' : 'recorded'
@@ -224,21 +242,21 @@ export function EvidenceTimeline({ contract }: { contract: string }) {
         {rows.map(({ event, verification: ver }) => {
           const check = checks?.[event.key]
           const coord = v.coordination[event.key]
-          const ok = ver?.verdict === 'VERIFIED'
+          // `covered === false`: the last completed run has no result for this event; its placeholder verdict is not shown.
+          const uncovered = ver?.covered === false
+          const ok = !uncovered && ver?.verdict === 'VERIFIED'
           return <li key={event.key}>
-            <span className={`dot ${ok ? 'ok' : ver && ['MISMATCH', 'UNAVAILABLE'].includes(ver.verdict) ? 'bad' : ''}`} aria-hidden="true">{event.sequence}</span>
+            <span className={`dot ${ok ? 'ok' : ver && !uncovered && ['MISMATCH', 'UNAVAILABLE'].includes(ver.verdict) ? 'bad' : ''}`} aria-hidden="true">{event.sequence}</span>
             <div className="stack" style={{ gap: 8, minWidth: 0 }}>
               <div className="timeline-head"><h3>{event.event.replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase())}</h3>
-                {ver ? <StatusBadge {...verdictDisplay(ver.verdict, v.freshness.status)} /> : <Badge tone="warning" title="The verification response has no result for this event">No verification result</Badge>}
+                {ver ? (uncovered ? <StatusBadge view={notYetVerifiedView} /> : <StatusBadge {...verdictDisplay(ver.verdict, v.freshness.status)} />) : <Badge tone="warning" title="The verification response has no result for this event">No verification result</Badge>}
                 {coord && <StatusBadge view={coordinationView[coord.status] ?? coordinationView.NONE!} prefix="Coordination" />}
                 {check && <Badge tone={check.status === 'match' ? 'positive' : 'critical'}>{check.status === 'match' ? 'Digest recomputed: match' : check.status === 'mismatch' ? 'Digest recomputed: mismatch' : `Digest check error: ${check.message}`}</Badge>}
               </div>
               <dl className="kv small">
                 <dt>Midnight source</dt><dd><code>{event.midnight.operation}</code> · <Hash value={event.midnight.tx} label="Midnight source transaction" /> · block {event.midnight.blockHeight}</dd>
                 <dt>Evidence digest</dt><dd><Hash value={event.digest} label="evidence digest" /></dd>
-                {ver?.anchors.map(a => <AnchorRows key={a.tx} anchor={a} required={ver.requiredDepth} />)}
-                {ver && ver.anchors.length === 0 && <><dt>Cardano anchor</dt><dd className="muted">No anchor recorded in the last completed run.</dd></>}
-                {ver && <><dt>Verification</dt><dd>{ver.detail} <span className="xsmall muted">({observationKindView[ver.observation.kind].label}, {formatUtc(ver.observation.observedAt)})</span></dd></>}
+                {ver && <VerificationRows verification={ver} />}
                 {coord && <><dt>Coordination</dt><dd>{coord.attempts} attempt{coord.attempts === 1 ? '' : 's'}{coord.updatedAt && <>, updated {formatUtc(coord.updatedAt)}</>}</dd></>}
               </dl>
               <details className="payload"><summary>Canonical payload</summary><pre>{JSON.stringify(event.payload, null, 2)}</pre></details>
@@ -251,9 +269,27 @@ export function EvidenceTimeline({ contract }: { contract: string }) {
   </div>
 }
 
-function AnchorRows({ anchor, required }: { anchor: CardanoAnchorEvidence; required: number }) {
+/**
+ * Event-level verification rows. A covered event shows its own verdict detail with the time of the run that
+ * produced it. An uncovered event (`covered === false`) never shows that run's time or a "no anchor in the
+ * last run" claim; indexed anchors are labelled as not checked. Responses without `covered` (captured before
+ * the field existed) are shown as before.
+ */
+export function VerificationRows({ verification: ver }: { verification: EventVerification }) {
+  if (ver.covered === false) return <>
+    {ver.anchors.map(a => <AnchorRows key={a.tx} anchor={a} required={ver.requiredDepth} indexedOnly />)}
+    <dt>Verification</dt><dd>Not yet verified: the last completed verification run has no result for this event.</dd>
+  </>
   return <>
-    <dt>Cardano anchor</dt><dd><Hash value={anchor.tx} label="Cardano anchor transaction" href={anchor.explorerUrl} /> · block {anchor.blockHeight} · label {anchor.label}</dd>
-    <dt>Observed depth</dt><dd>{anchor.observedDepth === null ? 'Not observed' : `${anchor.observedDepth} blocks`} (required {required}; observed {formatUtc(anchor.observedAt)}; not absolute finality)</dd>
+    {ver.anchors.map(a => <AnchorRows key={a.tx} anchor={a} required={ver.requiredDepth} />)}
+    {ver.anchors.length === 0 && <><dt>Cardano anchor</dt><dd className="muted">No anchor recorded in the last completed run.</dd></>}
+    <dt>Verification</dt><dd>{ver.detail} <span className="xsmall muted">(Result of the run completed {formatUtc(ver.observation.observedAt)}; {observationKindView[ver.observation.kind].label.toLowerCase()})</span></dd>
+  </>
+}
+
+function AnchorRows({ anchor, required, indexedOnly = false }: { anchor: CardanoAnchorEvidence; required: number; indexedOnly?: boolean }) {
+  return <>
+    <dt>{indexedOnly ? 'Cardano anchor (indexed, not checked by a completed run)' : 'Cardano anchor'}</dt><dd><Hash value={anchor.tx} label="Cardano anchor transaction" href={anchor.explorerUrl} /> · block {anchor.blockHeight} · label {anchor.label}</dd>
+    {indexedOnly ? <><dt>Observed depth</dt><dd className="muted">Not checked for this event by a completed run.</dd></> : <><dt>Observed depth</dt><dd>{anchor.observedDepth === null ? 'Not observed' : `${anchor.observedDepth} blocks`} (required {required}; observed {formatUtc(anchor.observedAt)}; not absolute finality)</dd></>}
   </>
 }

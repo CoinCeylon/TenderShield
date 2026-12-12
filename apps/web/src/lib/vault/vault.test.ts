@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newPrivateBid, type PrivateBidContext } from '@tendershield/shared'
-import { MemoryVaultStorage, RecordExistsError } from './storage'
-import { BrowserBidVault, InvalidBackupError, MAX_BACKUP_BYTES, MAX_ITERATIONS, TamperedRecordError, VaultLockedError, WrongPassphraseError, recordId } from './vault'
+import { MemoryVaultStorage, RecordExistsError, type EncryptedBidRecord } from './storage'
+import { BrowserBidVault, InvalidBackupError, MAX_BACKUP_BYTES, MAX_ITERATIONS, TamperedRecordError, VaultLockedError, WrongPassphraseError, recordId, secretRecordId } from './vault'
+import type { SecretContext } from './storage'
 
 // Synthetic test material only.
 const PASS = 'correct horse battery staple'
@@ -58,7 +59,7 @@ describe('encrypted private bid vault', () => {
     const { storage, vault } = await newVault()
     await vault.save(ctx(1), bid())
     const id = await recordId(ctx(1))
-    const original = storage.records.get(id)!
+    const original = (storage.records.get(id) as EncryptedBidRecord)
     storage.records.set(id, { ...original, ciphertext: flip(original.ciphertext) })
     await expect(vault.load(ctx(1))).rejects.toBeInstanceOf(TamperedRecordError)
     storage.records.set(id, { ...original, iv: flip(original.iv) })
@@ -84,12 +85,14 @@ describe('encrypted private bid vault', () => {
 
   it('exports an encrypted backup and restores it on a fresh browser profile', async () => {
     const { vault } = await newVault()
-    await vault.save(ctx(1), bid(111n))
-    await vault.save(ctx(2), bid(222n))
+    // Distinctive plaintext needles: a short needle such as "111" occasionally occurs by chance in
+    // random base64 ciphertext and made this test flaky (about 1 run in 30 under load).
+    const first = bid(1_234_567_891n), second = bid(222n)
+    await vault.save(ctx(1), first)
+    await vault.save(ctx(2), second)
     const backup = await vault.exportEncryptedBackup()
     const text = new TextDecoder().decode(backup)
-    expect(text).not.toContain('111')
-    expect(text).not.toContain(PASS)
+    for (const plain of ['1234567891', Buffer.from(first.nonce).toString('hex'), Buffer.from(first.identitySecret).toString('hex'), Buffer.from(first.nonce).toString('base64'), PASS]) expect(text).not.toContain(plain)
     const fresh = new BrowserBidVault(new MemoryVaultStorage(), { iterations: ITER })
     await expect(fresh.restore(backup, 'not the passphrase')).rejects.toBeInstanceOf(WrongPassphraseError)
     expect(await fresh.restore(backup, PASS)).toEqual({ added: 2, skipped: 0 })
@@ -176,7 +179,7 @@ describe('hostile or malformed backups (all-or-nothing restore)', () => {
   })
 
   it('writes nothing when any record fails authentication', async () => {
-    const backup = await backupWith(async s => { const id = await recordId(ctx(2)); const r = s.records.get(id)!; s.records.set(id, { ...r, ciphertext: flip(r.ciphertext) }) })
+    const backup = await backupWith(async s => { const id = await recordId(ctx(2)); const r = (s.records.get(id) as EncryptedBidRecord); s.records.set(id, { ...r, ciphertext: flip(r.ciphertext) }) })
     const target = new MemoryVaultStorage()
     await expect(new BrowserBidVault(target, { iterations: ITER }).restore(backup, PASS)).rejects.toBeInstanceOf(TamperedRecordError)
     expectEmpty(target)
@@ -184,11 +187,11 @@ describe('hostile or malformed backups (all-or-nothing restore)', () => {
 
   it('rejects unsupported versions, unbound ids, invalid contexts and duplicates without partial writes', async () => {
     const cases: ((s: MemoryVaultStorage, id: string) => void)[] = [
-      (s, id) => { s.records.set(id, { ...s.records.get(id)!, format: 'TenderShield.bid-record.v2' as 'TenderShield.bid-record.v1' }) },
-      (s, id) => { s.records.set(id, { ...s.records.get(id)!, id: 'f'.repeat(64) }) },
-      (s, id) => { const r = s.records.get(id)!; s.records.set(id, { ...r, context: { ...r.context, contract: 'XYZ' } }) },
-      (s, id) => { const r = s.records.get(id)!; s.records.set(id, { ...r, context: { ...r.context, network: 'mainnet' as 'midnight-preview' } }) },
-      (s, id) => { s.records.set('copy', s.records.get(id)!) },
+      (s, id) => { s.records.set(id, { ...(s.records.get(id) as EncryptedBidRecord), format: 'TenderShield.bid-record.v2' as 'TenderShield.bid-record.v1' }) },
+      (s, id) => { s.records.set(id, { ...(s.records.get(id) as EncryptedBidRecord), id: 'f'.repeat(64) }) },
+      (s, id) => { const r = (s.records.get(id) as EncryptedBidRecord); s.records.set(id, { ...r, context: { ...r.context, contract: 'XYZ' } }) },
+      (s, id) => { const r = (s.records.get(id) as EncryptedBidRecord); s.records.set(id, { ...r, context: { ...r.context, network: 'mainnet' as 'midnight-preview' } }) },
+      (s, id) => { s.records.set('copy', (s.records.get(id) as EncryptedBidRecord)) },
     ]
     for (const mutate of cases) {
       const backup = await backupWith(async s => mutate(s, await recordId(ctx(2))))
@@ -230,5 +233,54 @@ describe('hostile or malformed backups (all-or-nothing restore)', () => {
     await expect(vault.importEncryptedBackup(backup)).resolves.toBeUndefined()
     expect(storage.records.size).toBe(2)
     expect((await vault.load(ctx(2)))?.amount).toBe(222n)
+  })
+})
+
+describe('identity and maintenance-key records (M06)', () => {
+  const sctx = (kind: SecretContext['kind'], h = 'a'): SecretContext => ({ network: 'midnight-preview', kind, handle: h.repeat(64) })
+  const SECRET = '11'.repeat(32)
+  it('stores identities write-once and only as ciphertext', async () => {
+    const { storage, vault } = await newVault()
+    await vault.saveSecret(sctx('buyer-identity'), { secret: SECRET, label: 'Buyer test identity' })
+    expect(await vault.loadSecret(sctx('buyer-identity'))).toEqual({ secret: SECRET, label: 'Buyer test identity', publicData: undefined })
+    await expect(vault.saveSecret(sctx('buyer-identity'), { secret: '22'.repeat(32), label: 'x' })).rejects.toBeInstanceOf(RecordExistsError)
+    expect(JSON.stringify([...storage.records.values()])).not.toContain(SECRET)
+    expect(await vault.list()).toEqual([])
+    expect((await vault.listSecrets('buyer-identity')).map(e => e.context.kind)).toEqual(['buyer-identity'])
+    expect(await vault.loadSecret(sctx('supplier-identity'))).toBeUndefined()
+  })
+  it('binds kind and handle as authenticated data', async () => {
+    const { storage, vault } = await newVault()
+    await vault.saveSecret(sctx('maintenance-key'), { secret: SECRET, label: 'k', publicData: { address: 'a'.repeat(64) } })
+    const id = await secretRecordId(sctx('maintenance-key'))
+    const original = storage.records.get(id)!
+    const moved = sctx('maintenance-key', 'b')
+    storage.records.set(await secretRecordId(moved), { ...original, id: await secretRecordId(moved), context: moved } as never)
+    await expect(vault.loadSecret(moved)).rejects.toBeInstanceOf(TamperedRecordError)
+    storage.records.set(id, { ...original, ciphertext: flip(original.ciphertext) })
+    await expect(vault.loadSecret(sctx('maintenance-key'))).rejects.toBeInstanceOf(TamperedRecordError)
+  })
+  it('rejects malformed contexts and payloads, and requires an unlocked vault', async () => {
+    const { vault } = await newVault()
+    await expect(vault.saveSecret({ ...sctx('buyer-identity'), handle: 'XYZ' }, { secret: SECRET, label: '' })).rejects.toThrow(/handle/)
+    await expect(vault.saveSecret({ ...sctx('buyer-identity'), kind: 'wallet-seed' as never }, { secret: SECRET, label: '' })).rejects.toThrow(/kind/)
+    await expect(vault.saveSecret(sctx('buyer-identity'), { secret: 'not hex', label: '' })).rejects.toThrow(/hex/)
+    vault.lock()
+    await expect(vault.loadSecret(sctx('buyer-identity'))).rejects.toBeInstanceOf(VaultLockedError)
+  })
+  it('backs up and restores bids and secrets together', async () => {
+    const { vault } = await newVault()
+    const b = bid()
+    await vault.save(ctx(1), b)
+    await vault.saveSecret(sctx('supplier-identity'), { secret: SECRET, label: 'Supplier A' })
+    await vault.saveSecret(sctx('maintenance-key'), { secret: '33'.repeat(32), label: 'Tender key', publicData: { budget: '1' } })
+    const backup = await vault.exportEncryptedBackup()
+    expect(new TextDecoder().decode(backup)).not.toContain(SECRET)
+    const target = new BrowserBidVault(new MemoryVaultStorage(), { iterations: ITER })
+    expect(await target.restore(backup, PASS)).toEqual({ added: 3, skipped: 0 })
+    expect(await target.loadSecret(sctx('supplier-identity'))).toMatchObject({ secret: SECRET })
+    expect(await target.loadSecret(sctx('maintenance-key'))).toMatchObject({ publicData: { budget: '1' } })
+    expect(await target.load(ctx(1))).toEqual(b)
+    expect(await vault.mergeEncryptedBackup(backup)).toEqual({ added: 0, skipped: 3 })
   })
 })

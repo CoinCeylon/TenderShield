@@ -6,20 +6,28 @@
 // Submits nothing, uses no wallet, and writes nothing to the database.
 //   default : verified finalized-block cache (integrity + canonicality re-checked), sourceMode verified-cache
 //   --fresh : every indexer block fetched live
-//   --record: also write packages/blockchain/coordinator/evidence/recorded-snapshot.v1.json
+//   --record: also write packages/blockchain/coordinator/evidence/recorded-snapshot.v1.json (recorded sources only)
+//   --recorded-only: restrict to the four recorded M02 sources (implied by --record)
+// Sources (M06-C1/C2): recorded plus approved live sources, each bound to its configuration. A live tender
+// is never written into the recorded snapshot evidence.
 // Exit 3 when a provider is unavailable (fail closed; nothing is written).
 import { mkdir, writeFile } from 'node:fs/promises'
-import { collectTenders, SourceUnavailable } from '../../../contracts/midnight/src/procurement/audit-source.mjs'
+import { SourceUnavailable } from '../../../contracts/midnight/src/procurement/audit-source.mjs'
+import { collectAuditSources, SourceBindingError } from '../../../contracts/midnight/src/procurement/audit-sources.mjs'
 import { buildPayload, KoiosDestination, indexAnchors, verifyEvent, parseMetadata, CONFIRMATION_DEPTH, ProviderUnavailable } from '../../cardano/dist/audit/index.js'
 import { SNAPSHOT_SCHEMA, validateSnapshot } from '../dist/index.js'
-import { log, manifest, root, recordedSnapshotPath, toSnapshotTender } from './lib.mjs'
+import { log, root, recordedSnapshotPath, sources, toSnapshotTender } from './lib.mjs'
 
 const fresh = process.argv.includes('--fresh'), record = process.argv.includes('--record')
+const selected = record || process.argv.includes('--recorded-only') ? sources.sources.filter(s => s.evidenceClass === 'RECORDED_DEMONSTRATION') : sources.sources
+const manifest = { anchoringAddress: sources.anchoringAddress }
 const sourceMode = fresh ? 'fresh' : 'verified-cache'
 
 let collected
-try { collected = await collectTenders(manifest.tenders, { log, cacheDir: fresh ? undefined : `${root}tmp/m03/indexer-blocks` }) }
-catch (error) { if (error instanceof SourceUnavailable) { log({ stage: 'unavailable', provider: 'midnight', reason: error.message.slice(0, 200) }); process.exit(3) } throw error }
+try { collected = await collectAuditSources(selected, { log, cacheDir: fresh ? undefined : `${root}tmp/m03/indexer-blocks` }) }
+catch (error) {
+  if (error instanceof SourceBindingError) { log({ stage: 'refused', reason: `source binding: ${error.message.slice(0, 300)}` }); process.exit(1) }
+  if (error instanceof SourceUnavailable) { log({ stage: 'unavailable', provider: 'midnight', reason: error.message.slice(0, 200) }); process.exit(3) } throw error }
 
 const tenders = collected.tenders.map(toSnapshotTender)
 const built = tenders.flatMap(t => t.events.map(buildPayload)), expected = new Set(built.map(b => b.key))
@@ -65,5 +73,6 @@ const text = JSON.stringify(snapshot, null, 2) + '\n'
 await mkdir(`${root}tmp/m04`, { recursive: true })
 const out = `${root}tmp/m04/snapshot-${snapshot.recordedAt.replace(/[:.]/g, '-')}.json`
 await writeFile(out, text)
+if (record && !snapshot.tenders.every(t => selected.some(s => s.contract === t.contract && s.evidenceClass === 'RECORDED_DEMONSTRATION'))) throw new Error('refusing to write a non-recorded tender into the recorded snapshot evidence')
 if (record) await writeFile(recordedSnapshotPath, text)
-log({ stage: 'summary', sourceMode, tenders: tenders.length, actions: tenders.reduce((s, t) => s + t.actions.length, 0), events: built.length, anchors: snapshot.anchors.length, counts, referenceAgrees: validated.map(v => v.referenceAgrees), midnightFinalizedHeight: snapshot.midnight.finalizedHeight, cardanoTipHeight: snapshot.cardano.tipHeight, written: out.replace(root, ''), recorded: record })
+log({ stage: 'summary', sourceMode, tenders: tenders.length, byClass: collected.tenders.reduce((m, t) => ({ ...m, [t.evidenceClass]: (m[t.evidenceClass] ?? 0) + 1 }), {}), actions: tenders.reduce((s, t) => s + t.actions.length, 0), events: built.length, anchors: snapshot.anchors.length, counts, referenceAgrees: validated.map(v => v.referenceAgrees), midnightFinalizedHeight: snapshot.midnight.finalizedHeight, cardanoTipHeight: snapshot.cardano.tipHeight, written: out.replace(root, ''), recorded: record })

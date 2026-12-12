@@ -1,0 +1,146 @@
+{
+  "midnightFinalizedHeight": 484125,
+  "events": [
+    {
+      "scenario": "m06b3",
+      "evidenceClass": "LIVE",
+      "event": "TENDER_CREATED",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "midnightTx": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+      "key": "b6ec579e3719354c0b4f5edad308eea6bb5c4fef70b0b11f7214bdddc1ee75c0",
+      "digest": "b06a69ececea78d36df330c178ea4a179a14e41bf9e7b3a8f1718315db940682",
+      "payload": {
+        "schema": "TenderShield.audit.v1",
+        "event": "TENDER_CREATED",
+        "network": "midnight-preview",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+        "rulesDigest": "eee6f25a3c0dc9f47fc2af009a9bec1c301c3acccba032c23192fc2b87843615",
+        "source": {
+          "operation": "publish",
+          "tx": "ca1f3ecc99e0462a48724052c7717e1bdfa77763ae1d4cee5409dc63a965558d",
+          "blockHeight": "476867",
+          "blockHash": "3282bc47a4e44751aa4380ae447cb7802a2c8dfb165fce0536a8cbd7521436cb"
+        },
+        "rules": {
+          "buyer": "e9f77bdcd6a970fb75e41210f4ec52a46fc5628ab31b11cef505e4af7b6b6077",
+          "budgetCents": "2000000000",
+          "submissionEnd": "1796888215",
+          "revealEnd": "1796889415",
+          "minExperience": "3",
+          "minWarranty": "2"
+        },
+        "registryCount": "1",
+        "deployment": {
+          "tx": "de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73",
+          "blockHeight": "476774",
+          "blockHash": "e396909d7fcab9105398b69806aca1530cf36e71c8b17757625ae854f32e6371"
+        },
+        "revocation": {
+          "tx": "3337d104b2d58cf1c059eb3a5b996ae3f5788aaeff022225c857eb81c6126a8d",
+          "blockHeight": "476813",
+          "blockHash": "82dbf808a22b6ded4752164308ae85d246af0d5bcd8dc366937425a45616465d",
+          "committee": "0",
+          "threshold": "1",
+          "counter": "1"
+        },
+        "operationsDigest": "1cdfb6967e66e9f00a0815a48dd78aeb6a89986534801a59b1c6e3d0d539003d"
+      }
+    },
+    {
+      "scenario": "m06b3",
+      "evidenceClass": "LIVE",
+      "event": "BID_COMMITTED",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "midnightTx": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+      "key": "2991e43f575ae018e2f2f09aa0830947be8891822a54aec9d4e74345b621b6f7",
+      "digest": "f9609c20c2f3a007dd29783d284e815dd90b644f4d0452adf9948cf9ee5ec2f2",
+      "payload": {
+        "schema": "TenderShield.audit.v1",
+        "event": "BID_COMMITTED",
+        "network": "midnight-preview",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+        "rulesDigest": "eee6f25a3c0dc9f47fc2af009a9bec1c301c3acccba032c23192fc2b87843615",
+        "source": {
+          "operation": "submit",
+          "tx": "4169aa1e620695023b233bbc92a828d2635ea389710f7ec933eda9f515f9e8d5",
+          "blockHeight": "476913",
+          "blockHash": "73eac88836ae2765c256c08c48d2739a00a76a517015c9ab1896767e924920b6"
+        },
+        "bid": {
+          "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "commitment": "f18fd86abc5de1cfe6247a9e5789d9c65fd5862f3e54cc5c1413cbaab4228e59",
+          "index": "0",
+          "nextIndex": "1"
+        }
+      }
+    },
+    {
+      "scenario": "m06b3",
+      "evidenceClass": "LIVE",
+      "event": "TENDER_CLOSED",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "midnightTx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+      "key": "1caf699dc66ddddbb36f23356d134baf671ac25af7a5201cab9e450862d2ff28",
+      "digest": "75b67913a0d4b7d7bdf862470c9851a6898cc90d07605bbe8622c1db0f045325",
+      "payload": {
+        "schema": "TenderShield.audit.v1",
+        "event": "TENDER_CLOSED",
+        "network": "midnight-preview",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+        "rulesDigest": "eee6f25a3c0dc9f47fc2af009a9bec1c301c3acccba032c23192fc2b87843615",
+        "source": {
+          "operation": "evaluate",
+          "tx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+          "blockHeight": "478276",
+          "blockHash": "76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b"
+        },
+        "revealedSetDigest": "1be5393da267763a02ee3a826d1c3e296703ae972ba140d8f48f773b0b4632a0",
+        "slotCount": "1",
+        "revealedCount": "1",
+        "outcome": {
+          "present": "true",
+          "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "index": "0",
+          "amountCents": "1650000000"
+        }
+      }
+    },
+    {
+      "scenario": "m06b3",
+      "evidenceClass": "LIVE",
+      "event": "TENDER_AWARDED",
+      "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+      "midnightTx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+      "key": "d51fef7ae7a0cf95600dbdf9df9bf45a9677a98f9ccad3dfd5e9cc9578e36c40",
+      "digest": "da5e6b8bd8793ad44aee8ed79c868d218ae6123d128fac7d3a627cab5efcf30e",
+      "payload": {
+        "schema": "TenderShield.audit.v1",
+        "event": "TENDER_AWARDED",
+        "network": "midnight-preview",
+        "contract": "b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612",
+        "tender": "6b52a3fae45e0063599168079fad2147b274987cdfbab38dbbeb0aed320480dd",
+        "rulesDigest": "eee6f25a3c0dc9f47fc2af009a9bec1c301c3acccba032c23192fc2b87843615",
+        "source": {
+          "operation": "award",
+          "tx": "20d8348ce11a74e048074441520d05d0de8793681f6ccc37852283c00d7973cc",
+          "blockHeight": "478318",
+          "blockHash": "55551bbe78fbd20528ad6119cb108a22593caa5ebe4feb6774a3b1f976a6e7d5"
+        },
+        "evaluation": {
+          "tx": "da2b5da1ac8c45b5787ea21b0a9a71ad5be9238d69394e1fd69d8ea42da1f5d7",
+          "blockHeight": "478276",
+          "blockHash": "76b93bce90e67a33a18f6c71d05ff5ad7a7ca0aa83b3cbabfef475119cd19e6b"
+        },
+        "revealedSetDigest": "1be5393da267763a02ee3a826d1c3e296703ae972ba140d8f48f773b0b4632a0",
+        "winner": {
+          "supplier": "41b59ae1a932bfe7d459c95891b1f0330e47e5cfd17ed08a9a3913ea22ed4917",
+          "index": "0",
+          "amountCents": "1650000000"
+        }
+      }
+    }
+  ]
+}

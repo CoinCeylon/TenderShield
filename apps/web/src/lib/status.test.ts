@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freshnessStatusSchema, providerStatusSchema, tenderDetailSchema, verificationVerdictSchema, type TenderDetail } from '@tendershield/shared'
-import { compareWithReference, coordinationView, freshnessView, providerView, verdictDisplay, verdictView } from './status'
-import { publicationGate } from './gate'
+import { compareWithReference, coordinationView, coverageSummary, freshnessView, notYetVerifiedView, providerView, verdictDisplay, verdictView } from './status'
 import primaryExample from '../../../../docs/api-examples/tender-primary.json'
 import withheldExample from '../../../../docs/api-examples/tender-withheld.json'
 
@@ -67,19 +66,25 @@ describe('historical verdict display', () => {
   })
 })
 
-describe('client publication gate', () => {
-  it('finds revocation-before-publication evidence in the recorded order, but never claims verification', () => {
-    const g = publicationGate(primary())
-    expect(g.status).toBe('evidence-present')
-    expect(g.authorizesWrites).toBe(false)
-    expect(g.summary).toMatch(/Preliminary check only/)
-    expect(g.summary).toMatch(/does not show that the contract is immutable/)
-    expect(g.summary).toMatch(/never enables publication or participation/)
+describe('verification coverage wording (M06-C Step 7A, F2)', () => {
+  const zero = { VERIFIED: 0, PENDING_ANCHOR: 0, MISMATCH: 0, UNAVAILABLE: 0, DUPLICATE: 0 }
+  it('separates zero events, not verified, partial and complete coverage', () => {
+    expect(coverageSummary(zero, 0)).toEqual({ kind: 'no-events', events: 0, covered: 0, uncovered: 0, text: 'No audit events' })
+    expect(coverageSummary(zero, 4)).toEqual({ kind: 'not-verified', events: 4, covered: 0, uncovered: 4, text: 'Not yet verified' })
+    expect(coverageSummary({ ...zero, VERIFIED: 7 }, 11)).toEqual({ kind: 'partial', events: 11, covered: 7, uncovered: 4, text: '7 of 11 events covered by the last completed run' })
+    expect(coverageSummary({ ...zero, VERIFIED: 37 }, 37)).toEqual({ kind: 'complete', events: 37, covered: 37, uncovered: 0, text: '37 events covered by the last completed run' })
+    expect(coverageSummary({ ...zero, VERIFIED: 1 }, 1).text).toBe('1 event covered by the last completed run')
   })
-  it('refuses when the maintenance update is missing or after publication', () => {
-    const d = primary()
-    expect(publicationGate({ actions: d.actions.filter(a => a.operation !== 'ContractUpdate') }).status).toBe('missing-evidence')
-    const swapped = d.actions.map(a => a.operation === 'ContractUpdate' ? { ...a, sequence: 9 } : a)
-    expect(publicationGate({ actions: swapped }).status).toBe('missing-evidence')
+  it('counts unsuccessful verdicts as coverage, never as missing results', () => {
+    expect(coverageSummary({ ...zero, MISMATCH: 2, UNAVAILABLE: 1, PENDING_ANCHOR: 1 }, 4)).toMatchObject({ kind: 'complete', covered: 4, uncovered: 0 })
+    expect(coverageSummary({ ...zero, VERIFIED: 2, DUPLICATE: 1 }, 5)).toMatchObject({ kind: 'partial', covered: 3, uncovered: 2 })
+  })
+  it('never reports more coverage than indexed events', () => {
+    expect(coverageSummary({ ...zero, VERIFIED: 9 }, 4)).toMatchObject({ kind: 'complete', covered: 4, uncovered: 0 })
+  })
+  it('labels uncovered events neutrally, not as a failure', () => {
+    expect(notYetVerifiedView.label).toBe('Not yet verified')
+    expect(notYetVerifiedView.tone).toBe('neutral')
+    expect(notYetVerifiedView.description).toMatch(/not a failed verification/)
   })
 })
