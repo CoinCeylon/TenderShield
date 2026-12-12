@@ -18,6 +18,16 @@ This guide rebuilds the public demonstration index **without any wallet**. It ha
 
 **Local simulation** is a separate thing: the E2E tests and the `FIXTURE` screenshots use mocked API responses. They prove UI behaviour, not chain state.
 
+> **Verified end to end on 2026-12-11** (M06_EVIDENCE.md §21.24). The setup ran from a fresh clone of commit `1d51af9` on macOS ARM64, with an isolated database and no wallet, journal, cache or original file. The result was 5 tenders, 68 actions, 37 events, 38 anchors and a newly obtained **37 / 37 VERIFIED**. Timings:
+> - compiler download and M01 compile: 60 s;
+> - procurement compile: 12 s;
+> - registration: 8 min;
+> - verification: 13 min.
+>
+> Linux, Windows and Intel macOS have not been tested. The architect accepted this run and closed release blocker RB-1 on 2026-12-12 (§21.25).
+>
+> Reconstruction needs the Midnight Preview and Koios providers to be available. The earlier HTTP 403 and transport outage remain unresolved disclosures. Each fresh run records new timestamps and depths. Cardano anchors evidence digests and does not verify Midnight proofs.
+
 **No secret material is needed.** This reconstruction needs no funded wallet, private signing key, recovery phrase, supplier secret, bid-opening material, browser vault or existing local journal. It reads only public chain data, from the default Midnight Preview indexer and node and from Koios (Cardano Preprod), and it submits nothing.
 
 ## Requirements
@@ -37,7 +47,7 @@ This guide rebuilds the public demonstration index **without any wallet**. It ha
 > docker compose -p tendershield-repro --env-file .env -f infrastructure/compose.yaml up -d --wait
 > ```
 >
-> Set `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` to a free port such as 55433, and `PORT` to, for example, 4100. Remove it afterwards with `docker compose -p tendershield-repro --env-file .env -f infrastructure/compose.yaml down -v`. If you change the API port, the web dev server's `/api` proxy (port 4000 in `apps/web/vite.config.ts`) will not reach it; query the API directly in that case.
+> Set `POSTGRES_PORT` and the port in `DATABASE_URL` in `.env` to a free port such as 55433, and `PORT` to, for example, 4100. Remove it afterwards with `docker compose -p tendershield-repro --env-file .env -f infrastructure/compose.yaml down -v`. If you change the API port, the web server's `/api` proxy (fixed at port 4000 in `apps/web/vite.config.ts`) and the same-origin CSP will not reach it. Either run the API on 4000 when no other TenderShield API is running, or query the API directly. The 2026-12-11 verification served the web build on another port (`vite preview --port 5273`) and forwarded the page's `/api` requests to the isolated API from the browser test harness; no application change was made.
 
 ## Part 1: offline (the four recorded scenarios)
 
@@ -89,6 +99,7 @@ How the command behaves:
 - It verifies the 8 finalized actions (canonical blocks, live state binding, transitions, locked verifier keys).
 - It imports **only if** the deterministic evidence equals the tracked report, whose SHA-256 must match. Otherwise nothing is written.
 - It is classified **LIVE**.
+- After registration the index holds 5 tenders, 68 actions and 37 events, but still only 34 anchors: the four M06-B3 anchors are discovered by the next step.
 - A dry-run report is written to the ignored `tmp/m06/registrations/`.
 
 > Do **not** use `pnpm evidence:import --snapshot <report>` for M06-B3. That path imports every tender with evidence class RECORDED_DEMONSTRATION and would misclassify the LIVE tender (finding R2 in [M06_EVIDENCE.md](M06_EVIDENCE.md) §21.22.2).
@@ -147,7 +158,8 @@ In the browser:
 1. Open **Auditor**: the overview lists "Indexed tenders" with their evidence classes and "Event coverage".
 2. Choose **Browse tenders**, then **M06-B3 live synthetic demonstration (2026-12-10)** (`/auditor/tenders/b16b5e16…7612`).
 3. The stepper shows all five lifecycle steps Completed, with the Live badge.
-4. Open **Audit evidence (4)** and choose **Recompute digests in this browser**.
+4. Open **Outcome**: the contract-selected supplier `41b59ae1…4917` (TS-DEMO-SUPPLIER-A) at LKR 16,500,000.00. The browser reference evaluation agrees.
+5. Open **Audit evidence (4)** and choose **Recompute digests in this browser**. Each event shows its bound Cardano transaction and the time of your new run.
 
 The default build is **submission-disabled**. The buyer and supplier portals are read-only, and the guided demo plays only the recorded scenarios.
 

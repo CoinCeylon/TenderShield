@@ -2994,3 +2994,225 @@ The thresholds are the defaults. There was no refresh and no provider read.
 - the 37 journal records, the 252-file wallet directory, the 18 evidence files, the reviewed plan, the registration report, both backups, both auditor reports and the 2,147-file block cache are unchanged;
 - there are 0 `ts_test_*` schemas and 0 worker locks;
 - the temporary API and the isolated Compose project were removed.
+
+### 21.24 Step 8A-RB1 accepted; Step 8A-RB1-NET wallet-free network reconstruction (2026-12-11)
+
+**Decision:** the architect accepted Step 8A-RB1 and independently confirmed:
+- CI 48820477563 and 48820482825 succeeded;
+- PR #8 is open, mergeable and unmerged at `1d51af9`;
+- develop is unchanged.
+
+One complete wallet-free network reconstruction from an isolated fresh checkout was approved. Step 8B remains unauthorized.
+
+**Result:** the reconstruction **succeeded on the first and only attempt**:
+- 5 tenders, 68 actions, 37 events, 38 anchors;
+- a **newly obtained 37 / 37 VERIFIED** run;
+- the four M06-B3 events bound to the accepted Step 6 Cardano transactions (full hashes).
+
+The original environment is byte-identical.
+
+#### 21.24.1 Baseline and isolation
+
+- **Original environment:**
+  - `~/Developer/TenderShield` on `feature/m06-live-integration`; local and remote HEAD `1d51af94e002bfd342dea069d1de239f83400a2e`; working tree clean; develop and main unchanged.
+  - Grants disabled; no operator process or lock.
+  - Fingerprints captured: 295 rows and table fingerprints, 4 runs, 37 journal records, 252 wallet files, 18 evidence files, registration report, anchor plan, both backups, both auditor reports, 2,147-file cache, and the historical evidence package (9 files).
+- **Fresh clone:** `git clone --branch feature/m06-live-integration https://github.com/CoinCeylon/TenderShield.git` into a scratch directory. HEAD `1d51af94e002…`, with no `tmp/`, `wallets/`, `.env` or `generated/`. Nothing was copied from the original repository: no `.env`, data, backups, `tmp/`, wallet, journal, vault, generated contract, cache or reports.
+- **Isolated infrastructure:**
+  - an independent `.env` from `pnpm env:init` (random credentials) with `PORT=4100`, `POSTGRES_PORT=55433` and CORS for `127.0.0.1:5273`;
+  - Compose project `tendershield-rb1net`, started with `docker compose -p tendershield-rb1net --env-file .env -f infrastructure/compose.yaml up -d --wait`.
+
+  `pnpm db:up` was not used because of the fixed project name. The resolved configuration and the actual connections confirmed the isolation:
+
+  | | Isolated | Original (untouched) |
+  | --- | --- | --- |
+  | Container | `tendershield-rb1net-postgres-1` (`89dedaa9…`) | `tendershield-postgres-1` (`85f97ee2…`) |
+  | Volume | `tendershield-rb1net_postgres_data` | `tendershield_postgres_data` |
+  | Port | 127.0.0.1:55433 | 127.0.0.1:5433 |
+  | Resolved `DATABASE_URL` | 127.0.0.1:55433 / `tendershield`; empty schema before setup | |
+
+- **Web:** a separate frontend port, 5273. The API ran on 4100.
+
+#### 21.24.2 Setup, compiler and initial state
+
+- **Toolchain and setup:** Node v22.23.5 and pnpm 10.34.9. `pnpm install --frozen-lockfile` exited 0; `pnpm env:init` exited 0.
+- **Initial import:** `pnpm index:setup` exited 0: migrations, then import of the tracked recorded snapshot; journal skipped ("no local M03 journal"). The **historical imported evidence** was:
+  - 4 tenders (all RECORDED_DEMONSTRATION), 60 actions, 33 events, 34 anchors;
+  - 1 recorded run (`recorded-ff894cf9…`, RECORDED) with 33 VERIFIED results;
+  - 0 coordination records, 0 locks, no wallet material.
+- **`node scripts/m01-compile.mjs`:** exit 0 in 60 s. The Compact archive was downloaded and checksum-verified; the compiler is **0.36.1 (7fa3a117c 2026-11-11)**.
+- **`node scripts/m02-compile.mjs procurement`:** exit 0 in 12 s.
+- **`node scripts/m06-artifacts.mjs verify`:** exit 0, `{"verified":true,"circuits":8,"manifestSha256":"a0edb75d…d6bd"}`. The generated contract module (`08a1acb4…34ea`) and the prover and verifier keys of the 8 circuits were produced in the clone and match the pinned manifest byte for byte. No key material or private secret was involved.
+
+#### 21.24.3 Provider readiness (one round, 2026-12-11T16:35:44Z)
+
+The round used the default endpoints and no credentials.
+- **Midnight Preview node:** reachable, finalized head 497702.
+- **Indexer:** reachable. The M06-B3 latest action is still the accepted award `20d8348c…73cc` at height 478318; the deployment `de3cfc8b…9a73` is discoverable.
+- **Koios (Preprod):** reachable, tip 5517237. All four Step 6 anchors were found at heights 5513923, 5513926, 5513927 and 5513928, with label 65536 digests matching the reviewed plan.
+
+#### 21.24.4 Pinned registration (executed once)
+
+```
+pnpm index:register --contract b16b5e1665643a3a47a24191a6bd522d386ba2a17ec4f068ce7436a1713f7612 --deploy-tx de3cfc8b2783dbe7d1d853fe173a1e37f7739eb6e012a1cd0ef15a06218c9a73 --scenario m06b3 --apply --expect packages/blockchain/coordinator/test-fixtures/m06b3-step3-registration-report.json --expect-sha256 23b7d5e6b99ab5a7b4d2ff8be00de68e3e7387f6e9423ed0337b5886c15e65b9
+```
+
+The command ran from 16:36:04 to 16:44:04Z and exited 0.
+- **Collection:** a fresh paced scan of 476774–478318 (1,545 blocks fetched, 0 cache hits, 0 cache writes; finalized head 497706).
+- **Verification:** `verified` m06b3 with 8 actions; terminal chain required.
+- **Pin:** the tracked fixture with SHA `23b7d5e6…65b9`, `deterministicEvidence: identical`.
+- **Import:** 1 tender created (LIVE), 8 actions and 4 events created, phase 4.
+
+**Post-registration state:** 5 tenders (4 RECORDED_DEMONSTRATION + 1 LIVE), 68 actions, 37 events, 34 anchors, 1 run, 0 coordination records. `index:sync` and `evidence:import --snapshot` were not run.
+
+#### 21.24.5 Fresh verification (executed once)
+
+`pnpm verify:refresh` (default fresh path) ran from 16:44:04 to 16:57:04Z and exited 0.
+- **Run:** `live-cdff17d8-167c-4976-a3f5-a809db414b55` (LIVE, fresh), started 2026-12-11T16:56:09.352Z, completed **2026-12-11T16:56:46.144Z**.
+- **Midnight scan:** 2,147 blocks fetched, 0 cache hits, 2 groups; finalized height 497787. Cardano tip 5517285.
+- **Result:**
+  - counts `{"VERIFIED":37}`; anchor states verified 37, missing, pending, invalid, conflicting and unavailable all 0;
+  - `chainsComplete: true`, `outcomesAgree: true`, `indexDrift: 0`, `unexpectedAnchors: 0`;
+  - 0 DUPLICATE; 37 audit anchors bound to 37 distinct events (exactly one per event), plus the one known M01 feasibility anchor, for **38 anchor records**.
+
+**M06-B3 bindings in the isolated index.** The key, digest and Cardano transaction were compared as full values with the tracked anchor plan and the historical evidence package; 4 / 4 are equal.
+
+| Event | Cardano Preprod transaction | Block | Depth at the new run | Digest |
+| --- | --- | --- | --- | --- |
+| TENDER_CREATED | `7229c905069b501e82e53e7ad8ad1e3489b37646b97551904dfced712436b8c0` | 5513923 | 3362 | `b06a69ec…0682` |
+| BID_COMMITTED | `85237c955733b63646d6f0b9bfba870098109d4719ab834cd82bc9bd12245a1f` | 5513926 | 3359 | `f9609c20…c2f2` |
+| TENDER_CLOSED | `b54b12c0210f7a5e0ee97de503f79e488b4a253c16485a8bb8f1baa1de785115` | 5513927 | 3358 | `75b67913…5325` |
+| TENDER_AWARDED | `ab605dba1bc07e21433e4ff433dd27594d4d1e9817159dcf0f0f823168cf3b02` | 5513928 | 3357 | `da5e6b8b…f30e` |
+
+**Final isolated counts:** 5 tenders, 68 actions, 37 events, 38 anchors, 2 runs (recorded and the new LIVE run), 70 event verifications (33 + 37, all VERIFIED), 0 coordination records, 0 locks. Run IDs, times, depths and totals differ from the original index, as expected.
+
+#### 21.24.6 API and browser validation (22 / 22)
+
+**How it was served:**
+- **Build:** the clone's default, submission-disabled build (`pnpm build`, no `VITE_` variable in its `.env`), served with `vite preview --port 5273`.
+- **API:** the compiled API on 4100 against the isolated database.
+- **Browser:** a clean Playwright context with no wallet. Because the app's `/api` proxy is fixed to port 4000, the test harness forwarded the page's `/api` requests to 4100; 23 requests were forwarded and the browser contacted no other host.
+
+**Results:**
+- **API:** health ok; 5 tenders, 37 events, 38 anchors (no unexpected or malformed, 1 M01 feasibility), 37 VERIFIED.
+- **Run state:** the latest completed run is the new run (FRESH, attempt COMPLETED).
+- **M06-B3 data:** LIVE, 8 actions, AWARDED, supplier `41b59ae1…4917`, 1,650,000,000 cents.
+- **Pages:**
+  - Home: 4 recorded + 1 live, "Verified at last completed run 37 of 37".
+  - Auditor: "Indexed tenders", "All 37 events covered by the last completed run", 4 Recorded demonstration + 1 Live rows.
+  - M06-B3: Awarded, Live badge, synthetic label; stepper 5 Completed; Midnight actions (8); Outcome tab LKR 16,500,000.00 (contract and browser reference agree).
+- **Audit evidence:** 4 Verified; browser digest recomputation 4 of 4; all four Step 6 transactions shown; results tied to the new run (11 Dec 2026), not the historical 10 Dec run.
+- **Portals:** buyer read-only; supplier "not authorized"; "Submission is disabled in this build."; guided demo limited to the 4 recorded scenarios.
+- **Storage:** no wallet, vault or grant storage created.
+
+The first run of the script passed 18 of 20 checks. Both failures were assertion errors, fixed before the 22 / 22 rerun:
+- `anchors.unexpected` and `malformed` are arrays, not counts;
+- the award amount is on the Outcome tab, not the overview tab.
+
+**Screenshots** (ignored `tmp/m06/screenshots/`, mode 0600, each with a "NEW RECONSTRUCTION — fresh clone, isolated database, verification newly obtained 2026-12-11 (not the historical capture)" banner):
+- `rb1net-overview.jpg`
+- `rb1net-auditor-summary.jpg`
+- `rb1net-m06b3-awarded.jpg`
+- `rb1net-m06b3-anchor-bindings.jpg`
+
+A sanitized report with public identifiers, counts and timings only is at `tmp/m06/rb1net-reconstruction-report.json` (ignored, 0600). The historical evidence package was not modified.
+
+#### 21.24.7 What was not used, workload, cleanup and preservation
+
+- **Not used:** no wallet, Lace, signing key, recovery phrase, supplier secret, bid opening, browser vault, journal, original cache, original `.env`, original generated contract or report. No transaction was submitted or signed on either chain.
+- **Network workload (as authorized, no failures, no retries needed):**
+  - one compiler download;
+  - one readiness round (2 Midnight RPC or indexer reads, 1 transaction fetch, 1 Koios tip and 4 Koios transaction reads);
+  - one registration collection (1,545 blocks);
+  - one verification (2,147 blocks plus Koios address history).
+
+  No 403, 429 or outage occurred. No lifecycle or auditor scan was run.
+- **Cleanup:**
+  - API and preview stopped by PID or port; ports 4100 and 5273 free.
+  - `docker compose -p tendershield-rb1net … down -v` ran only after verifying the target's project label and volume name; the container, volume `tendershield-rb1net_postgres_data` and network were removed. No global prune was used.
+  - The clone was deleted, including its `.env`, compiler, generated contract and registration report.
+  - The original `tendershield-postgres-1` stayed up and healthy throughout.
+- **Original environment (byte-identical):**
+  - 295 rows and table fingerprints; 4 runs including the UNAVAILABLE run; 0 locks; 0 `ts_test_*` schemas;
+  - 37 journal records; 252 wallet files; 18 / 18 evidence files;
+  - registration report, anchor plan, both backups, both auditor reports; the 2,147-file cache;
+  - the historical evidence package (9 files); no new file in `tmp/m06/registrations`.
+
+#### 21.24.8 RB-1 status and remaining limitations
+
+**Every acceptance criterion of the reconstruction is met.** At the time of writing RB-1 was ready for architect closure; it was closed on 2026-12-12 (§21.25). An independent developer on macOS ARM64 can reproduce the five-tender demonstration and a new 37 / 37 dual-chain verification from the repository and public testnet evidence alone, without any wallet or private state.
+
+**Remaining limitations:**
+- The scripted compiler install is macOS ARM64 only; Linux, Windows and Intel macOS are untested.
+- Reconstruction depends on the availability of the Midnight Preview and Koios providers. Provider reliability issues (the HTTP 403 and the transport outage) are **not** known to be resolved.
+- Results are newly obtained and time-dependent: depths grow, and later anchors at the address would be reported as unexpected.
+- The portal's `/api` proxy is fixed at port 4000.
+- All earlier disclosures remain (§21.22.7).
+
+### 21.25 Step 8A-RB1-NET accepted; release blocker RB-1 closed (2026-12-12)
+
+**Decision.** The architect formally accepted Step 8A-RB1-NET and **closed release blocker RB-1**. The architect independently confirmed that PR #8 was open, mergeable and unmerged, with head `1d51af94e002bfd342dea069d1de239f83400a2e` and base `f85278eb1d17fe0c762137c8d0943eddda4dc5c4`.
+
+**Acceptance basis** (§21.24):
+- Compact 0.36.1 was downloaded and compiled from the clean checkout, and the 8 circuits match the pinned manifest.
+- The reconstruction produced 5 tenders (4 RECORDED_DEMONSTRATION, 1 LIVE synthetic), 68 Midnight actions, 37 audit events and 38 Cardano anchor records.
+- A fresh verification gave **37 / 37 VERIFIED**: run `live-cdff17d8-167c-4976-a3f5-a809db414b55`, completed **2026-12-11T16:56:46.144Z**.
+- All four M06-B3 anchor bindings equal the accepted Step 6 evidence (full hashes). The outcome is AWARDED at LKR 16,500,000.00.
+- Browser validation passed 22 / 22.
+- No private wallet, journal, browser vault or original cache was needed, and nothing was submitted or signed.
+- The original environment was preserved, and the isolated resources were removed.
+
+**Approved scope for this closeout:**
+- final RB-1 documentation;
+- one documentation commit and a fast-forward push of `feature/m06-live-integration`;
+- an update to the PR #8 description;
+- CI observation.
+
+Step 8B (merge) and Step 8C (release) remain unauthorized. No further provider reads, compilation, registration, verification refresh, reconstruction or lifecycle scan was performed for this closeout.
+
+#### 21.25.1 Two distinct records
+
+| | Historical evidence package | New reconstruction result |
+| --- | --- | --- |
+| Where | `docs/evidence/m06b3/` (tracked, unchanged; §21.23) | `tmp/m06/` (ignored, not committed) |
+| Source | API captures from the original index | Fresh clone, isolated database, new provider reads |
+| Verification run | `cached-13d9f7a0-278c-4a11-b764-9ffafa7bf540`, 2026-12-10T22:32:47.639Z | `live-cdff17d8-167c-4976-a3f5-a809db414b55`, 2026-12-11T16:56:46.144Z |
+| Result | 37 / 37 VERIFIED | 37 / 37 VERIFIED |
+| Counts | 5 tenders, 68 actions, 37 events, 38 anchors | 5 tenders, 68 actions, 37 events, 38 anchors |
+
+The run IDs, timestamps and confirmation depths differ by design. A fresh verification always records a new run, and the depths grow with each Cardano block.
+
+#### 21.25.2 Reconstruction artifacts (kept outside Git)
+
+All five files are in the ignored `tmp/m06/` directory, mode 0600. They are not committed and need separate approval before they are added to the repository.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `tmp/m06/rb1net-reconstruction-report.json` | 6,437 | `744c4f7a86bbea90bea751403a1c9ed6638be03793f850af4dbbca5aab03ffee` |
+| `tmp/m06/screenshots/rb1net-overview.jpg` | 176,214 | `821220f48521a437fc9d5153acecd1bcc41a6877dc3056bd6a62c96bd2ba16bf` |
+| `tmp/m06/screenshots/rb1net-auditor-summary.jpg` | 301,416 | `abb9772c8a131d6922e3a655ceb6536c96bdf22c5d87befcabd1053478459fa0` |
+| `tmp/m06/screenshots/rb1net-m06b3-awarded.jpg` | 111,004 | `3b309f46c42b77371a02f6226a2c0a77be310b0c23d50fc602c29421843cffbb` |
+| `tmp/m06/screenshots/rb1net-m06b3-anchor-bindings.jpg` | 241,143 | `eddd98a73540d6315c18fbcc7832410d4da4080622b90e64c968c507d106405b` |
+
+**Privacy review (2026-12-12):**
+- **Report:** public identifiers, counts, heights, timings and comparison flags only. It contains no credential, connection string, filesystem path or environment value.
+- **Screenshots:** public testnet data and UI text only, with the abbreviated public anchoring address. They show no wallet, vault, account, personal data or local path. Each carries the "NEW RECONSTRUCTION … not the historical capture" banner.
+
+#### 21.25.3 Browser validation notes (unchanged from §21.24.6)
+
+- **Assertion failures:** the first run passed 18 of 20 checks. Both failures were errors in the test script's assertions, not application defects:
+  - the API returns `anchors.unexpected` and `anchors.malformed` as arrays, not counts;
+  - the award amount appears on the M06-B3 **Outcome** tab, not on the default tab.
+
+  The assertions were corrected and the rerun passed 22 / 22. **No application code was changed during the reconstruction.**
+- **API port:** the web application's `/api` proxy is fixed at port 4000, and its CSP allows only same-origin connections. The isolated API ran on 4100, so the browser test harness forwarded the page's `/api` requests to it. Running the API on an arbitrary port was **not** demonstrated without that routing.
+- **Ordinary startup still accurate:** the documented clean-checkout procedure (`pnpm db:up` with API port 4000 and the web dev server) remains correct when no other TenderShield instance is running. The reconstruction used the same commands, except for an explicit Compose project name and alternative ports to isolate it from the original environment.
+
+#### 21.25.4 Disclosures that remain
+
+- The reconstruction was performed on **macOS ARM64** only; Linux, Windows and Intel macOS are untested. The scripted compiler install supports macOS ARM64 only.
+- Network reconstruction depends on the availability of the Midnight Preview node and indexer and of Koios. The earlier **HTTP 403** and **transport outage** remain unresolved reliability disclosures; one successful run does not establish provider reliability.
+- Fresh verification produces new timestamps and confirmation depths, and anchors added later at the address would be reported as unexpected.
+- **Cardano anchors audit evidence digests.** Cardano does not independently execute or verify Midnight zero-knowledge proofs, and the anchors are not a trustless bridge. EX-01 and EX-02 remain.
+- TenderShield remains a **competition MVP on test networks**: it is not production software and has no security certification.
+- All earlier disclosures in §21.22.7 and §21.23 remain.
