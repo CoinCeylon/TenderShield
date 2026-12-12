@@ -3216,3 +3216,77 @@ All five files are in the ignored `tmp/m06/` directory, mode 0600. They are not 
 - **Cardano anchors audit evidence digests.** Cardano does not independently execute or verify Midnight zero-knowledge proofs, and the anchors are not a trustless bridge. EX-01 and EX-02 remain.
 - TenderShield remains a **competition MVP on test networks**: it is not production software and has no security certification.
 - All earlier disclosures in §21.22.7 and §21.23 remain.
+
+### 21.26 Step 8B: PR #8 merged into develop; M06 closed (2026-12-12)
+
+**Decision.** The architect accepted the RB-1 closeout and approved Step 8B; the repository owner authorized the merge. On 2026-12-12 the architect accepted Step 8B and **closed M06 as an engineering milestone**. The competition MVP implementation is functionally frozen.
+
+**Pre-merge baseline.** All of the following were confirmed before merging:
+- feature HEAD `a8734ef` locally and on the remote; develop `f85278eb`; main `2066563a`;
+- PR #8 open, mergeable and CLEAN, from `feature/m06-live-integration` into `develop`, with both `verify` checks successful and no auto-merge set;
+- demonstration grants not set; no worker locks;
+- all protected fingerprints matching.
+
+`develop` has no branch-protection rules (the API returns 404), so no bypass was possible or used.
+
+**Merge.** Command: `gh pr merge 8 --merge --match-head-commit a8734ef1999ca48b5fded96a2e8f6a2ca3a03fbc`, a standard merge commit with a head-SHA guard. No squash, rebase, force-push, auto-merge or administrative bypass was used, and the feature branch was kept.
+
+| | |
+| --- | --- |
+| Merged at | 2026-12-12T10:00:51Z |
+| Merge commit | `5d223dce4f8124f665b3c575f456737746105df9` |
+| Parent 1 (develop) | `f85278eb1d17fe0c762137c8d0943eddda4dc5c4` |
+| Parent 2 (feature) | `a8734ef1999ca48b5fded96a2e8f6a2ca3a03fbc` |
+| Merged tree | `7cbd68246b3a997f2d5ac99ddda3269b5143b053`, identical to the feature tree |
+| Main | `2066563afefddb33a202f3ebbe144e8f41ae689f` (unchanged) |
+
+Local `develop` was fast-forwarded to `5d223dc`. The feature head is an ancestor of the merge commit, and the working tree is clean.
+
+**Post-merge develop CI.** Run [48960795235](https://github.com/CoinCeylon/TenderShield/actions/runs/48960795235) (push to `develop` at `5d223dc`) succeeded. Every step succeeded, in order:
+- frozen-lockfile install, `env:init`, `db:up`, `db:migrate`;
+- typecheck, lint, unit tests, build, `db:check`;
+- integration tests;
+- Playwright install, then E2E.
+
+| Suite | Result |
+| --- | --- |
+| Shared | 23 passed |
+| API | 17 passed |
+| Cardano | 146 passed |
+| Coordinator | 81 passed |
+| Web | 218 passed, 3 skipped (disclosed) |
+| **Unit total** | **485 passed, 3 skipped** |
+| Integration coverage | 26 checks |
+| E2E | 102 / 102 passed |
+
+The existing build-size warning is still reported.
+
+**Preservation.** Checked before the merge and again after switching to `develop`; everything was unchanged:
+- the 295 database rows and all table fingerprints;
+- the 4 verification runs, including the UNAVAILABLE run; 0 worker locks;
+- the 37 journal records, 252 wallet files and 18 baseline evidence files;
+- the reviewed anchor plan, accepted registration report, both restore-tested backups and both auditor reports;
+- the 2,147-block cache, the historical evidence package, and the sanitized reconstruction report and 4 screenshots (§21.25.2).
+
+No provider scan, verification refresh, reconstruction, transaction, signing or wallet operation was performed.
+
+**Release steps.** Step 8C was subdivided:
+- **8C-A** (approved 2026-12-12): final release documentation through a documentation PR into `develop`, then the develop-to-main release PR, which is not merged;
+- **8C-B**: merge into `main` and validate main CI;
+- **8C-C**: an annotated release tag.
+
+8C-B, 8C-C and M07 need separate approval. The final release documentation commit and its documentation PR are recorded in that PR and in the release PR rather than here.
+
+**Limitations retained:**
+- EX-01 and EX-02.
+- The Preview HTTP 403 and transport outage, not known to be resolved.
+- The Midnight fee discrepancy.
+- The unexecuted cache-dependent tests and the 3 skipped tests.
+- The 26 assessed tooling advisories and the build-size warning.
+- The provider, discovery, verified-cache and local-journal trust boundaries.
+- The Step 6 stop-guard limitation.
+- Reconstruction tested on macOS ARM64 only, and the API proxy fixed at port 4000.
+- Role- and name-based accessibility checks only.
+- The operator commands are local CLIs: registration, verification and anchoring run on an operator workstation, and anchoring requires the local durable journal and wallet.
+
+TenderShield remains a competition MVP on test networks. Midnight is authoritative; Cardano anchors deterministic audit-evidence digests. Cardano does not verify Midnight zero-knowledge proofs, and the anchors are not a trustless bridge.

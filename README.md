@@ -4,9 +4,72 @@
 
 A Hybrid Blockchain-Based Privacy-Preserving and Verifiable Procurement Platform Using Cardano and Midnight. UniHack 2026 · Blockchain for Real-World Adoption.
 
-## Implementation boundary
+## The problem and the approach
 
-TenderShield has a working Midnight procurement smart contract: `packages/contracts/midnight/src/procurement/procurement.compact`. It provides immutable tender rules, a frozen test supplier registry, address-bound bid commitments, ledger-time deadlines and deterministic lowest-eligible-bid evaluation. It was validated locally and with 60 finalized transactions on the Midnight Preview test network. In the primary laptop scenario supplier B wins at LKR 16,500,000 and ineligible supplier C cannot reveal. M03 added a Cardano audit layer (`packages/blockchain/cardano/src/audit`, with CLIs in `packages/contracts/midnight/src/procurement/audit-*.mjs`). It derives deterministic `TenderShield.audit.v1` digests from finalized Midnight Preview evidence and anchors them as label-65536 metadata on Cardano Preprod. A file-journalled single-worker coordinator does the anchoring, and a read-only auditor re-verifies it. All 33 approved events of the four M02 tenders are anchored, and the auditor verified all of them. Anchors prove that a digest was published; they are not Midnight proof verification or a bridge. The React frontend, Express API, PostgreSQL/Prisma infrastructure, shared validation and test/CI foundations come from M00. M04 (integrated) adds a non-authoritative PostgreSQL public index, a PostgreSQL coordination journal, and a read-only API (`/api/tenders`, `/api/tenders/:contract`, `…/events`, `…/verification`, `/api/audit/summary`) over the recorded evidence ([M04 evidence](docs/M04_EVIDENCE.md)). M05 (conditionally accepted) adds functional Auditor, Buyer and Supplier portals over that API, browser-side evidence digest matching, local buyer drafts and an encrypted browser bid vault; write controls stay disabled because live wallet integration, browser transaction building and full publication verification are M06 work ([M05 evidence](docs/M05_EVIDENCE.md)). Midnight is authoritative; Cardano provides independent audit anchors; PostgreSQL must not become the source of procurement outcomes. See [status](docs/STATUS.md), [M02 evidence](docs/M02_EVIDENCE.md) and [M03 evidence](docs/M03_EVIDENCE.md) for actual results and limitations (EX-01/EX-02).
+Public procurement needs two things that pull against each other:
+- **Bid confidentiality.** Suppliers must not see competitors' amounts before the deadline.
+- **Public accountability.** Anyone should be able to check that the published rules picked the winner.
+
+Sealed paper bids and closed e-procurement systems ask everyone to trust the operator on both counts.
+
+TenderShield splits the job across two test networks and the browser:
+
+| Layer | Role |
+| --- | --- |
+| **Midnight Preview** (authoritative) | A Compact smart contract holds immutable tender rules, a frozen supplier registry and deadlines. It accepts salted bid commitments, checks each reveal against its commitment and the eligibility rules, and selects the winner deterministically. Procurement outcomes come from this contract. |
+| **Cardano Preprod** (audit anchors) | Deterministic `TenderShield.audit.v1` digests of finalized Midnight evidence are anchored as label-65536 transaction metadata. An auditor can check that the evidence was published and has not changed since. |
+| **Browser** | Supplier bid data stays in an encrypted browser vault (AES-GCM, passphrase-derived key via PBKDF2) until the supplier chooses to reveal. Auditors can recompute the evidence digests locally. |
+| **PostgreSQL / API** | A non-authoritative public index and read-only REST API over chain evidence. It never decides an outcome. |
+
+Cardano does **not** verify Midnight zero-knowledge proofs, and the anchoring is **not** a trustless bridge. **Dual-chain evidence verification** means that every audit event rebuilt from finalized Midnight evidence must match one sufficiently deep Cardano anchor.
+
+**Scope.** TenderShield is a **competition MVP on test networks only** (UniHack 2026). It is not production software, holds no security certification, and has executed no mainnet transaction or payment.
+
+## What is implemented
+
+**Contract-enforced lifecycle.** The contract is `packages/contracts/midnight/src/procurement/procurement.compact`. The phases are Draft, Open (sealed submission), Reveal, Evaluated and Awarded, and they are enforced against ledger time and contract identities.
+
+**Bid privacy.**
+- A bid is submitted as a salted commitment. The amount and eligibility claims are not on chain until the supplier reveals them.
+- **Revealed bids become public on the ledger by design.** Unrevealed bids are never disclosed.
+
+**Deterministic winner selection.** The contract scans a fixed set of 16 slots and selects the lowest eligible revealed amount, using the earliest submission index on ties. Amounts are integer LKR cents. The browser runs a shared reference evaluator that shows whether it agrees with the contract; it never overrides the contract.
+
+**Portals** (React):
+- **Auditor:** totals, verification breakdown, provider status, and per-tender evidence timelines with Cardano anchors, observed depth and in-browser digest recomputation.
+- **Buyer:** immutable rules, deadlines, registry, lifecycle and the contract-computed outcome, plus local draft preparation.
+- **Supplier:** eligibility and deadline windows, the encrypted bid vault with backup, and reveal preparation from the vault.
+- **Guided demo:** the four recorded scenarios.
+
+**Live wallet workflow.** Lace is supported through the Midnight dApp connector. Browser transaction building and proving exist for the synthetic demonstration scenario, behind a scoped, time-limited demonstration grant.
+
+**Submission is disabled in the default build.** The competition demonstration is read-only and needs no wallet. The grant is a client-side interlock, not an on-chain security boundary.
+
+**Operator commands.** Local operator CLIs index public chain evidence (`index:register`, `index:sync`) and verify it (`verify:refresh`); all of them only read from the chains. Anchoring uses a single-worker, journalled coordinator that needs a local durable journal and a funded test wallet, and it is **not** part of the public demonstration.
+
+## Demonstrated results
+
+Two kinds of tender appear in the index, and they must not be confused:
+- **4 recorded scenarios** (M02, 2026-12-07/08). They comprise 60 finalized Midnight Preview transactions and 33 audit events, all anchored on Cardano Preprod. The primary laptop scenario awards supplier B at LKR 16,500,000, and ineligible supplier C cannot reveal.
+- **1 live synthetic tender, M06-B3** (2026-12-10). This is a synthetic demonstration run by the owner through Lace, **not an actual government procurement**. It comprises:
+  - 8 finalized Midnight Preview transactions (deploy `de3cfc8b…9a73` to award `20d8348c…73cc`), 6 of which carry contract zero-knowledge proofs;
+  - 4 audit events anchored by 4 Cardano Preprod transactions;
+  - an AWARDED outcome to the synthetic supplier `41b59ae1…4917` at **LKR 16,500,000.00**.
+
+| Result | Value | Date and nature |
+| --- | --- | --- |
+| Indexed tenders | 5 (4 recorded, 1 live synthetic) | Accepted index, 2026-12-10 |
+| Midnight lifecycle actions | 68 | Accepted index |
+| Audit events | 37 | Accepted index |
+| Cardano anchors indexed | 38: 37 audit anchors (one per event) + 1 M01 feasibility anchor | Accepted index |
+| Dual-chain verification | **37 / 37 VERIFIED** | Historical run `cached-13d9f7a0…`, completed 2026-12-10 22:32:47Z ([evidence package](docs/evidence/m06b3/README.md)) |
+| Independent reconstruction | **37 / 37 VERIFIED**, same counts, all 4 M06-B3 anchor bindings equal to the accepted transactions | New run `live-cdff17d8…`, completed 2026-12-11 16:56:46Z, from a fresh clone with an isolated database and no wallet ([M06_EVIDENCE.md §21.24](docs/M06_EVIDENCE.md)) |
+| M06-B3 lifecycle verification | 21 / 21 checks | `m06-lifecycle-verify.mjs`, recorded 2026-12-10 |
+| Reconstruction browser checks | 22 / 22 | 2026-12-11, default submission-disabled build |
+
+Verification results are point-in-time observations. Confirmation depths grow over time, and a new run records a new timestamp.
+
+Full records: [status](docs/STATUS.md), [M06 evidence](docs/M06_EVIDENCE.md) (§19–§21), [M03](docs/M03_EVIDENCE.md), [M02](docs/M02_EVIDENCE.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Requirements
 
@@ -33,6 +96,8 @@ Visit http://127.0.0.1:5173. The frontend proxies `/api` to http://127.0.0.1:400
 
 The default database bind is `127.0.0.1:5432`. To change it, update `POSTGRES_PORT` and the port in `DATABASE_URL` in your ignored `.env`. If you change the API port, also update the Vite proxy and Playwright server URLs. Docker credentials initialize a new volume only; changing `.env` does not rotate an existing PostgreSQL user's password. Do not remove the volume to troubleshoot without deciding how to preserve its data.
 
+Then open the **Auditor** portal. To load the demonstration data (the four recorded scenarios, offline), run `pnpm index:setup` after `pnpm db:up`. For the full five-tender index, see [Reproducing the demonstration](#reproducing-the-demonstration).
+
 ## Commands
 
 | Command | Purpose |
@@ -52,21 +117,21 @@ The default database bind is `127.0.0.1:5432`. To change it, update `POSTGRES_PO
 | `pnpm db:generate` | Generate the ignored Prisma client |
 | `pnpm db:check` | Execute a real SQL query and query the migrated model |
 | `pnpm db:down` | Stop/remove the container/network; retain the database volume |
+| `pnpm index:setup` | Migrate, then import the tracked recorded snapshot (offline; four recorded scenarios) |
+| `pnpm index:register …` | Register a deployed tender from public Midnight evidence; with `--apply --expect … --expect-sha256 …` it is pinned to a tracked report (read-only toward the chain) |
+| `pnpm verify:refresh` | Run a new dual-chain verification from public Midnight and Cardano providers (read-only toward the chains) |
 
 Shared and database packages export compiled ESM and declarations. Changes to their source require `pnpm build:packages` (then restart the API if needed); application source itself is watched. No implicit deployment or database reset is performed.
 
 ## Reproducing the demonstration
 
-[docs/DEMONSTRATION_REPRODUCTION.md](docs/DEMONSTRATION_REPRODUCTION.md) rebuilds the public demonstration index from a clean checkout **without any wallet**.
-- **Offline:** the four recorded scenarios (Part 1).
-- **With read-only access to public providers:** the real testnet M06-B3 tender and a newly obtained dual-chain verification (Part 2).
+[docs/DEMONSTRATION_REPRODUCTION.md](docs/DEMONSTRATION_REPRODUCTION.md) rebuilds the public demonstration index from a clean checkout **without any wallet**, private key, journal or secret:
+- **Part 1 (offline):** the four recorded scenarios: 4 tenders, 60 actions, 33 events, 34 anchors.
+- **Part 2 (read-only public providers):** compile with Compact 0.36.1, pinned registration of M06-B3, then `pnpm verify:refresh`, giving 5 tenders, 68 actions, 37 events, 38 anchors and a **newly obtained** verification.
 
-The historical result of the accepted index (37 / 37 VERIFIED at the run completed 2026-12-10 22:32:47Z) is preserved as sanitized public evidence in [docs/evidence/m06b3/](docs/evidence/m06b3/README.md). It is historical evidence, not new verification.
+Part 2 was verified end to end on 2026-12-11 on macOS ARM64 (37 / 37). Linux, Windows and Intel macOS are untested, and the scripted compiler install supports macOS ARM64 only. Part 2 depends on the Midnight Preview and Koios providers being available.
 
-TenderShield is a competition MVP on test networks only:
-- Midnight is authoritative.
-- Cardano anchors audit-evidence digests.
-- Cardano does not verify Midnight proofs.
+The historical result of the accepted index (37 / 37 VERIFIED, run completed 2026-12-10 22:32:47Z) is preserved as sanitized public evidence in [docs/evidence/m06b3/](docs/evidence/m06b3/README.md), with a [manifest](docs/evidence/m06b3/MANIFEST.json) and [SHA-256 checksums](docs/evidence/m06b3/SHA256SUMS). Check them with `cd docs/evidence/m06b3 && shasum -a 256 -c SHA256SUMS`. This package is historical evidence, not new verification.
 
 ## Verification
 
@@ -82,16 +147,24 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" pnpm exec playwright install chromiu
 PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" pnpm test:e2e
 ```
 
+**Latest results** (develop CI [48960795235](https://github.com/CoinCeylon/TenderShield/actions/runs/48960795235), merge `5d223dc`, 2026-12-12):
+- **Unit:** 485 passed and 3 skipped (shared 23, API 17, Cardano 146, coordinator 81, web 218 + 3 skipped).
+- **Integration:** 26 coverage checks.
+- **E2E:** 102 / 102.
+
+The 3 skipped tests are 2 proving integrations and 1 live Preview read, all disclosed. Cache-dependent tests were not executed.
+
 The E2E suite requires the migrated database to be running and ports 4000/5173 free; it starts and stops its own application servers. Chromium binaries and test reports are ignored. Tests cover desktop (1440px), mobile (375px), narrow (320px), role navigation, reload/back navigation, not-found recovery, skip navigation and frontend-to-backend connectivity. A transport-failure test explicitly injects a failed health request. Unit tests stub only the database boundary; real connectivity is checked separately by `db:check` and E2E tests.
 
 ## API
 
-- `GET /api/health`: readiness probe; HTTP 200 only if `SELECT 1` succeeds, otherwise sanitized HTTP 503.
-- `GET /api/version`: public application version, independent of database readiness.
-- Success: `{ "ok": true, "data": ... }`.
-- Error: `{ "ok": false, "error": { "code": "...", "message": "..." }, "requestId": "..." }`.
+The API is public, read-only and unauthenticated. CORS is an exact origin allowlist, not authentication.
+- `GET /api/health`: readiness probe; HTTP 200 only if `SELECT 1` succeeds, otherwise a sanitized HTTP 503.
+- `GET /api/version`: the public application version, independent of database readiness.
+- `GET /api/tenders`, `GET /api/tenders/:contract`, `GET /api/tenders/:contract/events`, `GET /api/tenders/:contract/verification`, `GET /api/audit/summary`: the public index and verification results.
+- Success responses are `{ "ok": true, "data": ... }`. Errors are `{ "ok": false, "error": { "code": "...", "message": "..." }, "requestId": "..." }`.
 
-Environment validation rejects invalid ports, database URLs and non-origin CORS entries. Logs allow only event name, generated request ID, response status and duration. Headers, payloads, query strings, connection strings and raw errors are excluded. SIGINT/SIGTERM close the HTTP server and database pool with a bounded shutdown deadline. CORS is an exact browser-origin allowlist, not authentication. M00 has no authenticated procurement endpoints.
+Environment validation rejects invalid ports, database URLs and non-origin CORS entries. Logs contain only the event name, generated request ID, response status and duration. SIGINT and SIGTERM close the HTTP server and database pool within a bounded deadline. The web app's `/api` proxy is fixed at port 4000.
 
 ## Workspace
 
@@ -101,12 +174,33 @@ apps/api                 Express REST API
 packages/shared          Shared application contracts and Zod validation
 packages/database        Prisma client, schema and migrations
 infrastructure           Local PostgreSQL Compose configuration
-tests/e2e                Playwright smoke and connectivity tests
+packages/contracts       Midnight Compact procurement contract, evidence and CLIs
+packages/blockchain      Cardano audit layer and coordinator (index, verification)
+tests/e2e                Playwright portal and verification-semantics tests
+tests/integration        API, database and verification-coverage integration tests
 .github/workflows        Least-privilege foundation CI
 docs                     Architecture, requirements, security and evidence
 ```
 
-The initial database model stores only application metadata. No tender lifecycle enforcement or authoritative procurement data is implemented. Blockchain modules are reserved for later milestones and must use verified official SDKs.
+The database stores a public index of chain evidence and coordination records. It never stores unrevealed amounts, private witnesses or opening secrets, and it never decides outcomes.
+
+## Limitations and disclosures
+
+- **EX-01:** standalone verification of a completed Midnight proof is not available for the pinned toolchain. Outcomes rely on observed canonical network execution.
+- **EX-02:** deadline predicates are demonstrated locally and by timely public transactions. Exact UTC-boundary enforcement is not advertised.
+- **Provider reliability:** a Midnight Preview HTTP 403 and a transport outage were observed and are not known to be resolved. There is a single Cardano provider (Koios).
+- **Trust boundaries:**
+  - the provider, address-history discovery and verified-cache validation boundaries;
+  - the local durable-journal trust assumption for anchoring;
+  - the Step 6 external stop-guard limitation.
+- **Midnight fees:** a fee discrepancy is disclosed in the M06 evidence.
+- **Tests:** cache-dependent tests were not executed, and 3 tests are skipped.
+- **Dependencies and build:** 26 transitive tooling advisories were assessed; none is reachable from the web bundle. The build reports a bundle-size warning.
+- **Reconstruction:** tested on macOS ARM64 only. The web `/api` proxy is fixed at port 4000.
+- **Accessibility:** checked by role- and name-based tests only; there is no accessibility certification.
+- **Operator workflow:** the operator commands are local CLIs. There is no hosted indexer, and anchoring needs a local journal and test wallet.
+
+The full list is in [M06_EVIDENCE.md](docs/M06_EVIDENCE.md) §21.22.7, §21.25.4 and §21.26, and in [SECURITY.md](docs/SECURITY.md).
 
 ## Workflow and license
 

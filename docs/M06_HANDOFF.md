@@ -1,15 +1,21 @@
 # M06 engineering handoff — integration and security
 
-> **RESUME POINT — 2026-12-12, M06-C Step 8A-RB1-NET ACCEPTED; RB-1 CLOSED (authoritative scope after any context loss).**
-> - **Accepted:** Steps 1–7, 7A, 8A, 8A-RB1 and 8A-RB1-NET. **Release blocker RB-1 is formally closed.** The isolated fresh-checkout reconstruction is in M06_EVIDENCE.md §21.24 and its closure in §21.25. The new run was `live-cdff17d8-167c-4976-a3f5-a809db414b55`, completed 2026-12-11T16:56:46.144Z, 37 / 37 VERIFIED.
-> - **Approved now, in progress:** the RB-1 documentation closeout. It is one documentation commit ("docs: close M06 reproducibility blocker with verified reconstruction") of the six reviewed docs, followed by a fast-forward push of `feature/m06-live-integration`, an update to the PR #8 description, and observation of both CI workflows. PR #8 head before this commit is `1d51af9`; base is develop `f85278eb`.
+> **RESUME POINT — 2026-12-12, M06 CLOSED; Step 8C-A in progress (authoritative scope after any context loss).**
+> - **M06 accepted and closed** as an engineering milestone on 2026-12-12. The competition MVP implementation is functionally frozen.
+>   - [PR #8](https://github.com/CoinCeylon/TenderShield/pull/8) was merged into `develop` with a standard merge commit `5d223dce4f8124f665b3c575f456737746105df9`.
+>   - Its parents are `f85278eb1d17fe0c762137c8d0943eddda4dc5c4` (develop) and `a8734ef1999ca48b5fded96a2e8f6a2ca3a03fbc` (feature).
+>   - Post-merge develop CI [48960795235](https://github.com/CoinCeylon/TenderShield/actions/runs/48960795235) succeeded: 485 unit tests passed with 3 disclosed skips, 26 integration coverage checks and 102 / 102 E2E.
+>   - RB-1 is closed. The wallet-free clean-checkout network reconstruction succeeded (M06_EVIDENCE.md §21.24–§21.26).
+> - **Authorized and in progress — Step 8C-A:**
+>   - final release documentation on `docs/m06-closeout`, through a documentation PR into `develop` (merge commit, head-SHA guard, green CI);
+>   - then a competition release PR from `develop` into `main` ("release: TenderShield v0.1.0 competition MVP"), with CI observed and **not merged**.
 > - **Not authorized:**
->   - Step 8B (merging PR #8, even if CI passes) and auto-merge;
->   - Step 8C (competition release); `develop` or `main` changes;
->   - further blockchain operations: provider scans, verification refreshes, reconstruction attempts, transactions, signing, wallet operations;
->   - database mutation, grant activation, feature work, changes to the historical evidence package.
+>   - Step 8C-B (merging the release PR into `main`), Step 8C-C (annotated release tag), GitHub Release publication, M07 (competition submission and presentation);
+>   - code, dependency, contract, schema or CI changes;
+>   - blockchain transactions, signing, wallet operations, provider scans, verification refreshes, reconstruction reruns;
+>   - database mutation, grant activation, branch deletion.
 > - **Active index (unchanged):** 295 rows; 4 runs including the UNAVAILABLE `cached-4656ebc7…`.
-> - **Next:** after the closeout commit's CI succeeds, stop at the gate. The architect decides on Step 8B.
+> - **Next:** with the release PR open and green, stop at the gate. The architect decides on Step 8C-B.
 
 > **Update 2026-12-10:** M06-B2 and M06-B3 are accepted; M06-B3 is the first complete live synthetic lifecycle through Lace ([M06_EVIDENCE.md](M06_EVIDENCE.md) §19–§20). The remaining M06 integration work (index registration and Cardano anchoring of that tender) is planned in [M06C_PLAN.md](M06C_PLAN.md). Step 1 (live-source configuration, verification integration, privacy wording) and Step 2 (commit, push, CI; `d7daea9`, run 48557192223 success) were accepted on 2026-12-10, and the Step 3 registration dry run was accepted; the Step 4 backup was accepted, Step 4A/4B added and committed the pre-import evidence pin, Step 4C registered the M06-B3 tender in the local index with the pinned command (accepted), Step 5 reviewed the anchor plan and ran a local, unsubmitted preflight (accepted), Step 5A implemented the anchor-plan pin and LIVE transaction safety (accepted), and Step 5B reviewed, corrected and committed it (accepted), Step 6 anchored the four M06-B3 events on Cardano Preprod, all confirmed (accepted), Step 7 synchronized the index and verified all 37 events (37 / 37 VERIFIED) after one controlled retry of an interrupted verification (accepted), and Step 7A implemented the five pre-release frontend corrections locally ([M06_EVIDENCE.md](M06_EVIDENCE.md) §21.10–§21.21); Step 7A is accepted; Step 8A (review, commits, push, PR into `develop`) is recorded in §21.22, and merge (8B) and release (8C) need separate approval.
 >

@@ -1,6 +1,6 @@
 # TenderShield — Roadmap
 
-## Current roadmap position — 2026-12-08
+## Current roadmap position — 2026-12-12
 
 | Milestone | Scope | State |
 | --- | --- | --- |
@@ -10,10 +10,10 @@
 | M03 | Cardano audit layer | Conditionally accepted 2026-12-08; integrated into develop (`28092b2`, PR #5): 33 / 33 events anchored on Preprod and VERIFIED ([M03_EVIDENCE.md](M03_EVIDENCE.md)) |
 | M04 | Backend integration, public index and cross-chain coordination | Integrated into develop (`6668af6`, PR #6) ([M04_EVIDENCE.md](M04_EVIDENCE.md)). Read-only API, PostgreSQL public index and coordination store; no authentication (public read-only data) |
 | M05 | Frontend portals, encrypted vault, wallet investigation | Conditionally accepted 2026-12-08; integrated into develop by PR ([M05_EVIDENCE.md](M05_EVIDENCE.md)). Write controls disabled; wallet, transaction building, full publication verification and live operations transferred to M06 |
-| M06 | Integration and security | Not started; not authorized. Plan in [M06_HANDOFF.md](M06_HANDOFF.md) |
-| M07 | Competition submission | Not started; deadline 2026-12-14 12:00 Asia/Colombo |
+| M06 | Integration and security | **Accepted and closed 2026-12-12**; integrated into develop (`5d223dc`, [PR #8](https://github.com/CoinCeylon/TenderShield/pull/8); CI 48960795235). Live synthetic Midnight Preview lifecycle through Lace, Cardano Preprod anchoring of its 4 audit events, dual-chain verification 37 / 37, wallet-free reconstruction ([M06_EVIDENCE.md](M06_EVIDENCE.md)) |
+| M07 | Competition submission | Not started; submission and presentation preparation pending. Release documentation and the release PR (Step 8C-A) are in progress. Deadline 2026-12-14 12:00 Asia/Colombo |
 
-Remaining schedule risk: about five and a half days remain (to 2026-12-14 12:00 Asia/Colombo) for M06–M07. The Auditor portal over the verified evidence is demonstrable locally; live wallet transactions remain unvalidated. Sections below are historical checkpoints.
+Remaining schedule: the competition release (Step 8C) and M07 submission remain before 2026-12-14 12:00 Asia/Colombo. The implementation is functionally frozen. The 2026-12-08 statement that live wallet transactions were unvalidated is superseded: the M06-B3 lifecycle ran through Lace on Midnight Preview (M06_EVIDENCE.md §20). Sections below are historical checkpoints.
 
 ## Final conditional M01 acceptance — 2026-12-06
 

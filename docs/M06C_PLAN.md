@@ -205,8 +205,10 @@ Provider access returned on 2026-12-10: a single paced, read-only collection of 
 | 8A | Final review, two commits, feature-branch CI, PR into develop (M06_EVIDENCE.md §21.22) | Approved 2026-12-11 |
 | 8A-RB1 | RB-1 resolution: wallet-free reconstruction guide and historical public evidence (M06_EVIDENCE.md §21.23) | Approved 2026-12-11; network reconstruction needs separate approval |
 | 8A-RB1-NET | One isolated wallet-free network reconstruction (M06_EVIDENCE.md §21.24) | Approved 2026-12-11; succeeded (37 / 37); **accepted 2026-12-12, RB-1 closed** (§21.25) |
-| 8A-RB1-CLOSE | RB-1 documentation closeout: one documentation commit, push, PR description update, CI (§21.25) | Approved 2026-12-12 |
-| 8B | Merge the PR into develop | Separate approval; not authorized (RB-1 closed) |
-| 8C | Competition release into main | Separate approval |
+| 8A-RB1-CLOSE | RB-1 documentation closeout: one documentation commit, push, PR description update, CI (§21.25) | **Accepted 2026-12-12** (`a8734ef`; CI 48958567981, 48958569561) |
+| 8B | Merge the PR into develop | **Done and accepted 2026-12-12:** merge `5d223dc`, develop CI 48960795235 success (§21.26). **M06 closed.** |
+| 8C-A | Final release documentation (`docs/m06-closeout`, documentation PR into develop), then the develop-to-main release PR, CI observed and not merged | **Approved 2026-12-12, in progress** |
+| 8C-B | Merge the release PR into main; validate main CI | Separate approval |
+| 8C-C | Annotated competition release tag | Separate approval |
 
 Estimated effort: steps 1–2 take about half a day; steps 3–7 about 1–2 hours of wall time, mostly the Preprod confirmation depth and fresh scans.
