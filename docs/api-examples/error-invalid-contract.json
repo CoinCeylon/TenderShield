@@ -1,0 +1,15 @@
+{
+  "request": "GET /api/tenders/NOT-A-CONTRACT",
+  "status": 400,
+  "capturedAt": "2026-12-08T11:53:53.585Z",
+  "note": "complete response",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": false,
+    "error": {
+      "code": "INVALID_CONTRACT",
+      "message": "Contract must be a lowercase 64-character hex address"
+    },
+    "requestId": "<uuid>"
+  }
+}

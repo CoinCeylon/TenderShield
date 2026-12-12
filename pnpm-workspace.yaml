@@ -1,7 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "packages/contracts/*"
+  - "packages/blockchain/*"
 
-# Only the frontend bundler may run its dependency installation script.
+# Allow only required bundler and Prisma dependency build scripts.
 onlyBuiltDependencies:
   - esbuild
+  - prisma
+  - "@prisma/engines"

@@ -1,0 +1,15 @@
+{
+  "request": "GET /api/tenders/0000000000000000000000000000000000000000000000000000000000000000",
+  "status": 404,
+  "capturedAt": "2026-12-08T11:53:53.588Z",
+  "note": "complete response",
+  "source": "local PostgreSQL public index (non-authoritative); recorded M02/M03 demonstration evidence re-verified live 2026-12-08",
+  "response": {
+    "ok": false,
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "Tender not found in the public index"
+    },
+    "requestId": "<uuid>"
+  }
+}

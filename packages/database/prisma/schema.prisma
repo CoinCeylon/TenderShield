@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Application infrastructure metadata only. No private bids or authoritative outcomes.
+model AppMetadata {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// M04 public index and coordination store. NON-AUTHORITATIVE: every row is publicly
+// observable or publicly derived from Midnight Preview / Cardano Preprod and can be
+// rebuilt from the chains. Midnight decides lifecycle, eligibility, ordering and outcomes.
+// Never store identity secrets, nonces, unrevealed amounts, private eligibility claims,
+// witnesses, wallet material or signed transaction bytes here.
+// ---------------------------------------------------------------------------
+
+enum EvidenceClass {
+  RECORDED_DEMONSTRATION
+  LIVE
+}
+
+enum ObservationKind {
+  RECORDED
+  LIVE
+  CACHED
+}
+
+/// One procurement contract (one tender per contract). Public rules/registry/slots as decoded from public state.
+model Tender {
+  contract            String          @id @db.Char(64)
+  scenario            String          @unique
+  label               String
+  evidenceClass       EvidenceClass
+  deployTx            String          @unique @db.Char(64)
+  deployHeight        Int
+  tenderId            String          @db.Char(64)
+  rulesDigest         String          @db.Char(64)
+  /// Public immutable rules (decimal strings).
+  rules               Json
+  registryCount       Int
+  /// Public registry: identity, organization, approved ceilings, attestation.
+  registry            Json
+  phase               Int
+  nextIndex           Int
+  /// Public slots: index, supplier, commitment, revealed, amountCents (revealed only).
+  slots               Json
+  /// Contract-computed outcome as recorded on Midnight.
+  outcome             Json
+  latestActionTx      String          @db.Char(64)
+  latestActionHeight  Int
+  midnightFinalizedHeight Int
+  observationKind     ObservationKind
+  sourceMode          String
+  observedAt          DateTime
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  actions             ContractAction[]
+  events              AuditEvent[]
+}
+
+/// One contract action. A transaction may carry several actions, so identity is (tx, actionPosition).
+model ContractAction {
+  tx              String   @db.Char(64)
+  actionPosition  Int
+  contract        String   @db.Char(64)
+  tender          Tender   @relation(fields: [contract], references: [contract], onDelete: Restrict)
+  /// Order within the contract's verified chain (0 = deployment).
+  sequence        Int
+  txPosition      Int
+  blockHeight     Int
+  blockHash       String   @db.Char(64)
+  kind            String
+  entryPoint      String?
+  operation       String
+  /// SHA-256 of the public post-state bytes (state binding without storing the state).
+  stateSha256     String   @db.Char(64)
+  status          String
+  rawVerified     Boolean
+  stateBound      Boolean
+  observedAt      DateTime
+  createdAt       DateTime @default(now())
+
+  @@id([tx, actionPosition])
+  @@unique([contract, sequence])
+  @@index([blockHeight])
+}
+
+/// TenderShield.audit.v1 event re-derived from verified public evidence.
+model AuditEvent {
+  key               String   @id @db.Char(64)
+  contract          String   @db.Char(64)
+  tender            Tender   @relation(fields: [contract], references: [contract], onDelete: Restrict)
+  sequence          Int
+  event             String
+  sourceTx          String   @db.Char(64)
+  sourceActionPosition Int
+  sourceBlockHeight Int
+  digest            String   @db.Char(64)
+  /// Canonical public payload (every scalar a string).
+  payload           Json
+  /// Public source evidence used to rebuild the payload offline (no private fields).
+  evidence          Json
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  anchors           CardanoAnchor[]
+  verifications     EventVerification[]
+
+  @@unique([contract, sequence])
+  @@unique([contract, event, sourceTx])
+}
+
+/// Label-65536 metadata observed at the anchoring address. Several anchors may claim one key (duplicates are reported, not merged).
+model CardanoAnchor {
+  txHash          String   @id @db.Char(64)
+  /// audit-v1 | m01-feasibility | malformed
+  classification  String
+  eventKey        String?  @db.Char(64)
+  event           AuditEvent? @relation(fields: [eventKey], references: [key], onDelete: Restrict)
+  blockHeight     Int
+  blockHash       String   @db.Char(64)
+  feeLovelace     String
+  metadata        Json
+  observedDepth   Int?
+  observationKind ObservationKind
+  firstObservedAt DateTime
+  lastObservedAt  DateTime
+
+  @@index([eventKey])
+}
+
+/// One verification run (recorded import or live refresh). Failed/unavailable runs never replace the last completed results.
+model VerificationRun {
+  id                      String   @id
+  kind                    ObservationKind
+  status                  String
+  sourceMode              String
+  startedAt               DateTime
+  completedAt             DateTime?
+  midnightFinalizedHeight Int?
+  cardanoTipHeight        Int?
+  requiredDepth           Int
+  summary                 Json
+  reason                  String?
+  results                 EventVerification[]
+
+  @@index([status, completedAt])
+}
+
+model EventVerification {
+  runId          String
+  run            VerificationRun @relation(fields: [runId], references: [id], onDelete: Restrict)
+  key            String   @db.Char(64)
+  auditEvent     AuditEvent @relation(fields: [key], references: [key], onDelete: Restrict)
+  verdict        String
+  detail         String
+  anchorTxs      String[]
+  depth          Int?
+  observedAt     DateTime
+
+  @@id([runId, key])
+  @@index([key])
+}
+
+/// Persistent equivalent of the M03 file journal. Signed transaction bytes are NOT stored:
+/// attempts keep a reference into the restricted operator store (ignored local files).
+model AnchorCoordination {
+  key          String   @id @db.Char(64)
+  event        String
+  contract     String   @db.Char(64)
+  sourceTx     String   @db.Char(64)
+  digest       String   @db.Char(64)
+  metadata     Json
+  status       String
+  attempts     Json
+  inclusion    Json?
+  confirmation Json?
+  notes        Json
+  version      Int      @default(1)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+}
+
+/// Single signing/submission worker lease (no automatic worker is started by the application).
+model WorkerLock {
+  name       String   @id
+  holder     String
+  acquiredAt DateTime
+  expiresAt  DateTime
+}
+
+/// Durable indexing checkpoint per network/scope.
+model IndexerCursor {
+  network    String
+  scope      String
+  height     Int
+  blockHash  String   @db.Char(64)
+  updatedAt  DateTime @updatedAt
+
+  @@id([network, scope])
+}

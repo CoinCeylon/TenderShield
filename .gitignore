@@ -51,3 +51,10 @@ Thumbs.db
 tmp/
 temp/
 .cache/
+
+# Generated Prisma client and project-local browser binaries
+packages/database/src/generated/
+.playwright/
+
+# M01 compiler output and proving artifacts
+packages/contracts/midnight/generated/

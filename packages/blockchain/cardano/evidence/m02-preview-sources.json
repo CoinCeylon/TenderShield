@@ -1,0 +1,28 @@
+{
+  "schema": "TenderShield.m02-sources.v1",
+  "network": "midnight-preview",
+  "note": "Public M02 Preview procurement contracts used as M03 audit sources. Everything else is derived from chain data by audit-source.mjs.",
+  "anchoringAddress": "addr_test1qqzlthf4lw3vj8ayp7ve5u4vz7njpe58gh4k4cvynv4jgp5akax8r3dsrad265ccxy6242u0u0fhukvk8ucs7z0vauqq7n0fjp",
+  "tenders": [
+    {
+      "scenario": "primary",
+      "contract": "4d0f438adad1e6cc627725f54556b6596da82753aa4854d0aa8af2252a2728b6",
+      "deployTx": "bfcf4f8bf64ce7426c93eec007041ef58af0ec2a8f3fa2d0e9a8b2b2c24a2f78"
+    },
+    {
+      "scenario": "capacity",
+      "contract": "784afaece32d66de4af2ea61a175317e5b3461d2e7f2c1b9917f0446825c1d62",
+      "deployTx": "7a7faef70492374a2b22314bfc5aee5481e0d63a6b3a28030be3d46d3a7d8c2b"
+    },
+    {
+      "scenario": "empty",
+      "contract": "dfa752e0613bc6fc703f232f2d5bdcd16aad714e5a271856f46c7e4445bf979a",
+      "deployTx": "cf774185ad8ac269c98a0dfd2e15b685844382205fc4a1baed80e500e249097f"
+    },
+    {
+      "scenario": "withheld",
+      "contract": "9fb397728eb773d953c1b56faf9790ad67a7951e2e4cf872afa419195d4d5630",
+      "deployTx": "da44127de8a264fa91ad967d48d7833f0b302c956f5aa6460a0dbeab0ac3f2dc"
+    }
+  ]
+}

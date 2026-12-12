@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+const root=fileURLToPath(new URL('../',import.meta.url));
+assert.equal(process.platform,'darwin');assert.equal(process.arch,'arm64');
+const target=process.argv[2] ?? 'procurement';assert.ok(['procurement','address-gate'].includes(target));
+const compiler=resolve(root,'tmp/m01/tooling/compiler/compactc');
+assert.equal(createHash('sha256').update(readFileSync(resolve(root,'tmp/m01/tooling/compiler.zip'))).digest('hex'),'96ee68a59d9e8b093f05c97479a4cf08c79760015dcc26ecc797ec0160ca27f9');
+const version=execFileSync(compiler,['--version'],{encoding:'utf8'}).trim();assert.ok(version.startsWith('0.36.1 '));
+const generated=resolve(root,'packages/contracts/midnight/generated',target);
+const start=performance.now();
+execFileSync(compiler,[resolve(root,`packages/contracts/midnight/src/procurement/${target}.compact`),generated],{stdio:'inherit',env:{...process.env,XDG_CACHE_HOME:resolve(root,'tmp/m01/cache')}});
+const names=target==='address-gate'?['capture']:['publish','cancel','advance','submit','reveal','evaluate','award','noAward'];
+const artifacts=names.flatMap(n=>['prover','verifier'].map(ext=>`keys/${n}.${ext}`).concat(`zkir/${n}.bzkir`)).map(path=>({path,bytes:statSync(resolve(generated,path)).size,sha256:createHash('sha256').update(readFileSync(resolve(generated,path))).digest('hex')}));
+mkdirSync(resolve(root,'tmp/m02'),{recursive:true});const result={version,target,milliseconds:Math.round(performance.now()-start),artifacts};writeFileSync(resolve(root,`tmp/m02/compile-${target}.json`),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
