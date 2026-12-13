@@ -7,11 +7,18 @@ This section is current. Every section below it, including the 2026-12-12 status
 **Release baseline (unchanged):** `v0.1.0` competition MVP.
 - Merged into `main` by [PR #10](https://github.com/CoinCeylon/TenderShield/pull/10).
 - `main` = `eb3238a7f8f8f4b174578e18679d010901897f38`; annotated tag `v0.1.0` (tag object `65266f300287b74856391b570a12f3d48d19cd6e`) peels to that commit.
-- `develop` = `8727f6f58cc64eacb70d1d39bd8a8d20ff48d8b2`.
+- `develop` before M07 = `8727f6f58cc64eacb70d1d39bd8a8d20ff48d8b2`.
 - The original v0.1.0 demonstration video is preserved locally as the fallback.
 
+**M07-UX integrated into `develop` (authorized 2026-12-13).**
+- Before merging: [PR #11](https://github.com/CoinCeylon/TenderShield/pull/11) was open, `CLEAN`/mergeable, head `cdcd7cd07f6b1012531d0df704c17358d52bbcb6`, with both CI runs passing (push [49108541594](https://github.com/CoinCeylon/TenderShield/actions/runs/49108541594), pull request [49108546282](https://github.com/CoinCeylon/TenderShield/actions/runs/49108546282)); `develop` = `8727f6f`, `main` = `eb3238a`.
+- Merged 2026-12-13 13:04:49 UTC with a standard merge commit, guarded on the expected head SHA: **`develop` = `1d4dfe142ed3473e1654209d87fc636ad5cf27c4`** (parents `8727f6f`, `cdcd7cd`). No squash, rebase or force push; no AI co-author trailer.
+- The merged tree (`0541dcf9644fe6e8095cc90418a111eb683e2f7c`) is identical to the accepted feature tree. Local `develop` was fast-forwarded to it.
+- **Post-merge CI on `develop` passed all 21 steps:** run [49113094044](https://github.com/CoinCeylon/TenderShield/actions/runs/49113094044), including type checks, lint, unit, build, database check, integration and E2E.
+- Preservation rechecked after the merge, all unchanged: the protected index (295 rows, table fingerprints, 4 verification runs, 0 locks), 37 journal files, 252 wallet files, 18 / 18 evidence files, pinned artifacts, the 2,147-file cache, the historical package and reconstruction report; `main` = `eb3238a`; `v0.1.0` (local and remote) → `65266f3` → `eb3238a`; no `v0.1.1` tag.
+
 **M07-UX: presentation refinement, implemented and owner-accepted 2026-12-13.**
-- Branch `feature/m07-ux-refinement` from `develop` `8727f6f`, PR into `develop`. Not merged; not released; no `v0.1.1` tag.
+- Branch `feature/m07-ux-refinement` from `develop` `8727f6f`; merged into `develop` by PR #11 (above). Not in `main`; not released; no `v0.1.1` tag.
 - Scope: frontend presentation and associated tests only, 21 files under `apps/web/src` and `tests/e2e`.
 - No changes to contracts, cryptography, wallet integration, transaction logic (`apps/web/src/lib/**` unchanged), blockchain adapters, API, database schema, dependencies or lockfile.
 - Submission remains disabled by default.
@@ -55,10 +62,21 @@ This section is current. Every section below it, including the 2026-12-12 status
 
 **Demonstration video.**
 - The owner selected the on-device macOS voice Zoe (Premium).
-- A separate candidate video is produced from the accepted interface with the approved script, music, animation style and narrative. It does not replace the original v0.1.0 video, which remains the fallback.
-- Neither is uploaded.
+- A separate candidate video was rendered from footage recaptured on the accepted interface, with the approved script, music, animation style and narrative. Narration timings, captions, highlights and scene transitions were recalculated for Zoe.
+  - 200.5 s (3:20), 1920×1080, 30 fps; 43 English captions, every narration sentence matched within 50 ms.
+  - The capture made only GET requests to the local app, with no console errors and no browser storage written.
+  - Version labels were removed from the frames, so the candidate is not presented as any release.
+  - Kept outside Git (ignored `tmp/m07/video/`); SHA-256 `bd259f87…` (video) and `bbc9e6c6…` (captions).
+- The original v0.1.0 video, its captions and all 36 production inputs are unchanged and remain the fallback.
+- Published by the owner on Google Drive (2026-12-14): [https://drive.google.com/file/d/1HuNM5LvWnIn3EDpqgsWmno7uccBQKDzN/view?usp=sharing](https://drive.google.com/file/d/1HuNM5LvWnIn3EDpqgsWmno7uccBQKDzN/view?usp=sharing). The UniHack 2026 guidelines prefer YouTube but accept other accessible video formats.
+  - Checked 2026-12-14 without signing in: the link opens publicly (HTTP 200, `video/mp4`), and the file is 98,101,943 bytes, the exact size of the approved candidate.
+  - The upload was made by the owner; the engineering workflow uploaded nothing.
 
-**Not authorized:** merging the PR, a `v0.1.1` tag or release, uploading the video, publishing, blockchain operations, verification refreshes, database mutation.
+**Competition README.** A rewritten README for the UniHack submission (overview, solution, features, audience, architecture, viability, quick start, judge walkthrough, testing, evidence, limitations, team and the approved AI-assisted development disclosure) and 3 screenshots of the accepted interface are prepared on `docs/m07-competition-readme`. The owner accepted the README corrections and supplied the video URL on 2026-12-14. The README now links the video from the opening navigation and a dedicated Demo video section, and describes it as a 3-minute-20-second demonstration of the refined interface. No video placeholder remains.
+
+**Authorized 2026-12-14 (M07 final competition README and release preparation):** commit these documentation changes on `docs/m07-competition-readme`; push; open the documentation PR into `develop`; confirm PR CI; merge with a standard merge commit and a head-SHA guard; confirm post-merge `develop` CI; prepare the `v0.1.1` competition release PR from `develop` into `main`. The PR numbers, CI runs and merge commit are recorded in those pull requests.
+
+**Not authorized:** merging the release PR into `main`; creating the `v0.1.1` tag or a GitHub Release; application, dependency or protected-data changes; blockchain operations; verification refreshes; force-push or history rewrite; changing `v0.1.0`.
 
 ## Project status checkpoint — 2026-12-12 (historical, superseded by 2026-12-13)
 
