@@ -18,7 +18,10 @@ test('all portal navigation, refresh and back navigation', async ({ page }) => {
   for (const role of ['Auditor', 'Buyer', 'Supplier']) {
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
     if (!(await nav.isVisible())) await page.getByRole('button', { name: 'Menu' }).click()
-    await nav.getByRole('link', { name: role, exact: true }).click()
+    // M07-UX: Buyer and Supplier are grouped under the Workspace menu (a role view, not a sign-in).
+    const link = nav.getByRole('link', { name: role, exact: true })
+    if (!(await link.isVisible())) await nav.getByRole('button', { name: 'Workspace' }).click()
+    await link.click()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(headings[role]!)
     await expect(page.locator('#main-navigation a', { hasText: new RegExp(`^${role}$`) })).toHaveAttribute('aria-current', 'page')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)

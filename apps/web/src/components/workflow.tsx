@@ -150,7 +150,20 @@ export function SupplierSteps({ identities, bids }: { identities: number; bids: 
     ['Reveal in the window', null, 'Allowed only when the stored opening reproduces the on-chain commitment.'],
     ['See the contract-computed outcome', null, 'The tender page shows the winner the contract selected; there is no override.'],
   ]
-  return <section className="panel" aria-labelledby="sup-steps-h"><div className="panel-head"><h2 id="sup-steps-h">Supplier workflow</h2></div>
-    <ol className="panel-body small" style={{ margin: 0, paddingLeft: 34 }}>{rows.map(([name, ok, detail]) => <li key={name} style={{ marginBottom: 6 }}><strong>{name}</strong> {ok === true ? <Badge tone="positive">Done</Badge> : ok === false ? <Badge tone="neutral">Not yet</Badge> : null}<div className="xsmall muted">{detail}</div></li>)}</ol>
+  // Compact checklist; every step's explanation stays one click away. Submission is marked as not authorized, never as pending.
+  return <section className="panel" aria-labelledby="sup-steps-h"><div className="panel-head"><div><h2 id="sup-steps-h">Supplier workflow</h2><p>Ten steps from vault to outcome. Bids are prepared and proved in this browser.</p></div></div>
+    <div className="panel-body stack">
+      <ol className="wf-steps">{rows.map(([name, ok], i) => {
+        const blocked = name === 'Submit with the wallet'
+        return <li key={name} className={ok === true ? 'is-done' : blocked ? 'is-blocked' : undefined}>
+          <span className="wf-num" aria-hidden="true">{ok === true ? '✓' : i + 1}</span>
+          <span className="wf-name">{name}</span>
+          {ok === true ? <Badge tone="positive">Done</Badge> : blocked ? <Badge tone="neutral">Not authorized</Badge> : ok === false ? <Badge tone="neutral">Not yet</Badge> : null}
+        </li>
+      })}</ol>
+      <details className="callout-more"><summary>What each step involves</summary>
+        <ol className="callout-more-body small" style={{ margin: '6px 0 0', paddingLeft: 22 }}>{rows.map(([name, , detail]) => <li key={name} style={{ marginBottom: 4 }}><strong>{name}.</strong> {detail}</li>)}</ol>
+      </details>
+    </div>
   </section>
 }

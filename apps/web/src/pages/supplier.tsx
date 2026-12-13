@@ -10,7 +10,8 @@ import { MAX_BACKUP_BYTES, type SecretEntry, type VaultEntry } from '../lib/vaul
 import { loadMidnight } from '../lib/midnight/loader'
 import { IdentityPanel, PassphraseForm, SupplierSteps } from '../components/workflow'
 import { TenderTable } from '../components/tender'
-import { Badge, Callout, ErrorState, Hash, LoadingState, Money, PageHeader, RecordedBanner, Stat } from '../components/ui'
+import { Badge, Callout, ErrorState, Hash, LoadingState, Money, PageHeader, RecordedBanner, RoleViewChip, Stat } from '../components/ui'
+import { Icon } from '../components/icons'
 
 
 export function SupplierHome() {
@@ -18,15 +19,15 @@ export function SupplierHome() {
   const items = tenders.state === 'ready' ? tenders.data.items : []
   const open = items.filter(t => t.lifecycle.phase === 'OPEN' || t.lifecycle.phase === 'REVEAL').length
   return <>
-    <PageHeader eyebrow="Supplier portal" title="Supplier workspace" lede="Discover tenders, check eligibility and deadlines, and prepare bids privately in an encrypted vault in this browser." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Supplier' }]}
-      actions={<Link className="btn primary" to="/supplier/vault">Open private vault</Link>} />
+    <PageHeader eyebrow="Supplier portal" title="Supplier workspace" icon="briefcase" meta={<RoleViewChip />} lede="Discover tenders, check eligibility and deadlines, and prepare bids privately in an encrypted vault in this browser." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Supplier' }]}
+      actions={<Link className="btn primary" to="/supplier/vault"><Icon name="lock" size={16} />Open private vault</Link>} />
     <div className="stack">
-      <Callout kind="trust" title="Your identity is not shown here.">Suppliers in recorded tenders are demonstration identities. This application never links them to you or to a connected wallet; participation is proved with your own application secret.</Callout>
+      <Callout kind="trust" title="Your identity is not shown here." more={<p>Suppliers in recorded tenders are demonstration identities. This application never links them to you or to a connected wallet; participation is proved with your own application secret.</p>}>Suppliers in recorded tenders are demonstration identities, never linked to you or a connected wallet.</Callout>
       <dl className="grid-4" style={{ margin: 0 }}>
-        <Stat label="Tenders in the index" value={tenders.state === 'ready' ? tenders.data.page.total : '…'} />
-        <Stat label="Open or in reveal" value={tenders.state === 'ready' ? open : '…'} note="Accepting commitments or reveals" />
-        <Stat label="Closed" value={tenders.state === 'ready' ? items.length - open : '…'} note="Awarded, no award or cancelled" />
-        <Stat label="Private vault" value={vault.unlocked ? 'Unlocked' : 'Locked'} note="Encrypted in this browser only" />
+        <Stat icon="file" label="Tenders in the index" value={tenders.state === 'ready' ? tenders.data.page.total : '…'} />
+        <Stat icon="clock" label="Open or in reveal" value={tenders.state === 'ready' ? open : '…'} note="Accepting commitments or reveals" />
+        <Stat icon="flag" label="Closed" value={tenders.state === 'ready' ? items.length - open : '…'} note="Awarded, no award or cancelled" />
+        <Stat icon="lock" label="Private vault" value={vault.unlocked ? 'Unlocked' : 'Locked'} note="Encrypted in this browser only" />
       </dl>
       <SupplierHomeSteps />
       <RecordedBanner />

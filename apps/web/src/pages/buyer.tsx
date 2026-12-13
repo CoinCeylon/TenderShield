@@ -6,7 +6,8 @@ import { formatCents, formatUnixSeconds } from '../lib/format'
 import { phaseView } from '../lib/status'
 import { useApi } from '../lib/useApi'
 import { TenderTable } from '../components/tender'
-import { Badge, Callout, ErrorState, LoadingState, PageHeader, RecordedBanner, Stat } from '../components/ui'
+import { Badge, Callout, ErrorState, LoadingState, PageHeader, RecordedBanner, RoleViewChip, Stat } from '../components/ui'
+import { Icon } from '../components/icons'
 import { BuyerDeploymentPanel, VaultGate } from '../components/workflow'
 
 export function BuyerHome() {
@@ -14,15 +15,15 @@ export function BuyerHome() {
   const items = tenders.state === 'ready' ? tenders.data.items : []
   const drafts = useMemo(() => loadDrafts(), [])
   return <>
-    <PageHeader eyebrow="Buyer portal" title="Buyer workspace" lede="Review tenders, their immutable rules and contract-computed outcomes, and prepare new tender drafts locally." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Buyer' }]}
-      actions={<Link className="btn primary" to="/buyer/drafts/new">Prepare a tender draft</Link>} />
+    <PageHeader eyebrow="Buyer portal" title="Buyer workspace" icon="building" meta={<RoleViewChip />} lede="Review tenders, their immutable rules and contract-computed outcomes, and prepare new tender drafts locally." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Buyer' }]}
+      actions={<Link className="btn primary" to="/buyer/drafts/new"><Icon name="pencil" size={16} />Prepare a tender draft</Link>} />
     <div className="stack">
-      <Callout kind="trust" title="Read-only public view.">Recorded tenders belong to the 2026-12-07 demonstration buyer identity, not to you. Buyer actions need the buyer's application secret proved in-circuit; connecting a wallet does not grant them.</Callout>
+      <Callout kind="trust" title="Read-only public view." more={<p>Recorded tenders belong to the 2026-12-07 demonstration buyer identity, not to you. Buyer actions need the buyer's application secret proved in-circuit; connecting a wallet does not grant them.</p>}>Recorded tenders belong to the demonstration buyer, not to you. Connecting a wallet does not grant buyer actions.</Callout>
       <dl className="grid-4" style={{ margin: 0 }}>
-        <Stat label="Tenders in the index" value={tenders.state === 'ready' ? tenders.data.page.total : '…'} />
-        <Stat label="Awarded" value={tenders.state === 'ready' ? items.filter(t => t.lifecycle.phase === 'AWARDED').length : '…'} note="Buyer acknowledged the contract result" />
-        <Stat label="No award" value={tenders.state === 'ready' ? items.filter(t => t.lifecycle.phase === 'NO_AWARD').length : '…'} note="No eligible revealed bid" />
-        <Stat label="Local drafts" value={drafts.length} note="Stored only in this browser; not deployed" />
+        <Stat icon="file" label="Tenders in the index" value={tenders.state === 'ready' ? tenders.data.page.total : '…'} />
+        <Stat icon="trophy" label="Awarded" value={tenders.state === 'ready' ? items.filter(t => t.lifecycle.phase === 'AWARDED').length : '…'} note="Buyer acknowledged the contract result" />
+        <Stat icon="xCircle" label="No award" value={tenders.state === 'ready' ? items.filter(t => t.lifecycle.phase === 'NO_AWARD').length : '…'} note="No eligible revealed bid" />
+        <Stat icon="pencil" label="Local drafts" value={drafts.length} note="Stored only in this browser; not deployed" />
       </dl>
       <RecordedBanner />
       <section className="panel" aria-labelledby="buyer-list-h">

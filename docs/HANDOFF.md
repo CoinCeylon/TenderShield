@@ -1,6 +1,40 @@
 # TenderShield — Engineering Handoff
 
-## Current project status — 2026-12-12
+## Current project status — 2026-12-13 (M07-UX)
+
+> **RESUME POINT — 2026-12-13, M07-UX refinement in review (authoritative scope after any context loss).**
+> - **Released baseline:**
+>   - `v0.1.0` (tag object `65266f3`, peels to `main` `eb3238a`, [PR #10](https://github.com/CoinCeylon/TenderShield/pull/10));
+>   - `develop` `8727f6f`;
+>   - the original demonstration video is the fallback.
+> - **M07-UX** on `feature/m07-ux-refinement` is a frontend presentation refinement:
+>   - owner-accepted 2026-12-13; architect conditionally accepted on the reported validation;
+>   - PR into `develop` open for review; **not merged**.
+>   - Details and validation: [STATUS.md](STATUS.md), "Current project status — 2026-12-13".
+> - **Unchanged by M07-UX:**
+>   - `apps/web/src/lib/**` (transaction state machine, grant gating, wallet, vault, API client);
+>   - contracts, packages, API, schema, dependencies, CI;
+>   - submission disabled by default.
+> - **Demonstration video:**
+>   - final narrator is Zoe (Premium), on device;
+>   - a separate candidate video is rendered from the accepted interface;
+>   - the original video stays as the fallback;
+>   - nothing uploaded.
+> - **Not authorized:** merging, `v0.1.1` tag or GitHub Release, video upload, publication, blockchain transactions, signing, verification refreshes, database mutation.
+> - **Next:** the architect and owner review the PR, CI and candidate video, then decide on merge, the `v0.1.1` release and submission before 2026-12-14 12:00 Asia/Colombo.
+> - **Fallback if anything is not ready in time:** submit `v0.1.0` with its README and the original video link.
+
+**Resume the M07-UX review locally**
+1. Load Node: `source ~/.nvm/nvm.sh && nvm use`.
+2. Start the API: `pnpm start:api`.
+3. Start the web preview: `pnpm --filter @tendershield/web preview`.
+
+**Validation commands:**
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @tendershield/web build`;
+- `pnpm test:integration`;
+- `pnpm test:e2e`: stop servers on ports 4000 and 5173 first, since Playwright starts its own.
+
+## Project status checkpoint — 2026-12-12 (historical, superseded by 2026-12-13)
 
 > **RESUME POINT — 2026-12-12, M06 CLOSED; Step 8C-A in progress (authoritative scope after any context loss).**
 > - **M06 accepted and closed** as an engineering milestone on 2026-12-12. The competition MVP implementation is functionally frozen.

@@ -1,10 +1,12 @@
-// M06-B1 live demonstration page: one synthetic tender on Midnight Preview, driven step by step.
+// Live demonstration page (M06-B1): one synthetic tender on Midnight Preview, driven step by step.
 // Submission needs ALL of: a build with demonstration grants enabled, an owner-approved grant for
 // this scenario and wallet account, the previous steps independently finalized and verified, a
 // fresh wallet/DUST preflight, the owner's confirmation of the inspected balanced transaction,
 // and (in the wallet) the owner's own approval. Default builds show everything disabled.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { Callout, Badge, Hash, PageHeader } from '../components/ui'
+import { Callout, Badge, Hash, PageHeader, SecuritySummary } from '../components/ui'
+import { TxProgressDots, TxProgressIndicator } from '../components/txprogress'
+import { Icon } from '../components/icons'
 import { useWallet } from '../components/WalletProvider'
 import { VaultGate } from '../components/workflow'
 import { approvalStatement, DEMO_OPERATIONS, GRANTS_DISABLED, grantProblems, grantsEnabledInBuild, issueGrant, loadGrant, MAX_GRANT_SECONDS, saveGrant, type DemoOperation, type DemonstrationGrant, type GrantDecision } from '../lib/midnight/grant'
@@ -28,10 +30,19 @@ const when = (s: string | null | undefined) => s ? new Date(Number(s) * 1000).to
 export function LiveDemonstrationPage() {
   const buildEnabled = grantsEnabledInBuild()
   return <div className="stack">
-    <PageHeader eyebrow="M06-B1 · Midnight Preview" title="Live demonstration" lede="One synthetic tender, one buyer identity, one supplier identity and one sealed bid, taken through deploy, revoke, publish, submit, advance, reveal, evaluate and award. Each step is proved locally, balanced by the wallet, confirmed by you, and finalized only when this page independently observes it on chain." />
-    {buildEnabled
-      ? <Callout kind="warning" title="Demonstration grants are enabled in this build.">Public Midnight Preview transactions can be submitted here, only for the scenario and wallet account the owner approves below, only in order, and only until the grant expires. Every other page stays submission-disabled.</Callout>
-      : <Callout kind="trust" title="Submission is disabled in this build.">{GRANTS_DISABLED} You can still create the synthetic scenario, prepare and prove steps locally, and verify on chain.</Callout>}
+    <PageHeader eyebrow="Advanced · Midnight Preview" title="Live demonstration" icon="zap" lede="Take one synthetic tender through eight steps on the Midnight Preview test network: proved locally, approved in your wallet, finalized only when observed on chain." crumbs={[{ label: 'Overview', to: '/' }, { label: 'Live demonstration' }]} />
+    {buildEnabled && <Callout kind="warning" title="Demonstration grants are enabled in this build.">Public Midnight Preview transactions can be submitted here, only for the scenario and wallet account the owner approves below, only in order, and only until the grant expires. Every other page stays submission-disabled.</Callout>}
+    <SecuritySummary items={[
+      { icon: 'lock', title: 'Proofs are generated locally.', text: 'Identity secrets and the bid opening stay in your encrypted vault.' },
+      buildEnabled
+        ? { icon: 'alert', tone: 'warning', title: 'Submission needs an approved grant.', text: 'Each step is submitted only after your confirmation and your approval in the wallet.' }
+        : { icon: 'lock', title: 'Submission is disabled in this build.', text: 'You can still prove steps locally and verify on chain.' },
+      { icon: 'key', title: 'Wallet connection does not grant procurement rights.', text: 'The wallet pays fees; buyer and supplier rights come from secrets proved in-circuit.' },
+    ]} details={<>
+      <p><strong>About this demonstration.</strong> One synthetic tender, one buyer identity, one supplier identity and one sealed bid, taken through deploy, revoke, publish, submit, advance, reveal, evaluate and award. Each step is proved locally, balanced by the wallet, confirmed by you, and finalized only when this page independently observes it on chain.</p>
+      {!buildEnabled && <p><strong>Submission.</strong> {GRANTS_DISABLED.replace(/^Public submission is disabled in this build\. /, '')} You can still create the synthetic scenario, prepare and prove steps locally, and verify on chain.</p>}
+      <p><strong>What submission requires.</strong> All of: a build with demonstration grants enabled, an owner-approved grant for this scenario and wallet account, the previous steps independently finalized and verified, a fresh wallet and DUST preflight, your confirmation of the inspected balanced transaction, and your own approval in the wallet.</p>
+    </>} />
     <VaultGate purpose="The demonstration keeps both synthetic identities, the maintenance key and the bid opening in your encrypted vault. Unlock or create it to continue.">{() => <Demonstration buildEnabled={buildEnabled} />}</VaultGate>
   </div>
 }
@@ -214,14 +225,17 @@ function Demonstration({ buildEnabled }: { buildEnabled: boolean }) {
       <div className="panel-head"><div><h2 id="life-h">Lifecycle</h2><p>Steps run strictly in order. A wallet response never finalizes a step; an uncertain step is never resubmitted and blocks the next one until observed.</p></div>
         <button type="button" className="btn small" disabled={!record.expectedAddress || record.steps.deploy.stage !== 'finalized' || !!busy} onClick={() => void run('Verify', async () => { await verify(record) })}>Verify on Midnight Preview</button></div>
       <div className="panel-body stack small">
+        {next && <div className="txp-panel"><p className="small"><span className="muted">Current step:</span> <strong>{LABEL[next]}</strong> · {ACTOR[next]}</p>
+          <TxProgressIndicator label={`${LABEL[next]} progress`} stage={record.steps[next].stage} observing={record.steps[next].observing} disabled={buildEnabled ? undefined : 'Submission is disabled in this build: steps can be proved locally but not submitted.'} /></div>}
+        {!next && <p className="small" role="status"><Icon name="checkCircle" size={16} /> All eight steps are finalized and observed on chain.</p>}
         {report && <p className="xsmall muted">Verification: {report.status}, level {report.level}, phase {report.phase ?? '—'}, observed {report.observedAt}.</p>}
-        <table className="table"><thead><tr><th>Step</th><th>Actor</th><th>ZK proof</th><th>Stage</th><th>Transaction</th><th /></tr></thead><tbody>
+        <div className="table-wrap"><table className="table"><caption className="sr-only">Demonstration steps</caption><thead><tr><th>Step</th><th>Actor</th><th>ZK proof</th><th>Stage</th><th>Transaction</th><th /></tr></thead><tbody>
           {DEMO_OPERATIONS.map(op => {
             const s = record.steps[op]
             const isNext = op === next
             return <tr key={op} data-step={op}>
               <td>{LABEL[op]}</td><td>{ACTOR[op]}</td><td>{ZK[op]}</td>
-              <td>{txStageLabel[s.stage]}{s.error ? <div className="xsmall error">{s.error}</div> : null}</td>
+              <td><span className="txp-cell"><TxProgressDots stage={s.stage} observing={s.observing} />{txStageLabel[s.stage]}</span>{s.error ? <div className="xsmall error">{s.error}</div> : null}</td>
               <td>{s.txHash ? <Hash value={s.txHash} label="tx" /> : '—'}{s.blockHeight ? <div className="xsmall muted">block {s.blockHeight}</div> : null}</td>
               <td>
                 {isNext && !isInFlight(s) && <button type="button" className="btn small" disabled={!!busy} onClick={() => void prepare(op)}>Prepare and prove locally</button>}
@@ -229,7 +243,7 @@ function Demonstration({ buildEnabled }: { buildEnabled: boolean }) {
               </td>
             </tr>
           })}
-        </tbody></table>
+        </tbody></table></div>
         {prepared && next === prepared.operation && <PreparedPanel prepared={prepared} decision={decision} busy={!!busy} onSubmit={() => void submit()} />}
         {decision && !decision.ok && next && <ul className="disabled-reason" aria-label="Why submission is blocked" style={{ margin: 0, paddingLeft: 18 }}>{decision.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
         {busy && <p role="status" className="small muted">{busy}…</p>}

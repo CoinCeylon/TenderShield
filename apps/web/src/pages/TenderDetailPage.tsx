@@ -5,11 +5,12 @@ import { api } from '../lib/api'
 import { formatUnixSeconds } from '../lib/format'
 import { evidenceClassView, freshnessView, phaseView } from '../lib/status'
 import { useApi } from '../lib/useApi'
-import { ActionsPanel, BidsPanel, EvidenceTimeline, LifecycleStepper, OutcomePanel, RegistryPanel, RulesPanel } from '../components/tender'
+import { ActionsPanel, BidsPanel, EvidenceTimeline, LifecycleStepper, OutcomePanel, OutcomeText, RegistryPanel, RulesPanel } from '../components/tender'
 import type { Portal } from '../lib/tender'
 import { TenderOperations, VerificationPanel } from '../components/operations'
 import { useVerification } from '../components/operations-model'
-import { Callout, ErrorState, Hash, LoadingState, PageHeader, RecordedBanner, StatusBadge, Tabs } from '../components/ui'
+import { Callout, ErrorState, Hash, LoadingState, PageHeader, RecordedBanner, RoleViewChip, StatusBadge, Tabs } from '../components/ui'
+import { Icon, type IconName } from '../components/icons'
 
 const portalName: Record<Portal, string> = { auditor: 'Auditor', buyer: 'Buyer', supplier: 'Supplier' }
 type Tab = 'overview' | 'bids' | 'outcome' | 'evidence' | 'actions'
@@ -22,16 +23,22 @@ export function TenderDetailPage({ portal }: { portal: Portal }) {
   if (detail.state === 'loading') return <><PageHeader title="Tender" crumbs={crumbs} /><div className="panel"><LoadingState label="Loading tender" /></div></>
   if (detail.state === 'error') return <><PageHeader title="Tender" crumbs={crumbs} /><div className="panel"><ErrorState error={detail.error} onRetry={detail.reload} what="the tender" /></div></>
   const d = detail.data
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'overview', label: 'Rules & registry' }, { id: 'bids', label: `Bids (${d.slots.length})` }, { id: 'outcome', label: 'Outcome' },
-    { id: 'evidence', label: `Audit evidence (${d.audit.events})` }, { id: 'actions', label: `Midnight actions (${d.actions.length})` },
+  const tabs: { id: Tab; label: string; icon: IconName }[] = [
+    { id: 'overview', label: 'Rules & registry', icon: 'file' }, { id: 'bids', label: `Bids (${d.slots.length})`, icon: 'lock' }, { id: 'outcome', label: 'Outcome', icon: 'trophy' },
+    { id: 'evidence', label: `Audit evidence (${d.audit.events})`, icon: 'anchor' }, { id: 'actions', label: `Midnight actions (${d.actions.length})`, icon: 'activity' },
   ]
   return <>
-    <PageHeader eyebrow={`${portalName[portal]} portal · ${phaseView[d.lifecycle.phase].label}`} title={d.label} crumbs={crumbs}
-      lede={<span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}><StatusBadge view={evidenceClassView[d.evidenceClass]} /><StatusBadge view={freshnessView[d.audit.freshness.status]} prefix="Verification" /><span className="small">Contract <Hash value={d.contract} label="contract address" full /></span></span>} />
+    <PageHeader eyebrow={`${portalName[portal]} portal · ${phaseView[d.lifecycle.phase].label}`} title={d.label} crumbs={crumbs} icon="file"
+      meta={<><StatusBadge view={evidenceClassView[d.evidenceClass]} /><StatusBadge view={freshnessView[d.audit.freshness.status]} prefix="Verification" />{portal !== 'auditor' && <RoleViewChip />}<span className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>Contract <Hash value={d.contract} label="contract address" /></span></>} />
     <div className="stack">
-      {d.evidenceClass === 'RECORDED_DEMONSTRATION' && <RecordedBanner />}
-      <section className="panel"><div className="panel-body stack">
+      {d.evidenceClass === 'RECORDED_DEMONSTRATION' && <RecordedBanner scope="tender" />}
+      <section className="panel" aria-label="Tender at a glance"><div className="panel-body stack">
+        <dl className="facts">
+          <div className="fact"><dt><Icon name="flag" size={14} />Lifecycle</dt><dd><StatusBadge view={phaseView[d.lifecycle.phase]} /></dd></div>
+          <div className="fact"><dt><Icon name="lock" size={14} />Sealed bids committed</dt><dd>{d.slots.length}</dd></div>
+          <div className="fact"><dt><Icon name="trophy" size={14} />Contract outcome</dt><dd><OutcomeText outcome={d.outcome} /></dd></div>
+          <div className="fact"><dt><Icon name="anchor" size={14} />Audit events</dt><dd>{d.audit.events}</dd></div>
+        </dl>
         <LifecycleStepper phase={d.lifecycle.phase} />
         <p className="xsmall muted">{phaseView[d.lifecycle.phase].description} Latest action at Midnight block {d.lifecycle.latestActionHeight}. Submission deadline {formatUnixSeconds(d.rules.submissionEnd)}; reveal deadline {formatUnixSeconds(d.rules.revealEnd)}.</p>
       </div></section>
