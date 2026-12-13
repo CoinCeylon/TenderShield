@@ -10,10 +10,13 @@ test.describe('Auditor portal (recorded evidence fixtures)', () => {
     await expect(stats.filter({ hasText: 'Tenders indexed' })).toContainText('4')
     await expect(stats.filter({ hasText: 'Audit events' })).toContainText('33')
     await expect(stats.filter({ hasText: 'Cardano anchors indexed' })).toContainText('1 M01 feasibility')
+    await expect(page.getByText('Recorded testnet demonstration.').first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Trust model' })).toBeVisible()
+    // M07-UX: the M01 anchor and the EX-01/EX-02 exception text sit in expandable panels; both stay one click away.
+    await page.getByText('Technical details', { exact: true }).click()
     await expect(page.getByRole('heading', { name: 'M01 feasibility anchor' })).toBeVisible()
     await expect(page.locator('[data-full="4605cc49cc974f8b2b601ec0a672a90cc7766abfe4a196d5944f2c8835bc080a"]')).toBeVisible()
-    await expect(page.getByText('Recorded demonstration evidence.').first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Trust model' })).toBeVisible()
+    await page.getByText(/^Approved exceptions remain/).click()
     await expect(page.getByText('EX-01: standalone verification')).toBeVisible()
     expect(await noHorizontalOverflow(page)).toBe(true)
   })
@@ -65,6 +68,8 @@ test.describe('Auditor portal (recorded evidence fixtures)', () => {
     await page.getByRole('tab', { name: /^Audit evidence/ }).click()
     const v = fixtures.verification()
     const anchor = v.items[0].anchors[0]
+    // M07-UX: each event's evidence fields sit under "Evidence details"; one click shows all of them.
+    await page.getByText('Evidence details', { exact: true }).first().click()
     await expect(page.locator(`a[href="${anchor.explorerUrl}"]`)).toBeVisible()
     await expect(page.getByText('Coordination: Confirmed').first()).toBeVisible()
     await expect(page.getByText('Showing 1–2 of 7 audit events')).toBeVisible()
@@ -306,11 +311,16 @@ test.describe('Recorded demonstration and wallet', () => {
   test('guided demonstration walks the real primary scenario and stays labelled as recorded', async ({ page }) => {
     await mockApi(page)
     await page.goto('/demo')
-    await expect(page.getByText('Recorded evidence, not a live run.')).toBeVisible()
+    await expect(page.getByText('Recorded testnet demonstration.')).toBeVisible()
+    await expect(page.getByText('Historical evidence · 7 Dec 2026 · Not a live run.')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Tender publication' })).toBeVisible()
     for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next step' }).click()
     await expect(page.getByRole('heading', { name: 'Deterministic evaluation' })).toBeVisible()
-    await expect(page.locator('.stat').filter({ hasText: 'Contract outcome (authoritative)' })).toContainText('Bid #1 · LKR 16,500,000.00')
+    // M07-UX: the contract outcome is a prominent card; it still names its source as authoritative.
+    const outcome = page.locator('.outcome-card').filter({ hasText: 'On-chain contract outcome' })
+    await expect(outcome).toContainText('Authoritative')
+    await expect(outcome).toContainText('LKR 16,500,000.00')
+    await expect(outcome).toContainText('Winning bid #1')
     await expect(page.locator('.badge', { hasText: 'Agreement' })).toBeVisible()
     await page.getByRole('button', { name: /Cardano audit anchoring/ }).click()
     await expect(page.getByRole('table', { name: 'Audit anchors' })).toContainText('Verified')

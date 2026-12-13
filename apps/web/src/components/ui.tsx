@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { ApiError } from '../lib/api'
 import { abbreviateHash, formatCents } from '../lib/format'
 import type { StatusView, Tone } from '../lib/status'
+import { Icon, type IconName } from './icons'
 
 export function Badge({ tone, children, title }: { tone: Tone; children: ReactNode; title?: string }) {
   return <span className={`badge tone-${tone}`} title={title}>{children}</span>
@@ -45,29 +46,74 @@ export function Hash({ value, label = 'hash', full = false, href }: { value: str
   </span>
 }
 
-export function Stat({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
-  return <div className="stat"><dt>{label}</dt><dd>{value}</dd>{note && <dd className="note">{note}</dd>}</div>
+export function Stat({ label, value, note, icon }: { label: string; value: ReactNode; note?: ReactNode; icon?: IconName }) {
+  return <div className={`stat${icon ? ' has-icon' : ''}`}>{icon && <span className="stat-icon"><Icon name={icon} size={18} /></span>}<dt>{label}</dt><dd>{value}</dd>{note && <dd className="note">{note}</dd>}</div>
 }
 
-export function Callout({ kind = 'trust', title, children }: { kind?: 'recorded' | 'warning' | 'critical' | 'positive' | 'trust'; title?: string; children: ReactNode }) {
-  return <div className={`callout ${kind}`} role={kind === 'critical' ? 'alert' : undefined}>{title && <strong>{title} </strong>}{children}</div>
+type CalloutKind = 'recorded' | 'warning' | 'critical' | 'positive' | 'trust'
+const calloutIcon: Record<CalloutKind, IconName> = { recorded: 'info', warning: 'alert', critical: 'xCircle', positive: 'checkCircle', trust: 'shield' }
+
+/**
+ * A notice with a visible title and summary. `more` holds the longer explanation in an expandable panel, so
+ * the material point stays visible while the detail remains one click away.
+ */
+export function Callout({ kind = 'trust', title, children, more, moreLabel = 'Details' }: { kind?: CalloutKind; title?: string; children: ReactNode; more?: ReactNode; moreLabel?: string }) {
+  return <div className={`callout ${kind}`} role={kind === 'critical' ? 'alert' : undefined}>
+    <Icon name={calloutIcon[kind]} size={18} className="callout-icon" />
+    <div className="callout-body">
+      <div>{title && <strong>{title} </strong>}{children}</div>
+      {more && <details className="callout-more"><summary>{moreLabel}</summary><div className="callout-more-body">{more}</div></details>}
+    </div>
+  </div>
 }
 
-export function RecordedBanner() {
-  return <Callout kind="recorded" title="Recorded demonstration evidence.">
-    Tenders marked as recorded demonstration were created on 2026-12-07 on Midnight Preview and anchored on Cardano Preprod (test networks) by the project's disposable test identities. They are read from the public index; none was created by this browser or any connected wallet, and none belongs to you.
+/** Expandable technical detail (native details/summary: keyboard and screen-reader accessible, works without script). */
+export function Disclosure({ summary, icon = 'layers', children, defaultOpen = false, hint }: { summary: string; icon?: IconName; children: ReactNode; defaultOpen?: boolean; hint?: ReactNode }) {
+  return <details className="disclosure" open={defaultOpen || undefined}>
+    <summary><Icon name={icon} size={18} className="disclosure-icon" /><span className="disclosure-title">{summary}</span>{hint && <span className="disclosure-hint">{hint}</span>}<Icon name="chevronDown" size={18} className="disclosure-chevron" /></summary>
+    <div className="disclosure-body">{children}</div>
+  </details>
+}
+
+export interface SecurityItem { icon: IconName; title: string; text?: ReactNode; tone?: 'neutral' | 'warning' }
+/** Compact security summary: short visible statements, full explanations one click away. */
+export function SecuritySummary({ items, details, detailsLabel = 'Technical and security details' }: { items: SecurityItem[]; details: ReactNode; detailsLabel?: string }) {
+  return <section className="security-summary" aria-label="Security summary">
+    <ul>{items.map(i => <li key={i.title} className={i.tone === 'warning' ? 'is-warning' : undefined}><span className="ss-icon"><Icon name={i.icon} size={18} /></span><span><strong>{i.title}</strong>{i.text && <span className="ss-text">{i.text}</span>}</span></li>)}</ul>
+    <details className="callout-more"><summary>{detailsLabel}</summary><div className="callout-more-body prose small">{details}</div></details>
+  </section>
+}
+
+/**
+ * Recorded-evidence notice. `tender`: one recorded tender. `index`: a list that may also hold the
+ * separately labelled Live tender (the wallet-executed synthetic tender), which is not a recorded scenario.
+ */
+export function RecordedBanner({ scope = 'index' }: { scope?: 'index' | 'tender' }) {
+  return <Callout kind="recorded" title="Recorded testnet demonstration." moreLabel="Details" more={<>
+    <p>Tenders marked as recorded demonstration were created on 2026-12-07 on Midnight Preview and anchored on Cardano Preprod (test networks) by the project's disposable test identities. They are read from the public index; none was created by this browser or any connected wallet, and none belongs to you.</p>
+    {scope === 'index' && <p>A tender marked Live is the separate synthetic tender executed through a wallet on 10 Dec 2026. It is labelled separately and is not one of the recorded scenarios.</p>}
+  </>}>
+    {scope === 'tender' ? 'Historical evidence · 7 Dec 2026 · Not a live run.' : 'Tenders marked Recorded demonstration: historical evidence · 7 Dec 2026 · not a live run.'}
   </Callout>
 }
 
 export interface Crumb { label: string; to?: string }
-export function PageHeader({ eyebrow, title, lede, crumbs, actions }: { eyebrow?: string; title: string; lede?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode }) {
+export function PageHeader({ eyebrow, title, lede, crumbs, actions, icon, meta }: { eyebrow?: string; title: string; lede?: ReactNode; crumbs?: Crumb[]; actions?: ReactNode; icon?: IconName; meta?: ReactNode }) {
   return <>
     {crumbs && crumbs.length > 0 && <nav className="breadcrumbs" aria-label="Breadcrumb"><ol>{crumbs.map((c, i) => <li key={i}>{c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}</li>)}</ol></nav>}
     <div className="page-header">
-      <div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{lede && <p className="lede">{lede}</p>}</div>
+      <div className="page-header-main">
+        {icon && <span className="page-icon"><Icon name={icon} size={22} /></span>}
+        <div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{lede && <p className="lede">{lede}</p>}{meta && <div className="page-meta">{meta}</div>}</div>
+      </div>
       {actions && <div className="actions">{actions}</div>}
     </div>
   </>
+}
+
+/** A labelled role-view notice: choosing a workspace organises public data and never signs anyone in. */
+export function RoleViewChip() {
+  return <span className="role-chip" title="Workspaces organise public data by role. There is no sign-in and no authorization."><Icon name="eye" size={14} />Role view · no sign-in</span>
 }
 
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
@@ -110,7 +156,7 @@ export function Pagination({ page, onChange, label }: { page: { limit: number; o
   </nav>
 }
 
-export function Tabs<T extends string>({ tabs, active, onChange, label }: { tabs: { id: T; label: string }[]; active: T; onChange: (id: T) => void; label: string }) {
+export function Tabs<T extends string>({ tabs, active, onChange, label }: { tabs: { id: T; label: string; icon?: IconName }[]; active: T; onChange: (id: T) => void; label: string }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({})
   const onKey = (e: React.KeyboardEvent, i: number) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -121,7 +167,7 @@ export function Tabs<T extends string>({ tabs, active, onChange, label }: { tabs
     refs.current[next.id]?.focus()
   }
   return <div className="tabs" role="tablist" aria-label={label}>
-    {tabs.map((t, i) => <button key={t.id} ref={el => { refs.current[t.id] = el }} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={active === t.id} tabIndex={active === t.id ? 0 : -1} onClick={() => onChange(t.id)} onKeyDown={e => onKey(e, i)}>{t.label}</button>)}
+    {tabs.map((t, i) => <button key={t.id} ref={el => { refs.current[t.id] = el }} type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={active === t.id} tabIndex={active === t.id ? 0 : -1} onClick={() => onChange(t.id)} onKeyDown={e => onKey(e, i)}>{t.icon && <Icon name={t.icon} size={16} />}{t.label}</button>)}
   </div>
 }
 

@@ -8,6 +8,7 @@ import { compareWithReference, coordinationView, coverageSummary, evidenceClassV
 import { useApi } from '../lib/useApi'
 import { supplierLabel, tenderPath, type Portal } from '../lib/tender'
 import { Badge, Callout, EmptyState, ErrorState, Hash, LoadingState, Money, Pagination, StatusBadge } from './ui'
+import { Icon } from './icons'
 
 export function OutcomeText({ outcome }: { outcome: TenderSummary['outcome'] }) {
   if (!outcome.evaluated || !outcome.outcome) return <span className="muted">Not evaluated</span>
@@ -50,7 +51,7 @@ export function TenderTable({ items, portal, caption }: { items: TenderSummary[]
           <td data-label="Bids" className="num">{t.lifecycle.acceptedBids}</td>
           <td data-label="Contract outcome"><OutcomeText outcome={t.outcome} /></td>
           <td data-label="Audit verification"><VerdictCounts counts={t.audit.counts} events={t.audit.events} freshness={t.audit.freshness.status} /><div className="cell-sub"><CoverageText counts={t.audit.counts} events={t.audit.events} /> · <StatusBadge view={freshnessView[t.audit.freshness.status]} prefix="Freshness" /></div></td>
-          <td data-label="Evidence"><StatusBadge view={evidenceClassView[t.evidenceClass]} /><div className="cell-sub">{observationKindView[t.observation.kind].label} · {formatUtc(t.observation.observedAt)}</div></td>
+          <td data-label="Evidence"><StatusBadge view={evidenceClassView[t.evidenceClass]} /><div className="cell-sub">Index source: {observationKindView[t.observation.kind].label.toLowerCase()} · {formatUtc(t.observation.observedAt)}</div></td>
         </tr>)}</tbody></table></div>}
   </>
 }
@@ -77,7 +78,7 @@ export function LifecycleStepper({ phase }: { phase: TenderSummary['lifecycle'][
       const done = i < position || (final && i === 4)
       const current = i === position && !final
       const label = i === 4 && final ? phaseView[phase].label : s.label
-      return <li key={s.phase} className={done ? 'done' : current ? 'current' : ''} aria-current={current || (final && i === 4) ? 'step' : undefined}><div className="bar" /><strong>{label}</strong><span>{done ? 'Completed' : current ? 'Current' : 'Not reached'}</span></li>
+      return <li key={s.phase} className={done ? 'done' : current ? 'current' : ''} aria-current={current || (final && i === 4) ? 'step' : undefined}><div className="bar" /><span className="node" aria-hidden="true">{done ? <Icon name="check" size={16} /> : i + 1}</span><strong>{label}</strong><span>{done ? 'Completed' : current ? 'Current' : 'Not reached'}</span></li>
     })}
   </ol>
 }
@@ -87,12 +88,15 @@ export function RulesPanel({ detail }: { detail: TenderDetail }) {
   return <section className="panel" aria-labelledby="rules-h">
     <div className="panel-head"><h2 id="rules-h">Immutable procurement rules</h2><Badge tone="neutral" title="Fixed in the constructor; never editable after deployment">Fixed at deployment</Badge></div>
     <div className="panel-body stack">
+      <dl className="facts">
+        <div className="fact"><dt><Icon name="scale" size={14} />Budget ceiling</dt><dd><Money cents={r.budgetCents} /></dd><dd className="xsmall muted" style={{ fontWeight: 400 }}>{r.budgetCents} cents</dd></div>
+        <div className="fact"><dt><Icon name="lock" size={14} />Submission deadline</dt><dd>{formatUnixSeconds(r.submissionEnd)}</dd><dd className="xsmall muted" style={{ fontWeight: 400 }}>Unix {r.submissionEnd}; bids accepted before it</dd></div>
+        <div className="fact"><dt><Icon name="eye" size={14} />Reveal deadline</dt><dd>{formatUnixSeconds(r.revealEnd)}</dd><dd className="xsmall muted" style={{ fontWeight: 400 }}>Unix {r.revealEnd}; reveals from the submission deadline until before it</dd></div>
+        <div className="fact"><dt><Icon name="clock" size={14} />Minimum experience</dt><dd>{r.minExperience} years</dd></div>
+        <div className="fact"><dt><Icon name="shield" size={14} />Minimum warranty</dt><dd>{r.minWarranty} years</dd></div>
+      </dl>
+      <h3 className="small muted" style={{ fontWeight: 650 }}>Technical identifiers</h3>
       <dl className="kv">
-        <dt>Budget ceiling</dt><dd><Money cents={r.budgetCents} /> <span className="xsmall muted">({r.budgetCents} cents)</span></dd>
-        <dt>Submission deadline</dt><dd>{formatUnixSeconds(r.submissionEnd)} <span className="xsmall muted">(Unix {r.submissionEnd}; bids accepted before it)</span></dd>
-        <dt>Reveal deadline</dt><dd>{formatUnixSeconds(r.revealEnd)} <span className="xsmall muted">(Unix {r.revealEnd}; reveals from the submission deadline until before it)</span></dd>
-        <dt>Minimum experience</dt><dd>{r.minExperience} years</dd>
-        <dt>Minimum warranty</dt><dd>{r.minWarranty} years</dd>
         <dt>Tender ID</dt><dd><Hash value={r.tender} label="tender ID" /></dd>
         <dt>Buyer identity</dt><dd><Hash value={r.buyer} label="buyer identity" /></dd>
         <dt>Rules digest</dt><dd><Hash value={r.rulesDigest} label="rules digest" /></dd>
@@ -136,32 +140,51 @@ export function BidsPanel({ detail }: { detail: TenderDetail }) {
   </section>
 }
 
-export function OutcomePanel({ detail }: { detail: TenderDetail }) {
-  const cmp = compareWithReference(detail)
+const agreementViews = {
+  agree: { label: 'Agreement', tone: 'positive' as const }, mismatch: { label: 'Mismatch', tone: 'critical' as const },
+  'not-evaluated': { label: 'Not evaluated', tone: 'neutral' as const }, error: { label: 'Reference error', tone: 'warning' as const },
+}
+
+/**
+ * The authoritative on-chain result, shown prominently. Only a contract-stored winner gets the highlighted
+ * treatment; "not evaluated" and "no eligible bid" are shown plainly, never as success.
+ */
+export function ContractOutcomeCard({ detail }: { detail: TenderDetail }) {
   const o = detail.outcome
-  const agreementView = {
-    agree: { label: 'Agreement', tone: 'positive' as const }, mismatch: { label: 'Mismatch', tone: 'critical' as const },
-    'not-evaluated': { label: 'Not evaluated', tone: 'neutral' as const }, error: { label: 'Reference error', tone: 'warning' as const },
-  }[cmp.agreement]
-  const label = (supplier: string) => supplierLabel(detail.registry, supplier)
+  const head = <div className="oc-label"><Icon name="trophy" size={18} />On-chain contract outcome <Badge tone="info" title="Computed and stored by the Midnight contract">Authoritative</Badge></div>
+  const foot = <p className="oc-foot">Computed by the Midnight contract's fixed 16-slot scan: lowest eligible revealed amount, earliest submission index on ties.</p>
+  if (!o.evaluated || !o.outcome) return <div className="outcome-card no-result">{head}<p className="oc-value subdued">Not evaluated</p><p className="small muted">The contract has not evaluated this tender.</p>{foot}</div>
+  if (!o.outcome.present) return <div className="outcome-card no-result">{head}<p className="oc-value subdued">No eligible revealed bid</p><p className="small">The contract stored no winner{detail.lifecycle.phase === 'NO_AWARD' ? ' and the tender closed with no award' : ''}.</p><p className="oc-meta"><StatusBadge view={phaseView[detail.lifecycle.phase]} /></p>{foot}</div>
+  const label = supplierLabel(detail.registry, o.outcome.supplier)
+  return <div className="outcome-card primary-result">
+    {head}
+    <p className="oc-value"><Money cents={o.outcome.amountCents} /></p>
+    <div className="oc-meta"><strong>Winning bid #{o.outcome.index}</strong>{label && <span>{label}</span>}<StatusBadge view={phaseView[detail.lifecycle.phase]} /></div>
+    <dl className="kv"><dt>Supplier identity</dt><dd><Hash value={o.outcome.supplier} label="winning supplier identity" /></dd></dl>
+    {foot}
+  </div>
+}
+
+/** Informational browser re-run of the shared evaluator over the public revealed slots; never overrides the contract. */
+export function ReferenceCheckCard({ detail }: { detail: TenderDetail }) {
+  const cmp = compareWithReference(detail)
+  const agreement = agreementViews[cmp.agreement]
+  return <div className="outcome-card check-card">
+    <div className="oc-label"><Icon name="checkCircle" size={18} />Reference evaluation in this browser <Badge tone="neutral" title="Never overrides the contract outcome">Informational</Badge></div>
+    <p className="oc-value">{cmp.reference === null ? <span className="muted">—</span> : cmp.reference.present ? <>Bid #{cmp.reference.index} · <Money cents={cmp.reference.amountCents} /></> : 'No winner'}</p>
+    <div className="oc-meta">Result <Badge tone={agreement.tone}>{agreement.label}</Badge></div>
+    <p className="small">{cmp.reference === null ? cmp.detail : cmp.reference.present ? cmp.detail : <>No revealed bid, so the reference result is no winner. {cmp.detail}</>}</p>
+    {cmp.reference?.present && <dl className="kv"><dt>Supplier identity</dt><dd><Hash value={cmp.reference.supplier} label="reference supplier identity" /></dd></dl>}
+    <p className="oc-foot">Uses the shared bigint evaluator over the public revealed slots. It never overrides the contract outcome. The API's own reference flag reads: {detail.reference.agreesWithContract === null ? 'not evaluated' : detail.reference.agreesWithContract ? 'agrees' : 'disagrees'}.</p>
+  </div>
+}
+
+export function OutcomePanel({ detail }: { detail: TenderDetail }) {
   return <section className="panel" aria-labelledby="outcome-h">
-    <div className="panel-head"><h2 id="outcome-h">Outcome verification</h2><Badge tone={agreementView.tone}>{agreementView.label}</Badge></div>
-    <div className="panel-body grid-2">
-      <div className="stack" style={{ gap: 8 }}>
-        <h3>On-chain contract outcome <Badge tone="info">Authoritative</Badge></h3>
-        {!o.evaluated || !o.outcome ? <p className="muted">The contract has not evaluated this tender.</p>
-          : o.outcome.present ? <dl className="kv"><dt>Selected bid</dt><dd>#{o.outcome.index}</dd><dt>Amount</dt><dd><Money cents={o.outcome.amountCents} /></dd><dt>Supplier</dt><dd><Hash value={o.outcome.supplier} label="winning supplier identity" />{label(o.outcome.supplier) && <div className="cell-sub">{label(o.outcome.supplier)}</div>}</dd><dt>Phase</dt><dd>{phaseView[detail.lifecycle.phase].label}</dd></dl>
-            : <p>No eligible revealed bid. The contract stored no winner{detail.lifecycle.phase === 'NO_AWARD' ? ' and the tender closed with no award' : ''}.</p>}
-        <p className="xsmall muted">Computed by the Midnight contract's fixed 16-slot scan: lowest eligible revealed amount, earliest submission index on ties.</p>
-      </div>
-      <div className="stack" style={{ gap: 8 }}>
-        <h3>Reference evaluation in this browser <Badge tone="neutral">Informational</Badge></h3>
-        {cmp.reference === null ? <p className="muted">{cmp.detail}</p>
-          : cmp.reference.present ? <dl className="kv"><dt>Lowest revealed</dt><dd>#{cmp.reference.index}</dd><dt>Amount</dt><dd><Money cents={cmp.reference.amountCents} /></dd><dt>Supplier</dt><dd><Hash value={cmp.reference.supplier} label="reference supplier identity" /></dd></dl>
-            : <p>No revealed bid, so the reference result is no winner.</p>}
-        <p className="small">{cmp.detail}</p>
-        <p className="xsmall muted">Uses the shared bigint evaluator over the public revealed slots shown above. It never overrides the contract outcome. The API's own reference flag reads: {detail.reference.agreesWithContract === null ? 'not evaluated' : detail.reference.agreesWithContract ? 'agrees' : 'disagrees'}.</p>
-      </div>
+    <div className="panel-head"><div><h2 id="outcome-h">Outcome verification</h2><p>The contract decides; this browser independently re-checks the public revealed amounts.</p></div></div>
+    <div className="panel-body outcome-grid">
+      <ContractOutcomeCard detail={detail} />
+      <ReferenceCheckCard detail={detail} />
     </div>
   </section>
 }
@@ -169,7 +192,7 @@ export function OutcomePanel({ detail }: { detail: TenderDetail }) {
 export function ActionsPanel({ detail }: { detail: TenderDetail }) {
   const actions = [...detail.actions].sort((a, b) => a.sequence - b.sequence)
   return <section className="panel" aria-labelledby="actions-h">
-    <div className="panel-head"><div><h2 id="actions-h">Midnight contract actions ({actions.length})</h2><p>Indexed finalized Preview actions in chain order (finalized height observed: {detail.midnightFinalizedHeight}). No Midnight explorer link is shown because none is verified.</p></div></div>
+    <div className="panel-head"><div><h2 id="actions-h">Midnight contract actions ({actions.length})</h2><p>Finalized Midnight Preview actions in chain order.</p><p className="xsmall muted">Finalized height observed: {detail.midnightFinalizedHeight}. No Midnight explorer link is shown because none is verified.</p></div></div>
     <div className="table-wrap"><table className="data responsive"><caption className="sr-only">Midnight contract actions</caption>
       <thead><tr><th scope="col" className="num">#</th><th scope="col">Operation</th><th scope="col">Transaction</th><th scope="col" className="num">Block</th><th scope="col">Block hash</th><th scope="col">State SHA-256</th></tr></thead>
       <tbody>{actions.map(a => <tr key={`${a.tx}-${a.actionPosition}`}>
@@ -189,11 +212,16 @@ export function FreshnessCallout({ freshness, scope }: { freshness: SourceFreshn
   </Callout>
   if (freshness.status === 'NEVER_VERIFIED') return <Callout kind="warning" title="Never verified.">{view.description}</Callout>
   const kind = freshness.status === 'FRESH' ? 'positive' : freshness.status === 'STALE' ? 'warning' : 'recorded'
-  return <Callout kind={kind} title={`${view.label}.`}>
-    {view.description} Last completed verification: {formatUtc(freshness.lastSuccessfulAt)} ({formatAge(freshness.lastSuccessfulAt)}, {freshness.lastSuccessfulKind?.toLowerCase()} observation; freshness window {Math.round(freshness.staleAfterSeconds / 3600)} h).
+  const hours = Math.round(freshness.staleAfterSeconds / 3600)
+  // Short visible statement; the full description, timestamps and block heights stay one click away.
+  const short = freshness.status === 'STALE' ? `Verification is older than the configured ${hours}-hour freshness window. Results are from ${formatUtc(freshness.lastSuccessfulAt)} and are not current confirmation.`
+    : freshness.status === 'FRESH' ? `Verified ${formatUtc(freshness.lastSuccessfulAt)}, within the ${hours}-hour freshness window.`
+      : view.description
+  return <Callout kind={kind} title={`${view.label}.`} more={<p>
+    {view.description} Last completed verification: {formatUtc(freshness.lastSuccessfulAt)} ({formatAge(freshness.lastSuccessfulAt)}, {freshness.lastSuccessfulKind?.toLowerCase()} observation; freshness window {hours} h).
     {freshness.midnightFinalizedHeight !== null && <> Midnight finalized height {freshness.midnightFinalizedHeight}.</>}
     {freshness.cardanoTipHeight !== null && <> Cardano tip {freshness.cardanoTipHeight}.</>}
-  </Callout>
+  </p>}>{short}</Callout>
 }
 
 export function ProvidersTable({ providers }: { providers: AuditSummary['providers'] }) {
@@ -232,8 +260,9 @@ export function EvidenceTimeline({ contract }: { contract: string }) {
     <FreshnessCallout freshness={v.freshness} scope="this tender" />
     {!events.data.chainComplete && <Callout kind="warning" title="Incomplete event chain.">The index reports this tender's audit event chain as incomplete.</Callout>}
     <section className="panel" aria-labelledby="digest-h">
-      <div className="panel-head"><div><h2 id="digest-h">Independent digest recomputation</h2><p>Recomputes SHA-256 over the canonical TenderShield.audit.v1 payload in this browser and compares it with the recorded digest, the verifier's expected digest and the Cardano anchor metadata. This is evidence digest matching, not zero-knowledge proof verification (EX-01).</p></div>
+      <div className="panel-head"><div><h2 id="digest-h">Independent digest recomputation</h2><p>Check every evidence digest yourself, in this browser. This is digest matching, not zero-knowledge proof verification (EX-01).</p></div>
         <button type="button" className="btn primary" onClick={() => void recompute()} disabled={checking}>{checking ? 'Recomputing…' : 'Recompute digests in this browser'}</button></div>
+      <div className="panel-body small"><details className="callout-more"><summary>How it works</summary><div className="callout-more-body">Recomputes SHA-256 over the canonical TenderShield.audit.v1 payload in this browser and compares it with the recorded digest, the verifier's expected digest and the Cardano anchor metadata.</div></details></div>
       {checks && <div className="panel-body" role="status"><strong>{matched} of {rows.length}</strong> events on this page: recomputed digest {matched === rows.length ? 'matches every recorded digest' : 'does not match for some events (see below)'}.</div>}
     </section>
     <section className="panel" aria-labelledby="timeline-h">
@@ -253,13 +282,16 @@ export function EvidenceTimeline({ contract }: { contract: string }) {
                 {coord && <StatusBadge view={coordinationView[coord.status] ?? coordinationView.NONE!} prefix="Coordination" />}
                 {check && <Badge tone={check.status === 'match' ? 'positive' : 'critical'}>{check.status === 'match' ? 'Digest recomputed: match' : check.status === 'mismatch' ? 'Digest recomputed: mismatch' : `Digest check error: ${check.message}`}</Badge>}
               </div>
-              <dl className="kv small">
+              <p className="small muted timeline-sum">{event.midnight.operation} on Midnight · block {event.midnight.blockHeight}{ver && ver.anchors[0] ? ` · anchored on Cardano · block ${ver.anchors[0].blockHeight}` : ''}</p>
+              <details className="callout-more"><summary>Evidence details</summary>
+              <dl className="kv small" style={{ marginTop: 8 }}>
                 <dt>Midnight source</dt><dd><code>{event.midnight.operation}</code> · <Hash value={event.midnight.tx} label="Midnight source transaction" /> · block {event.midnight.blockHeight}</dd>
                 <dt>Evidence digest</dt><dd><Hash value={event.digest} label="evidence digest" /></dd>
                 {ver && <VerificationRows verification={ver} />}
                 {coord && <><dt>Coordination</dt><dd>{coord.attempts} attempt{coord.attempts === 1 ? '' : 's'}{coord.updatedAt && <>, updated {formatUtc(coord.updatedAt)}</>}</dd></>}
               </dl>
               <details className="payload"><summary>Canonical payload</summary><pre>{JSON.stringify(event.payload, null, 2)}</pre></details>
+              </details>
             </div>
           </li>
         })}

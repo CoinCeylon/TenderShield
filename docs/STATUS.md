@@ -1,8 +1,86 @@
 # TenderShield — Implementation Status
 
-## Current project status — 2026-12-12
+## Current project status — 2026-12-13 (M07-UX)
 
-This section is current. Every section below it is a dated historical checkpoint, preserved as evidence.
+This section is current. Every section below it, including the 2026-12-12 status, is a dated historical checkpoint, preserved as evidence.
+
+**Release baseline (unchanged):** `v0.1.0` competition MVP.
+- Merged into `main` by [PR #10](https://github.com/CoinCeylon/TenderShield/pull/10).
+- `main` = `eb3238a7f8f8f4b174578e18679d010901897f38`; annotated tag `v0.1.0` (tag object `65266f300287b74856391b570a12f3d48d19cd6e`) peels to that commit.
+- `develop` before M07 = `8727f6f58cc64eacb70d1d39bd8a8d20ff48d8b2`.
+- The original v0.1.0 demonstration video is preserved locally as the fallback.
+
+**M07-UX integrated into `develop` (authorized 2026-12-13).**
+- Before merging: [PR #11](https://github.com/CoinCeylon/TenderShield/pull/11) was open, `CLEAN`/mergeable, head `cdcd7cd07f6b1012531d0df704c17358d52bbcb6`, with both CI runs passing (push [49108541594](https://github.com/CoinCeylon/TenderShield/actions/runs/49108541594), pull request [49108546282](https://github.com/CoinCeylon/TenderShield/actions/runs/49108546282)); `develop` = `8727f6f`, `main` = `eb3238a`.
+- Merged 2026-12-13 13:04:49 UTC with a standard merge commit, guarded on the expected head SHA: **`develop` = `1d4dfe142ed3473e1654209d87fc636ad5cf27c4`** (parents `8727f6f`, `cdcd7cd`). No squash, rebase or force push; no AI co-author trailer.
+- The merged tree (`0541dcf9644fe6e8095cc90418a111eb683e2f7c`) is identical to the accepted feature tree. Local `develop` was fast-forwarded to it.
+- **Post-merge CI on `develop` passed all 21 steps:** run [49113094044](https://github.com/CoinCeylon/TenderShield/actions/runs/49113094044), including type checks, lint, unit, build, database check, integration and E2E.
+- Preservation rechecked after the merge, all unchanged: the protected index (295 rows, table fingerprints, 4 verification runs, 0 locks), 37 journal files, 252 wallet files, 18 / 18 evidence files, pinned artifacts, the 2,147-file cache, the historical package and reconstruction report; `main` = `eb3238a`; `v0.1.0` (local and remote) → `65266f3` → `eb3238a`; no `v0.1.1` tag.
+
+**M07-UX: presentation refinement, implemented and owner-accepted 2026-12-13.**
+- Branch `feature/m07-ux-refinement` from `develop` `8727f6f`; merged into `develop` by PR #11 (above). Not in `main`; not released; no `v0.1.1` tag.
+- Scope: frontend presentation and associated tests only, 21 files under `apps/web/src` and `tests/e2e`.
+- No changes to contracts, cryptography, wallet integration, transaction logic (`apps/web/src/lib/**` unchanged), blockchain adapters, API, database schema, dependencies or lockfile.
+- Submission remains disabled by default.
+
+| Area | Change |
+| --- | --- |
+| Design system | New tokens (cards, shadows, type scale), an original inline SVG icon set (`components/icons.tsx`, no dependency), restrained motion only under `prefers-reduced-motion: no-preference` |
+| Navigation | Overview · Workspace (Buyer, Supplier) · Tenders · Auditor · Guided demo · More (Live demo, Wallet). All routes preserved. The Workspace menu states "Role views of public data · no sign-in". A "Testnet only" pill and a one-line context bar keep the original full text under Details |
+| Outcome | `ContractOutcomeCard` makes a contract-stored winner prominent, labelled "On-chain contract outcome · Authoritative". No award and not evaluated are shown plainly. `ReferenceCheckCard` shows the browser re-check (Agreement / Mismatch) |
+| Guided demo | Step chips, summaries and fact tiles. Transactions are under "On-chain evidence". The wording "real tender recorded" became "executed on the Midnight Preview test network by the project's synthetic test identities". Step 8 now uses stale-aware verdict labels (previously a plain "Verified" was shown while stale) |
+| Recorded notices | "Recorded testnet demonstration · Historical evidence · 7 Dec 2026 · Not a live run". List views explain under Details that the tender marked Live is the separate wallet-executed synthetic tender of 10 Dec 2026. The Evidence column reads "Index source: live observation · date" |
+| Auditor | Verification results panel (verified events, freshness, last completed verification). Short stale statement; depth, block heights, observation kind and provider table under "Verification details". The provider table is shown openly when a provider is unavailable |
+| Wallet / Live demo | One compact security summary (local proofs; submission disabled in this build; a wallet grants no procurement rights), with the full text under "Technical and security details". Point-of-interaction warnings unchanged |
+| Transaction progress | Five-stage presentation (Prepare → Prove → Approve → Submit → Finalize) mapped from the unchanged state machine. Rejected, uncertain, provider unavailable and failed are separate outcomes. Stages after Prove are locked when submission is disabled. The complete 13-state model is expandable (`components/txprogress-model.ts`, unit-tested) |
+| Tender detail | At-a-glance tiles, icon stepper, rules as fact tiles. Audit timeline events show a one-line summary with every evidence field under "Evidence details" |
+
+**Validation (Node 22.23.5, default freshness settings, no submission grant).**
+- typecheck, lint and build pass; the existing >500 kB chunk warning is unchanged in kind.
+- Unit tests: 494 passed + 3 disclosed skips: shared 23, api 17, web 227 (+3 skipped), cardano 146, coordinator 81. That is 9 more than v0.1.0: 4 outcome-card tests and 5 transaction-progress mapping tests.
+- `pnpm test:integration` passes:
+  - compiled API;
+  - public index (recorded import ×2 idempotent, privacy scan, freshness transitions);
+  - 26 verification-coverage checks in isolated `ts_test_*` schemas, dropped afterwards (0 remaining).
+- E2E (Playwright: desktop 1440, mobile 375, narrow 320), disclosed in full:
+  - The first E2E run of the initial redesign had 4 genuine failures: a hidden header tagline at ≤ 400 px, and guided-demo step chips widening the mobile layout. Both were fixed; the next run passed 102 / 102.
+  - The first full run after the owner-requested refinements finished 96 passed and 6 failed in 43.7 min. The failures were timeouts and not-found elements on a heavily loaded host (load average about 5.6).
+  - Rerunning the 5 affected tests on all 3 projects gave 15 / 15 passed in 23 s, and the following full run gave **102 / 102 passed in 38.7 s**.
+- E2E selector changes keep the original assertions:
+  - "Recorded testnet demonstration." wording;
+  - the `/Verification results/` heading;
+  - opening "Technical details", "Approved exceptions", the Workspace menu and "Evidence details" before the same visibility checks;
+  - the guided-demo outcome card.
+- No horizontal overflow on 12 views at 320 / 390 / 768 / 1440 px. All text contrast ≥ 4.5:1. Keyboard menus close on Escape with focus restored.
+- Security: the built bundle has no submission-grant value. No new network, storage or credential code. Captures made only GET requests to `127.0.0.1:5173`.
+- Preservation, all unchanged:
+  - 295 index rows; table fingerprints; 4 verification runs; 0 worker locks;
+  - 37 journal files; 252 wallet files; 18 / 18 evidence files;
+  - pinned plan, registration report, backups and auditor reports;
+  - 2,147 indexer-cache files; the historical evidence package and reconstruction report;
+  - the `main`, `develop` and `v0.1.0` refs.
+
+**Demonstration video.**
+- The owner selected the on-device macOS voice Zoe (Premium).
+- A separate candidate video was rendered from footage recaptured on the accepted interface, with the approved script, music, animation style and narrative. Narration timings, captions, highlights and scene transitions were recalculated for Zoe.
+  - 200.5 s (3:20), 1920×1080, 30 fps; 43 English captions, every narration sentence matched within 50 ms.
+  - The capture made only GET requests to the local app, with no console errors and no browser storage written.
+  - Version labels were removed from the frames, so the candidate is not presented as any release.
+  - Kept outside Git (ignored `tmp/m07/video/`); SHA-256 `bd259f87…` (video) and `bbc9e6c6…` (captions).
+- The original v0.1.0 video, its captions and all 36 production inputs are unchanged and remain the fallback.
+- Published by the owner on Google Drive (2026-12-14): [https://drive.google.com/file/d/1HuNM5LvWnIn3EDpqgsWmno7uccBQKDzN/view?usp=sharing](https://drive.google.com/file/d/1HuNM5LvWnIn3EDpqgsWmno7uccBQKDzN/view?usp=sharing). The UniHack 2026 guidelines prefer YouTube but accept other accessible video formats.
+  - Checked 2026-12-14 without signing in: the link opens publicly (HTTP 200, `video/mp4`), and the file is 98,101,943 bytes, the exact size of the approved candidate.
+  - The upload was made by the owner; the engineering workflow uploaded nothing.
+
+**Competition README.** A rewritten README for the UniHack submission (overview, solution, features, audience, architecture, viability, quick start, judge walkthrough, testing, evidence, limitations, team and the approved AI-assisted development disclosure) and 3 screenshots of the accepted interface are prepared on `docs/m07-competition-readme`. The owner accepted the README corrections and supplied the video URL on 2026-12-14. The README now links the video from the opening navigation and a dedicated Demo video section, and describes it as a 3-minute-20-second demonstration of the refined interface. No video placeholder remains.
+
+**Authorized 2026-12-14 (M07 final competition README and release preparation):** commit these documentation changes on `docs/m07-competition-readme`; push; open the documentation PR into `develop`; confirm PR CI; merge with a standard merge commit and a head-SHA guard; confirm post-merge `develop` CI; prepare the `v0.1.1` competition release PR from `develop` into `main`. The PR numbers, CI runs and merge commit are recorded in those pull requests.
+
+**Not authorized:** merging the release PR into `main`; creating the `v0.1.1` tag or a GitHub Release; application, dependency or protected-data changes; blockchain operations; verification refreshes; force-push or history rewrite; changing `v0.1.0`.
+
+## Project status checkpoint — 2026-12-12 (historical, superseded by 2026-12-13)
+
+Historical checkpoint, superseded by the 2026-12-13 section above. Preserved unchanged as evidence.
 
 | Milestone | State |
 | --- | --- |

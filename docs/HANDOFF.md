@@ -1,6 +1,42 @@
 # TenderShield — Engineering Handoff
 
-## Current project status — 2026-12-12
+## Current project status — 2026-12-13 (M07-UX)
+
+> **RESUME POINT — 2026-12-14, competition README final; `v0.1.1` release PR awaiting main-release approval (authoritative scope after any context loss).**
+> - **Released baseline:**
+>   - `v0.1.0` (tag object `65266f3`, peels to `main` `eb3238a`, [PR #10](https://github.com/CoinCeylon/TenderShield/pull/10)), unchanged;
+>   - the original demonstration video is the fallback.
+> - **M07-UX** (frontend presentation refinement) is accepted and **merged into `develop`**:
+>   - [PR #11](https://github.com/CoinCeylon/TenderShield/pull/11), head `cdcd7cd`, merge commit **`1d4dfe142ed3473e1654209d87fc636ad5cf27c4`** (2026-12-13, standard merge, head-SHA guarded);
+>   - merged tree identical to the accepted feature tree;
+>   - post-merge `develop` CI [49113094044](https://github.com/CoinCeylon/TenderShield/actions/runs/49113094044) passed all 21 steps;
+>   - not in `main`; no `v0.1.1`.
+>   - Details and validation: [STATUS.md](STATUS.md), "Current project status — 2026-12-13".
+> - **Competition README:** final, approved 2026-12-14, on `docs/m07-competition-readme` (from `develop` `1d4dfe1`), with 3 screenshots in `docs/screenshots/m07/`. The video is linked from the opening navigation and the Demo video section. Authorized to commit, push, open the documentation PR into `develop`, merge it with a head-SHA guard after CI passes, and prepare the `v0.1.1` release PR into `main`.
+> - **Unchanged by M07-UX:**
+>   - `apps/web/src/lib/**` (transaction state machine, grant gating, wallet, vault, API client);
+>   - contracts, packages, API, schema, dependencies, CI;
+>   - submission disabled by default.
+> - **Demonstration video:**
+>   - final narrator is Zoe (Premium), on device;
+>   - candidate rendered from the accepted interface: `tmp/m07/video/TenderShield-UniHack2026-demo-candidate-zoe.mp4` (3:20, ignored by Git);
+>   - the original video stays as the fallback;
+>   - published by the owner on Google Drive: https://drive.google.com/file/d/1HuNM5LvWnIn3EDpqgsWmno7uccBQKDzN/view?usp=sharing (public without sign-in; 98,101,943 bytes, matching the candidate, checked 2026-12-14). YouTube is preferred by UniHack but not required; nothing was uploaded by the engineering workflow.
+> - **Not authorized:** merging the release PR into `main`; `v0.1.1` tag or GitHub Release; application or dependency changes; blockchain transactions; signing; verification refreshes; database mutation; force-push or history rewrite; changing `v0.1.0`.
+> - **Next:** owner approval to merge the `v0.1.1` release PR into `main` and create the `v0.1.1` tag (separate authorization); submit before 2026-12-14 12:00 Asia/Colombo.
+> - **Fallback if anything is not ready in time:** submit `v0.1.0` with its README and the original video link.
+
+**Resume the M07-UX review locally**
+1. Load Node: `source ~/.nvm/nvm.sh && nvm use`.
+2. Start the API: `pnpm start:api`.
+3. Start the web preview: `pnpm --filter @tendershield/web preview`.
+
+**Validation commands:**
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm --filter @tendershield/web build`;
+- `pnpm test:integration`;
+- `pnpm test:e2e`: stop servers on ports 4000 and 5173 first, since Playwright starts its own.
+
+## Project status checkpoint — 2026-12-12 (historical, superseded by 2026-12-13)
 
 > **RESUME POINT — 2026-12-12, M06 CLOSED; Step 8C-A in progress (authoritative scope after any context loss).**
 > - **M06 accepted and closed** as an engineering milestone on 2026-12-12. The competition MVP implementation is functionally frozen.

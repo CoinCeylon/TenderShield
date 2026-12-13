@@ -3,9 +3,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { tenderVerificationSchema, type EventVerification, type SourceFreshness } from '@tendershield/shared'
+import { tenderDetailSchema, tenderVerificationSchema, type EventVerification, type SourceFreshness, type TenderDetail } from '@tendershield/shared'
 import verificationExample from '../../../../docs/api-examples/verification-primary.json'
-import { CoverageText, FreshnessCallout, LifecycleStepper, VerdictCounts, VerificationRows } from './tender'
+import primaryExample from '../../../../docs/api-examples/tender-primary.json'
+import withheldExample from '../../../../docs/api-examples/tender-withheld.json'
+import { ContractOutcomeCard, CoverageText, FreshnessCallout, LifecycleStepper, ReferenceCheckCard, VerdictCounts, VerificationRows } from './tender'
 
 const text = (element: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(element).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 const verification = () => tenderVerificationSchema.parse(structuredClone(verificationExample.response.data))
@@ -81,5 +83,41 @@ describe('FreshnessCallout: latest attempt vs last completed run (F5)', () => {
     expect(t).toContain('No verification run has completed, so no verification result is shown.')
     expect(t).not.toContain('Results below')
     expect(t).not.toContain('Not recorded')
+  })
+})
+
+describe('Outcome cards (M07-UX): prominence only for a contract-stored winner', () => {
+  const primary = (): TenderDetail => tenderDetailSchema.parse(structuredClone(primaryExample.response.data))
+  const withheld = (): TenderDetail => tenderDetailSchema.parse(structuredClone(withheldExample.response.data))
+  it('a contract-selected winner is highlighted and labelled authoritative', () => {
+    const html = renderToStaticMarkup(createElement(ContractOutcomeCard, { detail: primary() }))
+    expect(html).toContain('primary-result')
+    const t = text(createElement(ContractOutcomeCard, { detail: primary() }))
+    expect(t).toContain('On-chain contract outcome Authoritative')
+    expect(t).toContain('LKR 16,500,000.00')
+    expect(t).toContain('Winning bid #1')
+  })
+  it('no eligible bid is shown plainly, never as a winner', () => {
+    const html = renderToStaticMarkup(createElement(ContractOutcomeCard, { detail: withheld() }))
+    expect(html).not.toContain('primary-result')
+    expect(html).toContain('No eligible revealed bid')
+    expect(html).not.toMatch(/Winning bid/)
+  })
+  it('an unevaluated tender claims no outcome', () => {
+    const d = primary()
+    d.outcome = { evaluated: false, outcome: null }
+    const html = renderToStaticMarkup(createElement(ContractOutcomeCard, { detail: d }))
+    expect(html).not.toContain('primary-result')
+    expect(html).toContain('Not evaluated')
+  })
+  it('the browser check reports agreement only when it reproduces the contract outcome', () => {
+    expect(text(createElement(ReferenceCheckCard, { detail: primary() }))).toContain('Result Agreement')
+    const d = primary()
+    // Tamper with a public revealed amount so the reference no longer matches the stored winner.
+    const winner = d.slots.find(s => s.index === 1)!
+    winner.amountCents = '99999999999'
+    const t = text(createElement(ReferenceCheckCard, { detail: d }))
+    expect(t).not.toContain('Result Agreement')
+    expect(t).toContain('Mismatch')
   })
 })
