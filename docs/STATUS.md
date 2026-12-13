@@ -1,8 +1,68 @@
 # TenderShield — Implementation Status
 
-## Current project status — 2026-12-12
+## Current project status — 2026-12-13 (M07-UX)
 
-This section is current. Every section below it is a dated historical checkpoint, preserved as evidence.
+This section is current. Every section below it, including the 2026-12-12 status, is a dated historical checkpoint, preserved as evidence.
+
+**Release baseline (unchanged):** `v0.1.0` competition MVP.
+- Merged into `main` by [PR #10](https://github.com/CoinCeylon/TenderShield/pull/10).
+- `main` = `eb3238a7f8f8f4b174578e18679d010901897f38`; annotated tag `v0.1.0` (tag object `65266f300287b74856391b570a12f3d48d19cd6e`) peels to that commit.
+- `develop` = `8727f6f58cc64eacb70d1d39bd8a8d20ff48d8b2`.
+- The original v0.1.0 demonstration video is preserved locally as the fallback.
+
+**M07-UX: presentation refinement, implemented and owner-accepted 2026-12-13.**
+- Branch `feature/m07-ux-refinement` from `develop` `8727f6f`, PR into `develop`. Not merged; not released; no `v0.1.1` tag.
+- Scope: frontend presentation and associated tests only, 21 files under `apps/web/src` and `tests/e2e`.
+- No changes to contracts, cryptography, wallet integration, transaction logic (`apps/web/src/lib/**` unchanged), blockchain adapters, API, database schema, dependencies or lockfile.
+- Submission remains disabled by default.
+
+| Area | Change |
+| --- | --- |
+| Design system | New tokens (cards, shadows, type scale), an original inline SVG icon set (`components/icons.tsx`, no dependency), restrained motion only under `prefers-reduced-motion: no-preference` |
+| Navigation | Overview · Workspace (Buyer, Supplier) · Tenders · Auditor · Guided demo · More (Live demo, Wallet). All routes preserved. The Workspace menu states "Role views of public data · no sign-in". A "Testnet only" pill and a one-line context bar keep the original full text under Details |
+| Outcome | `ContractOutcomeCard` makes a contract-stored winner prominent, labelled "On-chain contract outcome · Authoritative". No award and not evaluated are shown plainly. `ReferenceCheckCard` shows the browser re-check (Agreement / Mismatch) |
+| Guided demo | Step chips, summaries and fact tiles. Transactions are under "On-chain evidence". The wording "real tender recorded" became "executed on the Midnight Preview test network by the project's synthetic test identities". Step 8 now uses stale-aware verdict labels (previously a plain "Verified" was shown while stale) |
+| Recorded notices | "Recorded testnet demonstration · Historical evidence · 7 Dec 2026 · Not a live run". List views explain under Details that the tender marked Live is the separate wallet-executed synthetic tender of 10 Dec 2026. The Evidence column reads "Index source: live observation · date" |
+| Auditor | Verification results panel (verified events, freshness, last completed verification). Short stale statement; depth, block heights, observation kind and provider table under "Verification details". The provider table is shown openly when a provider is unavailable |
+| Wallet / Live demo | One compact security summary (local proofs; submission disabled in this build; a wallet grants no procurement rights), with the full text under "Technical and security details". Point-of-interaction warnings unchanged |
+| Transaction progress | Five-stage presentation (Prepare → Prove → Approve → Submit → Finalize) mapped from the unchanged state machine. Rejected, uncertain, provider unavailable and failed are separate outcomes. Stages after Prove are locked when submission is disabled. The complete 13-state model is expandable (`components/txprogress-model.ts`, unit-tested) |
+| Tender detail | At-a-glance tiles, icon stepper, rules as fact tiles. Audit timeline events show a one-line summary with every evidence field under "Evidence details" |
+
+**Validation (Node 22.23.5, default freshness settings, no submission grant).**
+- typecheck, lint and build pass; the existing >500 kB chunk warning is unchanged in kind.
+- Unit tests: 494 passed + 3 disclosed skips: shared 23, api 17, web 227 (+3 skipped), cardano 146, coordinator 81. That is 9 more than v0.1.0: 4 outcome-card tests and 5 transaction-progress mapping tests.
+- `pnpm test:integration` passes:
+  - compiled API;
+  - public index (recorded import ×2 idempotent, privacy scan, freshness transitions);
+  - 26 verification-coverage checks in isolated `ts_test_*` schemas, dropped afterwards (0 remaining).
+- E2E (Playwright: desktop 1440, mobile 375, narrow 320), disclosed in full:
+  - The first E2E run of the initial redesign had 4 genuine failures: a hidden header tagline at ≤ 400 px, and guided-demo step chips widening the mobile layout. Both were fixed; the next run passed 102 / 102.
+  - The first full run after the owner-requested refinements finished 96 passed and 6 failed in 43.7 min. The failures were timeouts and not-found elements on a heavily loaded host (load average about 5.6).
+  - Rerunning the 5 affected tests on all 3 projects gave 15 / 15 passed in 23 s, and the following full run gave **102 / 102 passed in 38.7 s**.
+- E2E selector changes keep the original assertions:
+  - "Recorded testnet demonstration." wording;
+  - the `/Verification results/` heading;
+  - opening "Technical details", "Approved exceptions", the Workspace menu and "Evidence details" before the same visibility checks;
+  - the guided-demo outcome card.
+- No horizontal overflow on 12 views at 320 / 390 / 768 / 1440 px. All text contrast ≥ 4.5:1. Keyboard menus close on Escape with focus restored.
+- Security: the built bundle has no submission-grant value. No new network, storage or credential code. Captures made only GET requests to `127.0.0.1:5173`.
+- Preservation, all unchanged:
+  - 295 index rows; table fingerprints; 4 verification runs; 0 worker locks;
+  - 37 journal files; 252 wallet files; 18 / 18 evidence files;
+  - pinned plan, registration report, backups and auditor reports;
+  - 2,147 indexer-cache files; the historical evidence package and reconstruction report;
+  - the `main`, `develop` and `v0.1.0` refs.
+
+**Demonstration video.**
+- The owner selected the on-device macOS voice Zoe (Premium).
+- A separate candidate video is produced from the accepted interface with the approved script, music, animation style and narrative. It does not replace the original v0.1.0 video, which remains the fallback.
+- Neither is uploaded.
+
+**Not authorized:** merging the PR, a `v0.1.1` tag or release, uploading the video, publishing, blockchain operations, verification refreshes, database mutation.
+
+## Project status checkpoint — 2026-12-12 (historical, superseded by 2026-12-13)
+
+Historical checkpoint, superseded by the 2026-12-13 section above. Preserved unchanged as evidence.
 
 | Milestone | State |
 | --- | --- |
